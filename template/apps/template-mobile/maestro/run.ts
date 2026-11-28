@@ -122,8 +122,15 @@ function finished(child: ChildProcess): Promise<number> {
   });
 }
 
+const retries = /"event":"events\.(?:relay_failed|consumer_restarting)"|"source":"opentelemetry"/;
+
 function tail(log: string): string {
-  return readFileSync(log, 'utf8').trimEnd().split('\n').slice(-60).join('\n');
+  return readFileSync(log, 'utf8')
+    .trimEnd()
+    .split('\n')
+    .filter((line) => !retries.test(line))
+    .slice(-60)
+    .join('\n');
 }
 
 async function answers(): Promise<boolean> {
@@ -170,7 +177,9 @@ function stopApi(api: Api | undefined, failed: boolean): void {
   }
   api.child.kill();
   if (failed) {
-    process.stderr.write(`The last lines the API wrote:\n${tail(api.log)}\n`);
+    process.stderr.write(
+      `The last lines the API wrote, without its retries to reach Kafka and the telemetry agent:\n${tail(api.log)}\n`
+    );
   }
   rmSync(api.log, { force: true });
 }

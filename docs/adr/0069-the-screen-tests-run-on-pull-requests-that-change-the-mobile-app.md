@@ -39,7 +39,7 @@ Asked about each of those 150 merges, `zigordev affected` said yes to 18. Eight 
 
 `macos-26` is the one exception to record 0034. It is named exactly, never `macos-latest`. `packages/dev/src/pipeline.test.ts` holds it, with the rest of these rules.
 
-Maestro's output keeps the run's test passwords, so no job uploads it, and the runner hides the passwords in the log.
+Maestro's logs keep the run's test passwords, so no job uploads them, and the runner hides the passwords in the job's log. When a flow fails, the job keeps only its screenshots, for seven days. They show the test accounts of a database that ends with the job.
 
 ## Consequences
 
