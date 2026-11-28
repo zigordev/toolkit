@@ -197,7 +197,7 @@ A link in a card's title opens from anywhere on the card: the link stretches ove
 | A button                 | A choice on the page, such as the language or the view of a list    | `aria-pressed`, true on the chosen one. It is a `type="button"` unless it is told otherwise, so in a form it can be a submit button with a `name` and a `value` |
 | A link, through `render` | A choice with its own address, such as a filter in the query string | `aria-current="page"` on the current one, so the choice can be shared and reloaded                                                                              |
 
-The control is not Base UI's toggle group or radio group. The toggle group does nothing before the page's script runs, and the radio renders its hidden input with an inline `style` attribute, which the strict content security policy of the web apps blocks. A plain button in a form and a plain link work before any script loads. Each option is a stop of the Tab key. An option is 24 px high in a track of 32 px, and 40 px in a track of 48 px on a touch screen. When the options do not fit, the track scrolls sideways.
+The control is not Base UI's toggle group or radio group. The toggle group does nothing before the page's script runs, and the radio renders its hidden input with an inline `style` attribute, which the strict content security policy of the web apps blocks. A plain button in a form and a plain link work before any script loads. Each option is a stop of the Tab key. An option is 24 px high in a track of 32 px, and 40 px in a track of 48 px on a touch screen. The track is as wide as its options, also in a column that stretches what it holds, and when the options do not fit, it scrolls sideways.
 
 ### The stories, which are the tests
 

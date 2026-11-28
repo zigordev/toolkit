@@ -525,6 +525,8 @@ describe('the notes of a signed-in person', () => {
     });
     const changed = await grace.patch(`/api/v1/notes/${graces.id}`, { status: 'done' });
     expect(changed.json()).toMatchObject({ status: 'done' });
+    expect((await grace.get('/api/v1/notes/counts')).json()).toEqual({ open: 0, done: 1 });
+    expect((await alan.get('/api/v1/notes/counts')).json()).toEqual({ open: 1, done: 0 });
 
     expectProblem(await grace.get(`/api/v1/notes/${alans.id}`), {
       status: 404,
