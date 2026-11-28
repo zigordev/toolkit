@@ -419,10 +419,24 @@ describe('the screen tests of a mobile app', () => {
     expect(job(workflow, 'screens-ios')).not.toContain('EXPO_ALLOW_LOCAL_HTTP');
   });
 
-  it("never publish Maestro's output, which keeps the test passwords", () => {
+  it("keep only the screenshots of a failed flow, for seven days, and never Maestro's logs, which keep the test passwords", () => {
     for (const name of screens) {
-      expect(job(workflow, name)).not.toMatch(/upload-artifact|\.maestro/);
+      const steps = job(workflow, name);
+      const kept = [...steps.matchAll(/^ {10}path: (.+)$/gm)].map((match) => match[1]);
+
+      expect(kept).toEqual(['~/.maestro/tests/**/*.png']);
+      expect(steps).toMatch(
+        / {6}- name: Keep the screenshots of a failed flow\n {8}if: failure\(\)\n {8}uses: actions\/upload-artifact@[0-9a-f]{40} # v\d+\.\d+\.\d+\n/
+      );
+      expect(steps).toContain('          retention-days: 7\n');
     }
+  });
+
+  it('give the Android emulator five minutes to start, and show its log when it does not', () => {
+    const steps = job(workflow, 'screens-android');
+
+    expect(steps).toContain('          timeout 300 adb wait-for-device\n');
+    expect(steps).toContain('        run: tail -n 80 "$RUNNER_TEMP/emulator.log"\n');
   });
 
   it('are asked for by this repo, for the mobile app of the template', () => {
