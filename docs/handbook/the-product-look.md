@@ -51,7 +51,7 @@ Around the patterns:
 - Content has no shadows. A shadow belongs to what floats over the page: a menu, a dialog, a drawer.
 - Every token is a role, so each product's colours and both modes come with no extra work. The soft fills and their text colours are built to read at 4.6:1 or better, the generator's rule in [`@zigordev/tokens`](../../packages/tokens/README.md).
 
-The components of `@zigordev/ui` came on 2026-11-28, when the owner chose to build the four the template could use at once. Their [README](../../packages/ui/README.md#the-content-of-a-page) says how each behaves. The hero is the one pattern marked "Not yet": it becomes a component when the CV, its first product, needs it. Until then a product draws it in its own CSS Modules, with these tokens and no other values. The phone apps get the same patterns in `@zigordev/ui-native`.
+The components of `@zigordev/ui` came on 2026-11-28, when the owner chose to build the four the template could use at once. Their [README](../../packages/ui/README.md#the-content-of-a-page) says how each behaves, and the template's notes list uses all four. The hero is the one pattern marked "Not yet": it becomes a component when the CV, its first product, needs it. Until then a product draws it in its own CSS Modules, with these tokens and no other values. The phone apps get the same patterns in `@zigordev/ui-native`.
 
 ## How to use it
 

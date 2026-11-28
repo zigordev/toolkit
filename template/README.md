@@ -155,15 +155,16 @@ The compose files set every one of them that a container needs. An app reads not
 
 Slice 2 gives the API its first real feature: notes, kept in the product's PostgreSQL.
 
-| Method and path                 | Operation    | Scope         | Answers                              |
-| ------------------------------- | ------------ | ------------- | ------------------------------------ |
-| `GET /api/v1/notes`             | `listNotes`  | `notes:read`  | 200 with a page of notes             |
-| `POST /api/v1/notes`            | `createNote` | `notes:write` | 201 with the note and its `Location` |
-| `GET /api/v1/notes/{noteId}`    | `getNote`    | `notes:read`  | 200 with the note, or 404            |
-| `PATCH /api/v1/notes/{noteId}`  | `updateNote` | `notes:write` | 200 with the changed note, or 404    |
-| `DELETE /api/v1/notes/{noteId}` | `deleteNote` | `notes:write` | 204, or 404                          |
+| Method and path                 | Operation    | Scope         | Answers                                   |
+| ------------------------------- | ------------ | ------------- | ----------------------------------------- |
+| `GET /api/v1/notes`             | `listNotes`  | `notes:read`  | 200 with a page of notes                  |
+| `GET /api/v1/notes/counts`      | `countNotes` | `notes:read`  | 200 with how many notes are open and done |
+| `POST /api/v1/notes`            | `createNote` | `notes:write` | 201 with the note and its `Location`      |
+| `GET /api/v1/notes/{noteId}`    | `getNote`    | `notes:read`  | 200 with the note, or 404                 |
+| `PATCH /api/v1/notes/{noteId}`  | `updateNote` | `notes:write` | 200 with the changed note, or 404         |
+| `DELETE /api/v1/notes/{noteId}` | `deleteNote` | `notes:write` | 204, or 404                               |
 
-A list filters by `status` and by `q`, a text that the title holds in any case, sorts by `createdAt`, `updatedAt` or `title`, newest first unless asked, and pages with `limit` and `cursor`. Every error is a problem in the platform's format, and the docs page at `/api/v1/docs` shows them all.
+A list filters by `status` and by `q`, a text that the title holds in any case, sorts by `createdAt`, `updatedAt` or `title`, newest first unless asked, and pages with `limit` and `cursor`. The counts cover every note the caller reaches, whatever the list's filters, so the notes page can show them in its tiles. Every error is a problem in the platform's format, and the docs page at `/api/v1/docs` shows them all.
 
 Who reaches which note, as [record 0054](../docs/adr/0054-a-signed-in-person-reaches-only-the-notes-they-wrote.md) says:
 
@@ -349,7 +350,7 @@ Today it has its start screen, with the API's greeting, sign-in and the notes sc
 
 ## The pages and their security
 
-Every page wears the design system, `@zigordev/ui`, and follows the person's light or dark setting. The root layout draws the design system's app shell: a skip link, a top bar with the product's name and the language switch, the main places, Home, Notes and Account, in a bar at the bottom of a phone and in a rail beside the content on a wider screen, and one `<main>`. Ctrl+K or ⌘K, or the search button in the top bar, opens the command palette, which finds the same places and the other language. A note's page shows breadcrumbs back to the list. Once signed in, the account menu in the top bar holds the language, light or dark, the account page and sign out. The forms use React Hook Form with the Zod schemas of `apps/template-web/src/lib/forms.ts`, so a field that fails says why under it, in the person's language. [Web apps](../docs/handbook/web-apps.md) explains each part.
+Every page wears the design system, `@zigordev/ui`, and follows the person's light or dark setting. The root layout draws the design system's app shell: a skip link, a top bar with the product's name and the language switch, the main places, Home, Notes and Account, in a bar at the bottom of a phone and in a rail beside the content on a wider screen, and one `<main>`. Ctrl+K or ⌘K, or the search button in the top bar, opens the command palette, which finds the same places and the other language. The notes list follows the product look of every zigordev product: tiles with how many notes are open and done, a segmented filter and a card for each note with its state in a pill. A note's page shows breadcrumbs back to the list. Once signed in, the account menu in the top bar holds the language, light or dark, the account page and sign out. The forms use React Hook Form with the Zod schemas of `apps/template-web/src/lib/forms.ts`, so a field that fails says why under it, in the person's language. [Web apps](../docs/handbook/web-apps.md) explains each part.
 
 `apps/template-web/src/proxy.ts` gives every page a content security policy with a fresh nonce: only scripts and styles that carry it run, from the page's own address, and nothing may show the page in a frame. So every page is rendered per request. The app has its own 404 page and error page, in both languages, because those of Next.js set inline styles.
 

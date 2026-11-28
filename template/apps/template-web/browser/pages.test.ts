@@ -125,6 +125,9 @@ function standInApi(): Server {
       }
     } else if (path === '/api/v1/notes') {
       answer(response, { items: listed });
+    } else if (path === '/api/v1/notes/counts') {
+      const open = listed.filter((item) => item.status === 'open').length;
+      answer(response, { open, done: listed.length - open });
     } else if (path === `/api/v1/notes/${note.id}`) {
       answer(response, note);
     } else if (path === `/api/v1/notes/${created.id}`) {
@@ -359,7 +362,7 @@ describe('the account menu', () => {
       await page.getByRole('button', { name: spanish }).click();
       await page.getByRole('menuitem', { name: es('account.signOut') }).click();
       await page.waitForURL(`${base}/`);
-      await page.getByRole('navigation', { name: es('language.label') }).waitFor();
+      await page.getByRole('group', { name: es('language.label') }).waitFor();
       expect(await page.getByRole('button', { name: spanish }).count()).toBe(0);
       expect((await context.cookies()).some((c) => c.name === sessionCookie)).toBe(false);
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
@@ -454,6 +457,80 @@ describe('the notes', () => {
       await page.waitForURL(`${base}/notes/${created.id}`);
 
       expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Bake bread');
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe('the notes list', () => {
+  it('counts the notes in tiles, filters them through links, and opens a note from its card', async () => {
+    const context = await watchedContext({ locale: 'en', colorScheme: 'light' });
+    await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+    const page = await context.newPage();
+    try {
+      await page.goto(`${base}/notes`, { waitUntil: 'networkidle' });
+
+      const t = textsIn('en');
+      expect(await page.getByRole('term').allTextContents()).toEqual([
+        t('notes.countAll'),
+        t('notes.countOpen'),
+        t('notes.countDone'),
+      ]);
+      expect(await page.getByRole('definition').allTextContents()).toEqual(['1', '1', '0']);
+      const filter = page.getByRole('group', { name: t('notes.filterLabel') });
+      expect(
+        await filter.getByRole('link', { name: t('notes.allNotes') }).getAttribute('aria-current')
+      ).toBe('page');
+      expect(await page.locator('.ds-card .ds-pill').textContent()).toBe(t('notes.open'));
+
+      await filter.getByRole('link', { name: t('notes.openNotes') }).click();
+      await page.waitForURL(`${base}/notes?status=open`);
+      await expect
+        .poll(() =>
+          filter.getByRole('link', { name: t('notes.openNotes') }).getAttribute('aria-current')
+        )
+        .toBe('page');
+
+      const label = await page.locator('.ds-card__label').boundingBox();
+      if (label === null) {
+        throw new Error('the card shows no label');
+      }
+      await page.mouse.click(label.x + label.width / 2, label.y + label.height / 2);
+      await page.waitForURL(`${base}/notes/${note.id}`);
+      expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe(note.title);
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe('the language switch', () => {
+  it('turns the page Spanish for someone signed out, under the policy', async () => {
+    const context = await watchedContext({ locale: 'en', colorScheme: 'dark' });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+
+      const t = textsIn('en');
+      const languages = page.getByRole('group', { name: t('language.label') });
+      expect(
+        await languages.getByRole('button', { name: t('language.en') }).getAttribute('aria-pressed')
+      ).toBe('true');
+
+      await languages.getByRole('button', { name: t('language.es') }).click();
+      await page.waitForFunction(() => document.documentElement.lang === 'es');
+
+      const es = textsIn('es');
+      const spanish = page.getByRole('group', { name: es('language.label') });
+      expect(
+        await spanish.getByRole('button', { name: es('language.es') }).getAttribute('aria-pressed')
+      ).toBe('true');
+      expect(
+        (await context.cookies()).find((cookie) => cookie.name === 'template.locale')?.value
+      ).toBe('es');
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
       await context.close();

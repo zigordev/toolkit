@@ -205,6 +205,34 @@ export const Disabled: Story = {
   },
 };
 
+export const InAColumn: Story = {
+  parameters: { layout: 'padded' },
+  render: (args) => (
+    <div
+      className="story-column"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        inlineSize: 'var(--ds-size-container-sm)',
+      }}
+    >
+      <SegmentedControl {...args} />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const group = canvas.getByRole('group', { name: 'Language' });
+    const column = canvasElement.querySelector('.story-column')?.getBoundingClientRect();
+    if (!column) throw new Error('The column is missing');
+    const options = canvas.getAllByRole('button').map((option) => option.getBoundingClientRect());
+    const first = options[0];
+    const last = options.at(-1);
+    if (!first || !last) throw new Error('An option is missing');
+    await expect(group.getBoundingClientRect().width).toBeLessThan(column.width / 2);
+    await expect(group.getBoundingClientRect().right - last.right).toBeCloseTo(4, 0);
+    await expect(first.left - group.getBoundingClientRect().left).toBeCloseTo(4, 0);
+  },
+};
+
 export const ManyOptionsOnAPhone: Story = {
   globals: { viewport: { value: 'phone', isRotated: false } },
   parameters: { layout: 'padded' },

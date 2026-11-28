@@ -57,9 +57,15 @@ describe('the root layout', () => {
     );
     expect(html).toContain('<span class="ds-command-palette__keys" aria-hidden="true"></span>');
     expect(html).not.toContain('role="dialog"');
-    expect(html).toContain(`<nav aria-label="${asHtml(t('language.label'))}">`);
-    expect(html).toMatch(/value="en" lang="en" aria-pressed="true"/);
-    expect(html).toMatch(/value="es" lang="es" aria-pressed="false"/);
+    expect(html).toContain(
+      `<fieldset aria-label="${asHtml(t('language.label'))}" class="ds-segmented">`
+    );
+    expect(html).toMatch(
+      /value="en" lang="en" type="submit" aria-pressed="true" class="ds-segment"/
+    );
+    expect(html).toMatch(
+      /value="es" lang="es" type="submit" aria-pressed="false" class="ds-segment"/
+    );
     expect(html).toContain(`>${asHtml(t('language.en'))}</button>`);
     expect(html).toContain(`>${asHtml(t('language.es'))}</button>`);
     expect(html).toContain(`<nav aria-label="${asHtml(t('nav.label'))}" class="ds-app-nav">`);
@@ -97,7 +103,9 @@ describe('the root layout', () => {
     expect(html).toContain(
       '<span class="ds-account-menu__avatar" aria-hidden="true" data-initials="AL"></span>'
     );
-    expect(html).not.toContain(`<nav aria-label="${asHtml(t('language.label'))}">`);
+    expect(html).not.toContain(
+      `<fieldset aria-label="${asHtml(t('language.label'))}" class="ds-segmented">`
+    );
     expect(html).not.toContain('ada@example.com');
     expect(html).not.toContain('role="menu"');
   });
@@ -117,8 +125,12 @@ describe('the root layout', () => {
     const html = await layout('página');
 
     expect(html).toMatch(/^<html lang="es" data-mode="system">/);
-    expect(html).toContain(`<nav aria-label="${asHtml(t('language.label'))}">`);
-    expect(html).toMatch(/value="es" lang="es" aria-pressed="true"/);
+    expect(html).toContain(
+      `<fieldset aria-label="${asHtml(t('language.label'))}" class="ds-segmented">`
+    );
+    expect(html).toMatch(
+      /value="es" lang="es" type="submit" aria-pressed="true" class="ds-segment"/
+    );
     expect(html).toContain(`aria-label="${asHtml(t('palette.label'))}"`);
     expect(html).toContain(`<nav aria-label="${asHtml(t('nav.label'))}" class="ds-app-nav">`);
     expect(html).toContain(`>${asHtml(t('app.skipToContent'))}</a>`);
