@@ -19,8 +19,8 @@ catalog:
   "@inlang/plugin-next-intl": 2.4.10
   "@openfeature/server-sdk": 1.23.0
   "@opentelemetry/api": 1.10.0
-  "@opentelemetry/context-async-hooks": 3.1.1
-  "@opentelemetry/sdk-metrics": 3.1.1
+  "@opentelemetry/context-async-hooks": 3.1.2
+  "@opentelemetry/sdk-metrics": 3.1.2
   "@storybook/addon-a11y": 10.6.10
   "@storybook/addon-docs": 10.6.10
   "@storybook/addon-vitest": 10.6.10
@@ -87,17 +87,17 @@ catalogs:
     "@grafana/faro-web-sdk": 2.15.0
     "@grafana/faro-web-tracing": 2.15.0
     "@openfeature/flagd-provider": 0.18.0
-    "@opentelemetry/core": 3.1.1
-    "@opentelemetry/exporter-trace-otlp-http": 0.301.2
-    "@opentelemetry/exporter-trace-otlp-proto": 0.301.2
-    "@opentelemetry/instrumentation": 0.301.2
-    "@opentelemetry/instrumentation-http": 0.301.2
+    "@opentelemetry/core": 3.1.2
+    "@opentelemetry/exporter-trace-otlp-http": 0.302.0
+    "@opentelemetry/exporter-trace-otlp-proto": 0.302.0
+    "@opentelemetry/instrumentation": 0.302.0
+    "@opentelemetry/instrumentation-http": 0.302.0
     "@opentelemetry/instrumentation-pg": 0.78.0
     "@opentelemetry/instrumentation-runtime-node": 0.38.0
     "@opentelemetry/instrumentation-undici": 0.35.1
-    "@opentelemetry/resources": 3.1.1
-    "@opentelemetry/sdk-node": 0.301.2
-    "@opentelemetry/sdk-trace": 3.1.1
+    "@opentelemetry/resources": 3.1.2
+    "@opentelemetry/sdk-node": 0.302.0
+    "@opentelemetry/sdk-trace": 3.1.2
     "@platformatic/kafka": 2.20.0
     "@testcontainers/postgresql": 12.2.2
     better-auth: 1.7.29
