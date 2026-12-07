@@ -77,3 +77,4 @@ To add one, use the `write-decision-record` skill, or copy [its template](../../
 | [0067](0067-sites-with-a-few-pages-put-their-links-in-the-top-bar.md)                 | Sites with a few pages put their links in the top bar                    | 2026-11-27 | accepted                            |
 | [0068](0068-every-product-follows-one-look-for-its-main-content.md)                   | Every product follows one look for its main content                      | 2026-11-27 | accepted                            |
 | [0070](0070-push-uses-expo-notifications-and-a-firebase-project-per-product.md)       | Push uses expo-notifications and a Firebase project per product          | 2026-12-07 | accepted                            |
+| [0071](0071-apps-get-120-seconds-to-start-before-their-health-check-counts.md)        | Apps get 120 seconds to start before their health check counts           | 2026-12-07 | accepted                            |
