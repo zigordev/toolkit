@@ -274,11 +274,11 @@ catalogs:
       specifier: 5.1.2
       version: 5.1.2
     '@zigordev/notifications-events':
-      specifier: 1.5.0
-      version: 1.5.0
+      specifier: 1.5.1
+      version: 1.5.1
     '@zigordev/stack':
-      specifier: 1.11.1
-      version: 1.11.1
+      specifier: 1.11.3
+      version: 1.11.3
     drizzle-kit:
       specifier: 0.31.11
       version: 0.31.11
@@ -1136,7 +1136,7 @@ importers:
         version: link:../packages/dev
       '@zigordev/stack':
         specifier: 'catalog:'
-        version: 1.11.1
+        version: 1.11.3
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -1178,7 +1178,7 @@ importers:
         version: link:../../../packages/live
       '@zigordev/notifications-events':
         specifier: 'catalog:'
-        version: 1.5.0(@zigordev/events@packages+events)(zod@4.6.7)
+        version: 1.5.1(@zigordev/events@packages+events)(zod@4.6.7)
       '@zigordev/otel':
         specifier: workspace:*
         version: link:../../../packages/otel
@@ -5328,15 +5328,15 @@ packages:
     resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
     engines: {node: '>=14.6'}
 
-  '@zigordev/notifications-events@1.5.0':
-    resolution: {integrity: sha512-vQPtQVj8HBULy9OY/KjxQA4ZW6doc2IOoOOiYwN2poLtINK2Y7LqqksYtab6WWUgKDBz6mSsHC0tbBxdDh6ZwQ==}
+  '@zigordev/notifications-events@1.5.1':
+    resolution: {integrity: sha512-vhBWyRw6dlhk4v7fz6tiy9rFIsxQ3XcxgSw5ole1jeahl9l3coSl1CvHCzlHwINLcMZFTafkbvUUioy+8zO9ZQ==}
     engines: {node: '>=26'}
     peerDependencies:
       '@zigordev/events': ^1.26.0
       zod: ^4.6.0
 
-  '@zigordev/stack@1.11.1':
-    resolution: {integrity: sha512-WJc2yPWT/G3RlNPi789ya1/4gEBJXC8tF8svhPDxfz2O5ABcqozkQKxjeDHQG+iWGjTN2gu2XNZ0DdnB6dhQZQ==}
+  '@zigordev/stack@1.11.3':
+    resolution: {integrity: sha512-GquNAWKFLg6YcoR4bAdWiy1Hvvd8neQTcNitW9BnKQkePlkuvSCoTEsiFSaJvPuioI29raxcmO/mwwGng2I34g==}
     engines: {node: '>=26'}
     hasBin: true
 
@@ -8363,6 +8363,7 @@ packages:
 
   po-parser@2.2.0:
     resolution: {integrity: sha512-NdTrKgh0oO7+y+RFX8KKhOB438x/j94UGXEFzl/7pHH0JjWSn42iJ9tgmPksIO6n1JKDHmNDcejPJfKspljB9g==}
+    deprecated: Moved to @eloqnt/po-parser, which continues from 2.2.1 with the same API
 
   postcss@8.5.23:
     resolution: {integrity: sha512-g50586zr4bZmwFiTlflMu8E0bDTb5I5gertgwAKmsdUlTQIhZtunzUlD1WSzwcVWPoAVpsrA6vlfCD7oXvRwgg==}
@@ -13681,12 +13682,12 @@ snapshots:
 
   '@xmldom/xmldom@0.9.12': {}
 
-  '@zigordev/notifications-events@1.5.0(@zigordev/events@packages+events)(zod@4.6.7)':
+  '@zigordev/notifications-events@1.5.1(@zigordev/events@packages+events)(zod@4.6.7)':
     dependencies:
       '@zigordev/events': link:packages/events
       zod: 4.6.7
 
-  '@zigordev/stack@1.11.1': {}
+  '@zigordev/stack@1.11.3': {}
 
   abort-controller@3.0.0:
     dependencies:
