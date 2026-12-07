@@ -98,6 +98,14 @@
     "deleteAsked": "Revisa tu bandeja de entrada: un enlace borra tu cuenta.",
     "deleteFailed": "La petición ha fallado."
   },
+  "push": {
+    "channel": "Notas",
+    "turnOn": "Activar las notificaciones",
+    "on": "Las notificaciones están activadas en este teléfono.",
+    "denied": "Las notificaciones están desactivadas en los ajustes de este teléfono.",
+    "unavailable": "Esta versión de la app no puede recibir notificaciones.",
+    "failed": "No se pudieron activar las notificaciones. Inténtalo de nuevo."
+  },
   "fields": {
     "required": "Rellena este campo.",
     "email": "Escribe una dirección de correo, como ada@example.com.",

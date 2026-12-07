@@ -21,7 +21,9 @@
           "faceIDPermission": false
         }
       ],
-      "./plugins/allow-local-http.cjs"
+      "./plugins/allow-local-http.cjs",
+      "expo-notifications",
+      "./plugins/google-services.cjs"
     ]
   }
 }
