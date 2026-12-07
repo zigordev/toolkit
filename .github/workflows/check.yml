@@ -186,7 +186,7 @@ jobs:
         env:
           MOBILE_APP: ${{ inputs.mobile-app }}
         run: |
-          xcrun simctl spawn "$SIMULATOR" log stream --style compact --predicate 'subsystem == "com.facebook.react.log" OR (processImagePath CONTAINS "/Containers/Bundle/Application/" AND (messageType == error OR messageType == fault OR (subsystem == "com.apple.CFNetwork" AND category == "Summary")))' > "$RUNNER_TEMP/app.log" 2>&1 &
+          xcrun simctl spawn "$SIMULATOR" log stream --style compact --predicate 'subsystem == "com.facebook.react.log" OR (processImagePath CONTAINS "/Containers/Bundle/Application/" AND subsystem == "com.apple.CFNetwork" AND (category == "Summary" OR messageType == error OR messageType == fault))' > "$RUNNER_TEMP/app.log" 2>&1 &
           pnpm --dir "$MOBILE_APP" run test:screens -- --with-api --platform ios
 
       - name: Show the phone's last screen and the app's log
@@ -198,7 +198,7 @@ jobs:
           cd "$MOBILE_APP"
           maestro hierarchy 2> /dev/null | sed -n '/^{/,$p' > "$RUNNER_TEMP/screen.json" || true
           jq -r '.. | objects | .attributes? // empty | [."resource-id", .text, .accessibilityText] | map(select(. != null and . != "")) | select(length > 0) | join(" | ")' "$RUNNER_TEMP/screen.json" | head -n 80 || true
-          tail -n 200 "$RUNNER_TEMP/app.log" || true
+          tail -n 400 "$RUNNER_TEMP/app.log" || true
 
       - name: Keep the screenshots of a failed flow
         if: failure()
@@ -220,6 +220,7 @@ jobs:
     env:
       LEFTHOOK: "0"
       EXPO_ALLOW_LOCAL_HTTP: "1"
+      EXPO_PUBLIC_API_URL: http://10.0.2.2:3000
       SYSTEM_IMAGE: system-images;android-35;google_apis;x86_64
       DATABASE_URL: postgresql://screens:screens-only@127.0.0.1:5432/screens
       DATABASE_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
@@ -269,7 +270,6 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-          adb reverse tcp:3000 tcp:3000
 
       - name: Build the app and put it on the emulator
         env:

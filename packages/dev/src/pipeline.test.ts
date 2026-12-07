@@ -425,6 +425,13 @@ describe('the screen tests of a mobile app', () => {
     expect(job(workflow, 'screens-ios')).not.toContain('EXPO_ALLOW_LOCAL_HTTP');
   });
 
+  it("let the Android build reach the API at the emulator's address for the runner, which needs no adb", () => {
+    expect(job(workflow, 'screens-android')).toContain(
+      '      EXPO_PUBLIC_API_URL: http://10.0.2.2:3000\n'
+    );
+    expect(job(workflow, 'screens-android')).not.toContain('adb reverse');
+  });
+
   it("keep only the screenshots of a failed flow, for seven days, and never Maestro's logs, which keep the test passwords", () => {
     for (const name of screens) {
       const steps = job(workflow, name);
@@ -449,7 +456,7 @@ describe('the screen tests of a mobile app', () => {
     }
     expect(job(workflow, 'screens-ios')).toContain('subsystem == "com.facebook.react.log"');
     expect(job(workflow, 'screens-ios')).toContain(
-      'processImagePath CONTAINS "/Containers/Bundle/Application/" AND (messageType == error OR messageType == fault'
+      'processImagePath CONTAINS "/Containers/Bundle/Application/" AND subsystem == "com.apple.CFNetwork" AND (category == "Summary" OR messageType == error'
     );
     expect(job(workflow, 'screens-android')).toContain('adb logcat -d -b crash');
   });
