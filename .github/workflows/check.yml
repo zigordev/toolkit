@@ -294,7 +294,8 @@ jobs:
           cd "$MOBILE_APP"
           maestro hierarchy 2> /dev/null | sed -n '/^{/,$p' > "$RUNNER_TEMP/screen.json" || true
           jq -r '.. | objects | .attributes? // empty | [."resource-id", .text, .accessibilityText] | map(select(. != null and . != "")) | select(length > 0) | join(" | ")' "$RUNNER_TEMP/screen.json" | head -n 80 || true
-          adb logcat -d -s ReactNativeJS:V ReactNative:W AndroidRuntime:E | tail -n 120 || true
+          adb logcat -d -b crash | tail -n 80 || true
+          adb logcat -d -b main,system -s ReactNativeJS:V ReactNative:W AndroidRuntime:E ActivityManager:I | grep -v 'ActivityManager: Start proc\|ActivityManager: Killing' | tail -n 300 || true
 
       - name: Keep the screenshots of a failed flow
         if: failure()
