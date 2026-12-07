@@ -136,7 +136,7 @@ jobs:
     needs: [mobile-changes]
     if: needs.mobile-changes.outputs.affected == 'true'
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
     env:
@@ -185,7 +185,20 @@ jobs:
       - name: Run the screen tests
         env:
           MOBILE_APP: ${{ inputs.mobile-app }}
-        run: pnpm --dir "$MOBILE_APP" run test:screens -- --with-api --platform ios
+        run: |
+          xcrun simctl spawn "$SIMULATOR" log stream --style compact --predicate 'subsystem == "com.facebook.react.log"' > "$RUNNER_TEMP/app.log" 2>&1 &
+          pnpm --dir "$MOBILE_APP" run test:screens -- --with-api --platform ios
+
+      - name: Show the phone's last screen and the app's log
+        if: failure()
+        env:
+          MOBILE_APP: ${{ inputs.mobile-app }}
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+        run: |
+          cd "$MOBILE_APP"
+          maestro hierarchy 2> /dev/null | sed -n '/^{/,$p' > "$RUNNER_TEMP/screen.json" || true
+          jq -r '.. | objects | .attributes? // empty | [."resource-id", .text, .accessibilityText] | map(select(. != null and . != "")) | select(length > 0) | join(" | ")' "$RUNNER_TEMP/screen.json" | head -n 80 || true
+          tail -n 120 "$RUNNER_TEMP/app.log" || true
 
       - name: Keep the screenshots of a failed flow
         if: failure()
@@ -226,6 +239,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           "$tools/sdkmanager" --install emulator "$SYSTEM_IMAGE" > /dev/null
           echo no | "$tools/avdmanager" create avd --name screens --package "$SYSTEM_IMAGE" --device pixel_7
@@ -268,6 +284,17 @@ jobs:
       - name: Show the emulator's log
         if: failure()
         run: tail -n 80 "$RUNNER_TEMP/emulator.log"
+
+      - name: Show the phone's last screen and the app's log
+        if: failure()
+        env:
+          MOBILE_APP: ${{ inputs.mobile-app }}
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+        run: |
+          cd "$MOBILE_APP"
+          maestro hierarchy 2> /dev/null | sed -n '/^{/,$p' > "$RUNNER_TEMP/screen.json" || true
+          jq -r '.. | objects | .attributes? // empty | [."resource-id", .text, .accessibilityText] | map(select(. != null and . != "")) | select(length > 0) | join(" | ")' "$RUNNER_TEMP/screen.json" | head -n 80 || true
+          adb logcat -d -s ReactNativeJS:V ReactNative:W AndroidRuntime:E | tail -n 120 || true
 
       - name: Keep the screenshots of a failed flow
         if: failure()

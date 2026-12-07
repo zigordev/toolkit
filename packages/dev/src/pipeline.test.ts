@@ -409,7 +409,7 @@ describe('the screen tests of a mobile app', () => {
       expect(steps).toContain('--auth=trust');
       expect(steps).toContain('-p 5432 -k $RUNNER_TEMP');
       expect(steps).toMatch(
-        /run: pnpm --dir "\$MOBILE_APP" run test:screens -- --with-api --platform (ios|android)\n/
+        / {10}pnpm --dir "\$MOBILE_APP" run test:screens -- --with-api --platform (ios|android)\n| run: pnpm --dir "\$MOBILE_APP" run test:screens -- --with-api --platform android\n/
       );
     }
   });
@@ -430,6 +430,25 @@ describe('the screen tests of a mobile app', () => {
       );
       expect(steps).toContain('          retention-days: 7\n');
     }
+  });
+
+  it("show the phone's last screen and the app's log in the job's own log when a flow fails", () => {
+    for (const name of screens) {
+      const steps = job(workflow, name);
+
+      expect(steps).toMatch(
+        / {6}- name: Show the phone's last screen and the app's log\n {8}if: failure\(\)\n/
+      );
+      expect(steps).toContain('maestro hierarchy');
+    }
+    expect(job(workflow, 'screens-ios')).toContain('subsystem == "com.facebook.react.log"');
+    expect(job(workflow, 'screens-android')).toContain('adb logcat -d -s ReactNativeJS:V');
+  });
+
+  it("keep the Android emulator's phone where the emulator looks for it", () => {
+    expect(job(workflow, 'screens-android')).toContain(
+      '          export ANDROID_AVD_HOME="$HOME/.android/avd"\n'
+    );
   });
 
   it('give the Android emulator five minutes to start, and show its log when it does not', () => {
