@@ -214,8 +214,8 @@ catalogs:
       specifier: 1.14.7
       version: 1.14.7
     '@inlang/cli':
-      specifier: 3.7.1
-      version: 3.7.1
+      specifier: 3.9.0
+      version: 3.9.0
     '@inlang/plugin-next-intl':
       specifier: 2.4.10
       version: 2.4.10
@@ -680,7 +680,7 @@ importers:
         version: 21.3.0(typescript@7.0.2)
       '@inlang/cli':
         specifier: 'catalog:'
-        version: 3.7.1
+        version: 3.9.0
       '@inlang/plugin-next-intl':
         specifier: 'catalog:'
         version: 2.4.10(supports-color@7.2.0)
@@ -1364,7 +1364,7 @@ importers:
         version: 4.14.1(playwright-core@1.65.2)
       '@inlang/cli':
         specifier: 'catalog:'
-        version: 3.7.1
+        version: 3.9.0
       '@inlang/plugin-next-intl':
         specifier: 'catalog:'
         version: 2.4.10(supports-color@10.2.2)
@@ -3083,17 +3083,13 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@inlang/cli@3.7.1':
-    resolution: {integrity: sha512-HEXEI4mJ7pMkE4h/0VX0Cs1j1TFCcFSSe7e1G/Ra7H5U7lSMViVMb898vAD4/UZtOB479obSJydNcMuWf/S6Pw==}
+  '@inlang/cli@3.9.0':
+    resolution: {integrity: sha512-HglsNjBmys0CQxGNUgO2InXad3GohGzZr7H0ekdA+5rM2Z7aw8D9Ovj7wH3j8VnbWUVMJihtYTNLLCe88f82Sg==}
     engines: {node: '>=20.3.0'}
     hasBin: true
 
   '@inlang/plugin-next-intl@2.4.10':
     resolution: {integrity: sha512-rR7gD3Y6bPM7kyMNWYQwJNnVXnaJ0YM1isufnE7GcD1wp06uq1mWK+BkqmE2u55GlLfPSNIEQB+MiN5UEN4BNQ==}
-
-  '@inlang/sdk@4.3.0':
-    resolution: {integrity: sha512-ZPX9nqex9DglvMO9URpY6EtpwzUkTeArHZLcHx03hO+v6jsQPOtKgfki2nbgKEysfhJVMy0JDOAiax9zPZuF4w==}
-    engines: {node: '>=20.0.0'}
 
   '@inlang/sdk@4.3.1':
     resolution: {integrity: sha512-l44ZFnTrPXUbrjBKwuFdXtjhm15LarlvDtWG7sHaCkgiAT7Mx3IPbwgPtD+ULFg05nRTbRrfMPyg9UuKbPW11Q==}
@@ -11452,9 +11448,9 @@ snapshots:
   '@img/sharp-win32-x64@0.35.5':
     optional: true
 
-  '@inlang/cli@3.7.1':
+  '@inlang/cli@3.9.0':
     dependencies:
-      '@inlang/sdk': 4.3.0
+      '@inlang/sdk': 4.3.1
       esbuild-wasm: 0.19.12
       open: 10.2.0
 
@@ -11480,17 +11476,10 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@inlang/sdk@4.3.0':
-    dependencies:
-      '@lix-js/sdk': 0.20.1
-      '@sinclair/typebox': 0.31.30
-      kysely: 0.28.20
-      uuid: 14.0.3
-
   '@inlang/sdk@4.3.1':
     dependencies:
       '@lix-js/sdk': 0.20.1
-      '@sinclair/typebox': 0.31.28
+      '@sinclair/typebox': 0.31.30
       kysely: 0.28.20
       uuid: 14.0.3
 
