@@ -346,8 +346,8 @@ catalogs:
       specifier: 6.11.19
       version: 6.11.19
     react-hook-form:
-      specifier: 7.92.0
-      version: 7.92.0
+      specifier: 7.93.0
+      version: 7.93.0
     react-native:
       specifier: 0.88.1
       version: 0.88.1
@@ -1351,7 +1351,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-hook-form:
         specifier: 'catalog:'
-        version: 7.92.0(@types/react@19.3.3)(react@19.3.1)
+        version: 7.93.0(@types/react@19.3.3)(react@19.3.1)
       template-api-client:
         specifier: workspace:*
         version: link:../../packages/template-api-client
@@ -8530,8 +8530,8 @@ packages:
     peerDependencies:
       react: '>=17.0.0'
 
-  react-hook-form@7.92.0:
-    resolution: {integrity: sha512-O5ILyY5fYHN7N13Pfxpe55KboyNFsJdM03BHpshQkClJd8raugiAUGY7VjifITrfhVxyx81ko25azXCoayhf1w==}
+  react-hook-form@7.93.0:
+    resolution: {integrity: sha512-2SOCGeOwo6l9e9ztFj43WaqfxHYmum0hPtESqbfLxMJVdcDtHk6SU0Jp5ErBDNYilCO6hRJeMu79cqZuMQAhsA==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       '@types/react': '*'
@@ -17215,7 +17215,7 @@ snapshots:
     dependencies:
       react: 19.3.0
 
-  react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1):
+  react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
