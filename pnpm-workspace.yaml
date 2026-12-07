@@ -58,7 +58,7 @@ catalog:
   playwright: 1.65.2
   react: 19.3.1
   react-dom: 19.3.1
-  react-email: 6.11.17
+  react-email: 6.11.19
   react-hook-form: 7.92.0
   react-native: 0.88.1
   react-native-safe-area-context: 5.11.1
