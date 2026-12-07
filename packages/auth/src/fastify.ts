@@ -87,9 +87,7 @@ export async function serveAuth(app: FastifyInstance, auth: AppAuth): Promise<vo
   app.decorateRequest('authSession', null);
   app.decorateRequest('authCookies', null);
   app.addHook('onSend', async (request, reply, payload) => {
-    if (request.authCookies !== null) {
-      addCookies(reply, request.authCookies);
-    }
+    addCookies(reply, request.authCookies ?? []);
     return payload;
   });
   app.addHook('onClose', async () => {

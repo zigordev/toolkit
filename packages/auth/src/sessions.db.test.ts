@@ -152,3 +152,15 @@ describe('sessions', () => {
     expect((await again.get('/api/v1/me')).statusCode).toBe(401);
   });
 });
+
+describe('the API documentation, which createApi serves before serveAuth runs', () => {
+  it.each(['/api/v1/docs', '/api/v1/docs/json', '/api/v1/docs/static/swagger-ui.css'])(
+    'answers %s with 200 and adds no cookie',
+    async (path) => {
+      const response = await new Browser(harness.app).get(path);
+
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['set-cookie']).toBeUndefined();
+    }
+  );
+});
