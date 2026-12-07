@@ -71,12 +71,16 @@ describe('the machines of the pipeline', () => {
     'template/.github/workflows/ci.yml': product,
   };
   const arm = new Set(['contract', 'image']);
+  const mac = new Set(['screens-ios']);
 
   it('reads every job of the five workflows', () => {
     expect(jobs(workflow)).toEqual([
       'quality',
       'contract',
       'browser',
+      'mobile-changes',
+      'screens-ios',
+      'screens-android',
       'title',
       'dependencies',
       'scan',
@@ -88,14 +92,14 @@ describe('the machines of the pipeline', () => {
     expect(jobs(product)).toEqual(['pipeline', 'check', 'publish', 'deploy']);
   });
 
-  it('name Ubuntu 26.04 exactly on every job, or call a workflow of this repo that does', () => {
+  it('name Ubuntu 26.04 exactly on every job, macOS 26 for the iPhone, or call a workflow of this repo that does', () => {
     const wrong = Object.entries(files).flatMap(([file, text]) =>
       jobs(text).flatMap((name) => {
         const block = job(text, name);
         const label = /^ {4}runs-on: (.+)$/m.exec(block)?.[1];
         const calls =
           /^ {4}uses: \S*\.github\/workflows\/[\w-]+\.yml(?:@[0-9a-f]{40} # v\S+)?$/m.test(block);
-        const named = arm.has(name) ? `${ubuntu}-arm` : ubuntu;
+        const named = mac.has(name) ? 'macos-26' : arm.has(name) ? `${ubuntu}-arm` : ubuntu;
         const right = label === undefined ? calls : label === named;
         return right ? [] : [`${file}: the job ${name} runs on ${label ?? 'no named machine'}`];
       })
@@ -345,6 +349,133 @@ describe('the Browser job', () => {
   it('is asked for by this repo and by the template, whose web app has browser tests', () => {
     expect(job(caller, 'pipeline')).toContain('      browser: true\n');
     expect(job(product, 'pipeline')).toContain('      browser: true\n');
+  });
+});
+
+describe('the screen tests of a mobile app', () => {
+  const screens = ['screens-ios', 'screens-android'];
+
+  it('look for changes only for a repo that names its mobile app, and only on a pull request', () => {
+    expect(workflow).toContain('      mobile-app:\n');
+    expect(job(workflow, 'mobile-changes')).toContain(
+      "    if: inputs.mobile-app != '' && github.event_name == 'pull_request'\n"
+    );
+  });
+
+  it('ask zigordev affected whether the changes since the base of the pull request reach the app, or the workflows that test it', () => {
+    const steps = job(workflow, 'mobile-changes');
+
+    expect(steps).toContain('          fetch-depth: 0\n');
+    expect(steps).toContain(`          BASE: \${{ github.event.pull_request.base.sha }}\n`);
+    expect(steps).toContain(
+      '          pnpm exec zigordev affected --base "$BASE" "$MOBILE_APP" .github/workflows/ci.yml .github/workflows/check.yml > "$RUNNER_TEMP/affected.txt"\n'
+    );
+    expect(steps).toContain(
+      '          tail -n 1 "$RUNNER_TEMP/affected.txt" >> "$GITHUB_OUTPUT"\n'
+    );
+    expect(steps).toContain(`      affected: \${{ steps.affected.outputs.affected }}\n`);
+  });
+
+  it('run on the iPhone and on Android only when the answer is yes', () => {
+    for (const name of screens) {
+      expect(job(workflow, name)).toContain(
+        "    needs: [mobile-changes]\n    if: needs.mobile-changes.outputs.affected == 'true'\n"
+      );
+    }
+  });
+
+  it('may read the repo, and nothing else', () => {
+    for (const name of [...screens, 'mobile-changes']) {
+      expect(permissions(job(workflow, name))).toEqual(['contents: read']);
+      expect(job(workflow, name)).toContain('persist-credentials: false');
+    }
+  });
+
+  it('install Maestro from the mise.toml of the app, beside Node.js and pnpm', () => {
+    for (const name of screens) {
+      expect(job(workflow, name)).toContain(
+        `          working_directory: \${{ inputs.mobile-app }}\n          install_args: node pnpm maestro\n`
+      );
+    }
+  });
+
+  it('pin Maestro by the name of its release, which mise looks up, such as cli-2.13.0', () => {
+    expect(read('../../../template/apps/template-mobile/mise.toml')).toMatch(
+      /^maestro = "cli-\d+\.\d+\.\d+"$/m
+    );
+  });
+
+  it('start the API themselves, on a database of the job that no one else can reach', () => {
+    for (const name of screens) {
+      const steps = job(workflow, name);
+
+      expect(steps).toContain(
+        '      DATABASE_URL: postgresql://screens:screens-only@127.0.0.1:5432/screens\n'
+      );
+      expect(steps).toContain('--auth=trust');
+      expect(steps).toContain('-p 5432 -k $RUNNER_TEMP');
+      expect(steps).toMatch(
+        / {10}pnpm --dir "\$MOBILE_APP" run test:screens -- --with-api --platform (ios|android)\n| run: pnpm --dir "\$MOBILE_APP" run test:screens -- --with-api --platform android\n/
+      );
+    }
+  });
+
+  it('let only the Android build reach the API on plain http', () => {
+    expect(job(workflow, 'screens-android')).toContain('      EXPO_ALLOW_LOCAL_HTTP: "1"\n');
+    expect(job(workflow, 'screens-ios')).not.toContain('EXPO_ALLOW_LOCAL_HTTP');
+  });
+
+  it("let the Android build reach the API at the emulator's address for the runner, which needs no adb", () => {
+    expect(job(workflow, 'screens-android')).toContain(
+      '      EXPO_PUBLIC_API_URL: http://10.0.2.2:3000\n'
+    );
+    expect(job(workflow, 'screens-android')).not.toContain('adb reverse');
+  });
+
+  it("keep only the screenshots of a failed flow, for seven days, and never Maestro's logs, which keep the test passwords", () => {
+    for (const name of screens) {
+      const steps = job(workflow, name);
+      const kept = [...steps.matchAll(/^ {10}path: (.+)$/gm)].map((match) => match[1]);
+
+      expect(kept).toEqual(['~/.maestro/tests/**/*.png']);
+      expect(steps).toMatch(
+        / {6}- name: Keep the screenshots of a failed flow\n {8}if: failure\(\)\n {8}uses: actions\/upload-artifact@[0-9a-f]{40} # v\d+\.\d+\.\d+\n/
+      );
+      expect(steps).toContain('          retention-days: 7\n');
+    }
+  });
+
+  it("show the phone's last screen and the app's log in the job's own log when a flow fails", () => {
+    for (const name of screens) {
+      const steps = job(workflow, name);
+
+      expect(steps).toMatch(
+        / {6}- name: Show the phone's last screen and the app's log\n {8}if: failure\(\)\n/
+      );
+      expect(steps).toContain('maestro hierarchy');
+    }
+    expect(job(workflow, 'screens-ios')).toContain('subsystem == "com.facebook.react.log"');
+    expect(job(workflow, 'screens-ios')).toContain(
+      'processImagePath CONTAINS "/Containers/Bundle/Application/" AND subsystem == "com.apple.CFNetwork" AND (category == "Summary" OR messageType == error'
+    );
+    expect(job(workflow, 'screens-android')).toContain('adb logcat -d -b crash');
+  });
+
+  it("keep the Android emulator's phone where the emulator looks for it", () => {
+    expect(job(workflow, 'screens-android')).toContain(
+      '          export ANDROID_AVD_HOME="$HOME/.android/avd"\n'
+    );
+  });
+
+  it('give the Android emulator five minutes to start, and show its log when it does not', () => {
+    const steps = job(workflow, 'screens-android');
+
+    expect(steps).toContain('          timeout 300 adb wait-for-device\n');
+    expect(steps).toContain('        run: tail -n 80 "$RUNNER_TEMP/emulator.log"\n');
+  });
+
+  it('are asked for by this repo, for the mobile app of the template', () => {
+    expect(job(caller, 'pipeline')).toContain('      mobile-app: template/apps/template-mobile\n');
   });
 });
 

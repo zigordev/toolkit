@@ -8,3 +8,4 @@ appId: com.zigordev.template
 - inputText: ${PASSWORD}
 - tapOn:
     id: sign-in
+- runFlow: no-saved-password.yaml

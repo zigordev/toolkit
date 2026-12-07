@@ -19,6 +19,7 @@ name: Sign in, stay signed in after a restart, and sign out
 - inputText: ${MAESTRO_PASSWORD}
 - tapOn:
     id: sign-in
+- runFlow: steps/no-saved-password.yaml
 - assertVisible: ${MAESTRO_NAME}, ${MAESTRO_EMAIL}
 - stopApp
 - launchApp
