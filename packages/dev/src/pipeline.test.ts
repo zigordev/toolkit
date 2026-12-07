@@ -448,6 +448,9 @@ describe('the screen tests of a mobile app', () => {
       expect(steps).toContain('maestro hierarchy');
     }
     expect(job(workflow, 'screens-ios')).toContain('subsystem == "com.facebook.react.log"');
+    expect(job(workflow, 'screens-ios')).toContain(
+      'processImagePath CONTAINS "/Containers/Bundle/Application/" AND (messageType == error OR messageType == fault'
+    );
     expect(job(workflow, 'screens-android')).toContain('adb logcat -d -b crash');
   });
 
