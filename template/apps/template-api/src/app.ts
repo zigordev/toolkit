@@ -5,8 +5,9 @@ import { startEvents } from '@zigordev/events';
 import { startFlags } from '@zigordev/flags';
 import type { Logger } from '@zigordev/otel';
 import { type Config, kafkaOf, signInOf } from './config.ts';
-import { notes as notesTable } from './db/schema.ts';
+import { devices as devicesTable, notes as notesTable } from './db/schema.ts';
 import { account } from './features/account/routes.ts';
+import { devices } from './features/devices/routes.ts';
 import { hello } from './features/hello/routes.ts';
 import { notes } from './features/notes/routes.ts';
 import { apiKeys } from './plugins/api-keys.ts';
@@ -46,11 +47,15 @@ export async function buildApp(options: AppOptions) {
         { name: 'hello', description: 'A greeting, to see that the API answers' },
         { name: 'notes', description: 'Notes to list, read, write and delete' },
         { name: 'account', description: 'The person who is signed in' },
+        { name: 'devices', description: 'The phones that receive push messages' },
       ],
     },
     authenticate: anyOf(apiKeys(config.API_KEYS), (request) => sessions?.(request)),
   });
-  const db = addDatabase(app, { url: config.DATABASE_URL, schema: { notes: notesTable } });
+  const db = addDatabase(app, {
+    url: config.DATABASE_URL,
+    schema: { notes: notesTable, devices: devicesTable },
+  });
   const topics = options.emails?.topics ?? emailTopicsOf(service);
   if (signIn !== undefined) {
     const product = productOf(service);
@@ -94,6 +99,7 @@ export async function buildApp(options: AppOptions) {
   await app.register(hello, { prefix: '/api/v1', service, flags: flags.client });
   await app.register(notes, { prefix: '/api/v1/notes', db });
   await app.register(account, { prefix: '/api/v1' });
+  await app.register(devices, { prefix: '/api/v1/devices', db });
   await app.ready();
   return app;
 }

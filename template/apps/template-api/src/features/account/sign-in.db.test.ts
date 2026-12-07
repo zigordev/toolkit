@@ -25,6 +25,7 @@ import { createLogger, type Logger } from '@zigordev/otel';
 import { captureLogs, expectProblem, type LogLine, useApp } from '@zigordev/test/app';
 import { uniqueTopic, useKafka } from '@zigordev/test/kafka';
 import { useTestDatabase } from '@zigordev/test/postgres';
+import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { LightMyRequestResponse } from 'fastify';
 import pg from 'pg';
@@ -562,6 +563,146 @@ describe('the notes of a signed-in person', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({ title: 'Check the orbit' });
+  });
+});
+
+interface DeviceBody {
+  readonly id: string;
+  readonly platform: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+async function idOf(browser: Browser): Promise<string> {
+  return ((await browser.get('/api/v1/me')).json() as { id: string }).id;
+}
+
+async function ownerOfDevice(deviceId: string): Promise<unknown> {
+  const rows = await server.app.db.execute(
+    sql`SELECT owner_id, platform FROM devices WHERE id = ${deviceId}`
+  );
+  return rows.rows;
+}
+
+describe('the phones of a signed-in person', () => {
+  it('registers a phone with 201 and its address, and never answers with its token', async () => {
+    const grace = await signUp('grace.phones@example.com');
+
+    const response = await grace.post('/api/v1/devices', {
+      token: 'fcm-token-of-grace',
+      platform: 'android',
+    });
+
+    expect(response.statusCode).toBe(201);
+    const device = response.json() as DeviceBody;
+    expect(response.headers.location).toBe(`/api/v1/devices/${device.id}`);
+    expect(device).toEqual({
+      id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      platform: 'android',
+      createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
+      updatedAt: device.createdAt,
+    });
+    expect(response.body).not.toContain('fcm-token-of-grace');
+    expect(logs.find('device.registered')).toContainEqual(
+      expect.objectContaining({ deviceId: device.id, created: true })
+    );
+    expect(await ownerOfDevice(device.id)).toEqual([
+      { owner_id: await idOf(grace), platform: 'android' },
+    ]);
+  });
+
+  it('answers 200 with the same device for a known token, and moves it to whoever registers it', async () => {
+    const ada = await signUp('ada.phones@example.com');
+    const alan = await signUp('alan.phones@example.com');
+    const first = (
+      await ada.post('/api/v1/devices', { token: 'fcm-token-shared', platform: 'android' })
+    ).json() as DeviceBody;
+
+    const again = await ada.post('/api/v1/devices', {
+      token: 'fcm-token-shared',
+      platform: 'android',
+    });
+    const moved = await alan.post('/api/v1/devices', {
+      token: 'fcm-token-shared',
+      platform: 'ios',
+    });
+
+    expect(again.statusCode).toBe(200);
+    expect((again.json() as DeviceBody).id).toBe(first.id);
+    expect(moved.statusCode).toBe(200);
+    expect((moved.json() as DeviceBody).id).toBe(first.id);
+    expect(await ownerOfDevice(first.id)).toEqual([
+      { owner_id: await idOf(alan), platform: 'ios' },
+    ]);
+  });
+
+  it('answers 400 and names every invalid field', async () => {
+    const mary = await signUp('mary.phones@example.com');
+
+    const response = await mary.post('/api/v1/devices', {
+      token: '   ',
+      platform: 'windows',
+      colour: 'red',
+    });
+
+    const problem = expectProblem(response, { status: 400, code: 'request.invalid' });
+    expect(problem.params.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ in: 'body', pointer: '/token' }),
+        expect.objectContaining({ in: 'body', pointer: '/platform' }),
+        expect.objectContaining({ in: 'body', pointer: '/colour', code: 'unrecognized_key' }),
+      ])
+    );
+  });
+
+  it("forgets a phone with 204, and answers 404 for another person's phone or one already gone", async () => {
+    const katherine = await signUp('katherine.phones@example.com');
+    const dorothy = await signUp('dorothy.phones@example.com');
+    const device = (
+      await katherine.post('/api/v1/devices', { token: 'fcm-token-of-k', platform: 'android' })
+    ).json() as DeviceBody;
+
+    expectProblem(await dorothy.delete(`/api/v1/devices/${device.id}`), {
+      status: 404,
+      code: 'device.not_found',
+    });
+    expect((await katherine.delete(`/api/v1/devices/${device.id}`)).statusCode).toBe(204);
+    expect(logs.find('device.removed')).toContainEqual(
+      expect.objectContaining({ deviceId: device.id })
+    );
+    expect(await ownerOfDevice(device.id)).toEqual([]);
+    expectProblem(await katherine.delete(`/api/v1/devices/${device.id}`), {
+      status: 404,
+      code: 'device.not_found',
+    });
+  });
+
+  it('answers 401 without credentials, and 403 to an API key, which has no phone', async () => {
+    const anonymous = await server.app.inject({
+      method: 'POST',
+      url: '/api/v1/devices',
+      payload: { token: 'fcm-token', platform: 'android' },
+    });
+    const key = await server.app.inject({
+      method: 'POST',
+      url: '/api/v1/devices',
+      headers: { authorization: `Bearer ${reader}` },
+      payload: { token: 'fcm-token', platform: 'android' },
+    });
+
+    expectProblem(anonymous, { status: 401, code: 'auth.unauthenticated' });
+    expectProblem(key, { status: 403, code: 'auth.forbidden' });
+  });
+
+  it('forgets every phone of a person whose account goes', async () => {
+    const hedy = await signUp('hedy.phones@example.com');
+    const device = (
+      await hedy.post('/api/v1/devices', { token: 'fcm-token-of-hedy', platform: 'android' })
+    ).json() as DeviceBody;
+
+    await server.app.db.execute(sql`DELETE FROM users WHERE id = ${await idOf(hedy)}`);
+
+    expect(await ownerOfDevice(device.id)).toEqual([]);
   });
 });
 

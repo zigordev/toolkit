@@ -6,7 +6,10 @@ import { useState } from 'react';
 import { IntlProvider, useTranslations } from 'use-intl';
 import { deviceLocale } from '../src/locale';
 import { messages } from '../src/messages';
+import { showWhileOpen } from '../src/push.native';
 import { createQueryClient } from '../src/query-client';
+
+showWhileOpen();
 
 function Screens() {
   const t = useTranslations();
