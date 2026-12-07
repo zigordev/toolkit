@@ -25,7 +25,7 @@ catalog:
   "@storybook/addon-docs": 10.6.9
   "@storybook/addon-vitest": 10.6.9
   "@storybook/react-vite": 10.6.9
-  "@tanstack/react-query": 5.108.4
+  "@tanstack/react-query": 5.108.6
   "@terrazzo/cli": 2.10.0
   "@terrazzo/plugin-css": 2.10.0
   "@types/node": 26.6.11
