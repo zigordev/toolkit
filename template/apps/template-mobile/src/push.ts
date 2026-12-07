@@ -14,24 +14,45 @@ export type Register = (token: string, platform: Platform) => Promise<string | u
 
 export type PushState = 'on' | 'denied' | 'unavailable' | 'failed';
 
+export type PushStep = 'prepare' | 'permission' | 'token' | 'register';
+
 export interface PushOutcome {
   readonly state: PushState;
   readonly deviceId?: string;
+  readonly failedStep?: PushStep;
 }
 
 export type PushTextKey = `push.${PushState}`;
 
+export const pushStepTime = 15_000;
+
+class StepTimeout extends Error {}
+
+function within<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new StepTimeout()), milliseconds);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 export async function turnOnPush(
   device: PushDevice,
   register: Register,
-  channelName: string
+  channelName: string,
+  stepTime: number = pushStepTime
 ): Promise<PushOutcome> {
   try {
-    await device.prepare(channelName);
+    await within(device.prepare(channelName), stepTime);
   } catch {
-    return { state: 'unavailable' };
+    return { state: 'unavailable', failedStep: 'prepare' };
   }
-  let permission = await device.permission();
+  let permission: Permission;
+  try {
+    permission = await within(device.permission(), stepTime);
+  } catch {
+    return { state: 'unavailable', failedStep: 'permission' };
+  }
   if (permission === 'undetermined') {
     permission = await device.ask();
   }
@@ -40,12 +61,14 @@ export async function turnOnPush(
   }
   let token: string;
   try {
-    token = await device.token();
-  } catch {
-    return { state: 'unavailable' };
+    token = await within(device.token(), stepTime);
+  } catch (error) {
+    return { state: error instanceof StepTimeout ? 'failed' : 'unavailable', failedStep: 'token' };
   }
   const deviceId = await register(token, device.platform);
-  return deviceId === undefined ? { state: 'failed' } : { state: 'on', deviceId };
+  return deviceId === undefined
+    ? { state: 'failed', failedStep: 'register' }
+    : { state: 'on', deviceId };
 }
 
 export function pushTextOf(state: PushState): PushTextKey {

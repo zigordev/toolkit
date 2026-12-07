@@ -13,7 +13,7 @@ import {
   stopPush,
   turnOnPush,
 } from '../src/push';
-import { deviceMemory, pushDevice } from '../src/push.native';
+import { deviceMemory, pushDevice } from '../src/push-device.native';
 import { forgetPerson } from '../src/query-client';
 import { Body, Screen } from '../src/screen.native';
 import { signOut } from '../src/sign-in';

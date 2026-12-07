@@ -80,19 +80,60 @@ describe('turnOnPush', () => {
   it('says the build cannot receive push when the phone has no channel or no token, as without Firebase', async () => {
     expect(
       await turnOnPush(device({ prepare: new Error('no channel') }), vi.fn(), 'Notes')
-    ).toEqual({ state: 'unavailable' });
+    ).toEqual({ state: 'unavailable', failedStep: 'prepare' });
     expect(
       await turnOnPush(
         device({ token: new Error('FirebaseApp is not initialized') }),
         vi.fn(),
         'Notes'
       )
-    ).toEqual({ state: 'unavailable' });
+    ).toEqual({ state: 'unavailable', failedStep: 'token' });
   });
 
   it('says it failed when the API does not keep the token', async () => {
     expect(await turnOnPush(device({}), async () => undefined, 'Notes')).toEqual({
       state: 'failed',
+      failedStep: 'register',
+    });
+  });
+});
+
+describe('turnOnPush on a phone that does not answer', () => {
+  const never = () => new Promise<never>(() => undefined);
+
+  it('gives up on each step of the phone after its time, and names the step', async () => {
+    const stuck = (step: 'prepare' | 'permission' | 'token') => ({
+      ...device({}),
+      [step]: never,
+    });
+
+    expect(await turnOnPush(stuck('prepare'), vi.fn(), 'Notes', 5)).toEqual({
+      state: 'unavailable',
+      failedStep: 'prepare',
+    });
+    expect(await turnOnPush(stuck('permission'), vi.fn(), 'Notes', 5)).toEqual({
+      state: 'unavailable',
+      failedStep: 'permission',
+    });
+    expect(await turnOnPush(stuck('token'), vi.fn(), 'Notes', 5)).toEqual({
+      state: 'failed',
+      failedStep: 'token',
+    });
+  });
+
+  it('waits for the person to answer the question, however long they take', async () => {
+    const slow = device({ permission: 'undetermined' });
+    const answered = {
+      ...slow,
+      ask: () =>
+        new Promise<'granted'>((resolve) => {
+          setTimeout(() => resolve('granted'), 20);
+        }),
+    };
+
+    expect(await turnOnPush(answered, async () => 'device-8', 'Notes', 5)).toEqual({
+      state: 'on',
+      deviceId: 'device-8',
     });
   });
 });
