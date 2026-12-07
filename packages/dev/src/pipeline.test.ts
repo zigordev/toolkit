@@ -399,6 +399,12 @@ describe('the screen tests of a mobile app', () => {
     }
   });
 
+  it('pin Maestro by the name of its release, which mise looks up, such as cli-2.13.0', () => {
+    expect(read('../../../template/apps/template-mobile/mise.toml')).toMatch(
+      /^maestro = "cli-\d+\.\d+\.\d+"$/m
+    );
+  });
+
   it('start the API themselves, on a database of the job that no one else can reach', () => {
     for (const name of screens) {
       const steps = job(workflow, name);
