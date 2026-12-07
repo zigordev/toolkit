@@ -88,7 +88,7 @@ Each app says four things in `compose.yaml`, and gets four things back:
 
 The web app gets the product's whole address, and the API gets the same address under `/api`, so a browser talks to one origin. An app publishes no port. The only way in is the ingress.
 
-Each app's container is boxed in the same way: a user that is not root, a read-only file system, no capability, no new privilege, an init process, 30 seconds to stop, and a memory and a CPU limit. In the template, the test `compose.test.ts` holds the files to these rules, and `zigordev contract` holds the running images to the first six promises of the contract.
+Each app's container is boxed in the same way: a user that is not root, a read-only file system, no capability, no new privilege, an init process, 120 seconds to start and 30 seconds to stop, and a memory and a CPU limit. In the template, the test `compose.test.ts` holds the files to these rules, and `zigordev contract` holds the running images to the first six promises of the contract.
 
 A service that is not an app says what it is with a label of the platform, and the platform does the rest. [Record 0035](../adr/0035-labels-tell-the-platform-what-a-service-is.md), accepted on 2026-11-23, sets both labels. The template gets one of each with its notes API:
 
@@ -164,7 +164,7 @@ template-api:
     interval: 10s
     timeout: 5s
     retries: 3
-    start_period: 30s
+    start_period: 120s
     start_interval: 2s
   labels:
     traefik.enable: "true"
@@ -201,7 +201,7 @@ labels:
 | `Bind for 127.0.0.1:80 failed: port is already allocated`             | Another program on the laptop holds port 80                                                                                    | Find it with `lsof -nP -iTCP:80 -sTCP:LISTEN`, and stop it                                                 |
 | `Bind for 127.0.0.1:4318 failed: port is already allocated`           | Another program on the laptop holds the agent's port                                                                           | Find it with `lsof -nP -iTCP:4318 -sTCP:LISTEN`, and stop it                                               |
 | The dev API writes an error line a minute about sending its telemetry | The agent's port is not there: the shared services are stopped, or a product with an older `@zigordev/stack` started them last | Run `pnpm local:up` in the template once. It starts the shared services from 1.1.0, which publish the port |
-| The start waits, and ends with a container that is `unhealthy`        | The app did not pass its health check                                                                                          | `docker logs <container>` shows why. An app that misses a setting names it there, and stops with code 1    |
+| The start waits, and ends with a container that is `unhealthy`        | The app did not pass its health check. An app that never answers is unhealthy about 140 seconds after it starts                | `docker logs <container>` shows why. An app that misses a setting names it there, and stops with code 1    |
 | The product's address answers 404 for a moment, right after a start   | The ingress has not seen the new containers yet. It needs a few seconds                                                        | Load the address again                                                                                     |
 | The ingress keeps answering 404 for the product's address             | The app is not on the network `zigordev`, has no `traefik.enable`, or is not healthy                                           | `http://traefik.localhost` lists the routes the ingress knows                                              |
 | The page loads, and says that the API does not answer                 | The web app cannot reach the API, or the API is down                                                                           | `docker ps` shows whether the API runs. `API_URL` in `compose.yaml` names where the web app looks          |
