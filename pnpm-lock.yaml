@@ -277,8 +277,8 @@ catalogs:
       specifier: 1.5.1
       version: 1.5.1
     '@zigordev/stack':
-      specifier: 1.11.3
-      version: 1.11.3
+      specifier: 1.11.4
+      version: 1.11.4
     drizzle-kit:
       specifier: 0.31.11
       version: 0.31.11
@@ -1136,7 +1136,7 @@ importers:
         version: link:../packages/dev
       '@zigordev/stack':
         specifier: 'catalog:'
-        version: 1.11.3
+        version: 1.11.4
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -5326,8 +5326,8 @@ packages:
       '@zigordev/events': ^1.26.0
       zod: ^4.6.0
 
-  '@zigordev/stack@1.11.3':
-    resolution: {integrity: sha512-GquNAWKFLg6YcoR4bAdWiy1Hvvd8neQTcNitW9BnKQkePlkuvSCoTEsiFSaJvPuioI29raxcmO/mwwGng2I34g==}
+  '@zigordev/stack@1.11.4':
+    resolution: {integrity: sha512-37shW/miPUv3LDTIMe4RsPPwIkGkc8WRygiFVTXRXHh8AR61XN4g1bqNncdTiPr+nz2mS+pLo97WPGiY1wn2Vw==}
     engines: {node: '>=26'}
     hasBin: true
 
@@ -13653,7 +13653,7 @@ snapshots:
       '@zigordev/events': link:packages/events
       zod: 4.6.7
 
-  '@zigordev/stack@1.11.3': {}
+  '@zigordev/stack@1.11.4': {}
 
   abort-controller@3.0.0:
     dependencies:
