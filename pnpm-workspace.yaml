@@ -51,7 +51,7 @@ catalog:
   lightningcss: 1.33.0
   markdownlint-cli2: 0.24.2
   next: 16.4.6
-  next-intl: 4.16.2
+  next-intl: 4.16.3
   openapi-fetch: 0.17.0
   openapi-react-query: 0.5.4
   openapi-typescript: 7.13.0
