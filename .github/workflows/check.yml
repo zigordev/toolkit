@@ -220,7 +220,7 @@ jobs:
     env:
       LEFTHOOK: "0"
       EXPO_ALLOW_LOCAL_HTTP: "1"
-      SYSTEM_IMAGE: system-images;android-35;default;x86_64
+      SYSTEM_IMAGE: system-images;android-35;google_apis;x86_64
       DATABASE_URL: postgresql://screens:screens-only@127.0.0.1:5432/screens
       DATABASE_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
     steps:
@@ -295,6 +295,7 @@ jobs:
           maestro hierarchy 2> /dev/null | sed -n '/^{/,$p' > "$RUNNER_TEMP/screen.json" || true
           jq -r '.. | objects | .attributes? // empty | [."resource-id", .text, .accessibilityText] | map(select(. != null and . != "")) | select(length > 0) | join(" | ")' "$RUNNER_TEMP/screen.json" | head -n 80 || true
           adb logcat -d -b crash | tail -n 80 || true
+          adb logcat -d -b main,system | grep -i -E 'dev\.mobile\.maestro|DEBUG|libc' | grep -v 'D EGL' | tail -n 120 || true
           adb logcat -d -b main,system -s ReactNativeJS:V ReactNative:W AndroidRuntime:E ActivityManager:I | grep -v 'ActivityManager: Start proc\|ActivityManager: Killing' | tail -n 300 || true
 
       - name: Keep the screenshots of a failed flow
