@@ -53,6 +53,7 @@ async function open(label: string) {
   await userEvent.click(page.getByRole('button', { name: label }));
   const menu = page.getByRole('menu', { name: label });
   await expect.element(menu).toBeVisible();
+  await expect.element(menu).toHaveFocus();
   return menu;
 }
 
