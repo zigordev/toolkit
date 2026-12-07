@@ -13,6 +13,7 @@ name: Page through the notes, filter them and search them
 - scrollUntilVisible:
     element:
       id: more
+    centerElement: true
 - tapOn:
     id: more
 - scrollUntilVisible:

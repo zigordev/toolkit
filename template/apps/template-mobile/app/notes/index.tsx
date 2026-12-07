@@ -2,10 +2,12 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { Alert, Button, lineHeight, TextField, useTokens } from '@zigordev/ui-native';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { FlatList, Platform, Pressable, RefreshControl, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 import { api } from '../../src/api-client.native';
 import { showsFailure } from '../../src/failure';
+import { spaceBelow } from '../../src/insets';
 import {
   allNotes,
   filterOf,
@@ -72,6 +74,7 @@ function NoteRow({ note }: { readonly note: Note }) {
 function NotesList() {
   const t = useTranslations();
   const tokens = useTokens();
+  const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<NotesFilter>(allNotes);
   const [pulling, setPulling] = useState(false);
@@ -169,7 +172,10 @@ function NotesList() {
   return (
     <FlatList
       style={{ flex: 1, backgroundColor: tokens['color-bg-page'] }}
-      contentContainerStyle={{ padding: tokens['space-6'] }}
+      contentContainerStyle={{
+        padding: tokens['space-6'],
+        paddingBottom: spaceBelow(tokens['space-6'], insets.bottom, Platform.OS),
+      }}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       data={notesIn(notes.data)}
