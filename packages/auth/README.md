@@ -166,6 +166,7 @@ app.get('/api/v1/me', async (request) => {
 - `deleteUserData` removes what the app keeps about a user before the account goes. If it throws, the account stays. `accountDeletion: false` turns deletion off, and `twoFactor: false` turns two-factor off.
 - `serveAuth` serves Better Auth's endpoints under `/api/auth/*` as public routes, hidden from the API's documentation. They keep Better Auth's paths and its `{ code, message }` errors, because Better Auth's client depends on them.
 - `authenticateWith(auth)` makes every other route need a session, as `createApi` does for any sign-in. It puts the user on the request, renews the session cookie when it is due, and answers the standard 401 problem when nobody is signed in. `userOf(request)` returns the user.
+- Register the app's routes after `serveAuth`, as the example does. A plugin that Fastify loaded before it, such as the documentation pages of `createApi`, has no `user`, `authSession` or `authCookies` on its requests. Its answers still go out, without a cookie.
 
 The web app makes `lib/auth.ts`, lazily, so that a build never needs the settings:
 
