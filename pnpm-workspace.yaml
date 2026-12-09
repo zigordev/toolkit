@@ -112,7 +112,7 @@ catalogMode: strict
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.28.2
   "@expo/fingerprint>minimatch": 11.0.11
-  "@joshwooding/vite-plugin-react-docgen-typescript>glob": 14.0.7
+  "@joshwooding/vite-plugin-react-docgen-typescript>glob": 14.0.8
   archiver-utils>glob: 14.0.7
   katex: 0.19.1
 
