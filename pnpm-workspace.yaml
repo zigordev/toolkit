@@ -6,7 +6,7 @@ packages:
 
 catalog:
   "@axe-core/playwright": 4.14.1
-  "@better-auth/expo": 1.7.29
+  "@better-auth/expo": 1.7.30
   "@biomejs/biome": 2.6.10
   "@commitlint/cli": 21.3.0
   "@commitlint/lint": 21.3.0
@@ -79,7 +79,7 @@ catalogs:
     typescript: 5.9.3
   shipped:
     "@base-ui/react": 1.9.0
-    "@better-auth/passkey": 1.7.29
+    "@better-auth/passkey": 1.7.30
     "@commitlint/config-conventional": 21.3.0
     "@fastify/rate-limit": 11.3.0
     "@fastify/swagger": 9.9.5
@@ -100,7 +100,7 @@ catalogs:
     "@opentelemetry/sdk-trace": 3.1.2
     "@platformatic/kafka": 2.20.0
     "@testcontainers/postgresql": 12.2.2
-    better-auth: 1.7.29
+    better-auth: 1.7.30
     fastify-type-provider-zod: 7.0.0
     lucide-react: 1.88.0
     pg: 8.23.1
