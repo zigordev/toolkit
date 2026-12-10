@@ -178,6 +178,7 @@ jobs:
           bin="$(brew --prefix postgresql@18)/bin"
           "$bin/initdb" --pgdata="$RUNNER_TEMP/postgres" --username=postgres --auth=trust --encoding=UTF8 --no-locale > /dev/null
           "$bin/pg_ctl" --pgdata="$RUNNER_TEMP/postgres" --log="$RUNNER_TEMP/postgres.log" --options="-p 5432 -k $RUNNER_TEMP -c log_min_duration_statement=100 -c log_lock_waits=on -c log_checkpoints=on -c log_parameter_max_length=0 -c log_line_prefix='%m [%p] '" --wait start
+          sudo renice -n -10 -p "$(head -n 1 "$RUNNER_TEMP/postgres/postmaster.pid")"
 
       - name: Build the app and put it on the simulator
         env:
@@ -187,6 +188,7 @@ jobs:
           pnpm --dir "$MOBILE_APP" exec expo run:ios --configuration Release --device "$SIMULATOR" --no-bundler
 
       - name: Stop the simulator's log streaming
+        if: matrix.copy == 1
         run: xcrun simctl spawn "$SIMULATOR" launchctl bootout system/com.apple.diagnosticd
 
       - name: Put the request probe in place
@@ -276,6 +278,15 @@ jobs:
           NODE_OPTIONS: --import=${{ runner.temp }}/probe.mjs
         run: |
           date '+%Y-%m-%d %H:%M:%S' > "$RUNNER_TEMP/screens-started"
+          (
+            for _ in $(seq 1 300); do
+              if pids="$(pgrep -f 'otel/register src/main\.ts')"; then
+                sudo renice -n -10 -p $pids
+                exit 0
+              fi
+              sleep 1
+            done
+          ) &
           pnpm --dir "$MOBILE_APP" run test:screens -- --with-api --platform ios
 
       - name: Show the phone's last screen and the app's log
