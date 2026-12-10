@@ -82,4 +82,5 @@ To add one, use the `write-decision-record` skill, or copy [its template](../../
 | [0072](0072-web-apps-send-the-page-title-in-the-first-html.md)                        | Web apps send the page title in the first HTML                           | 2026-12-07 | accepted                            |
 | [0073](0073-a-phone-tests-its-push-with-a-button-once-a-minute.md)                    | A phone tests its push with a button, once a minute                      | 2026-12-10 | accepted                            |
 | [0074](0074-the-template-tests-its-phone-screens-with-one-smoke-journey.md)           | The template tests its phone screens with one smoke journey              | 2026-12-10 | accepted                            |
+| [0076](0076-the-template-tests-its-web-app-with-one-journey-and-a-speed-check.md)     | The template tests its web app with one journey and a speed check        | 2026-12-10 | accepted                            |
 | [0077](0077-renovate-brings-patch-and-minor-updates-once-a-week.md)                   | Renovate brings patch and minor updates once a week, in one pull request | 2026-12-10 | accepted                            |

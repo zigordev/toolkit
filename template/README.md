@@ -16,7 +16,7 @@ A product on the platform is an API and a web app that is one of its clients. Th
 | `compose.local.yaml`                 | What differs on the laptop: the images are built here, and the address is `template.localhost`                                                                                                                                                                              |
 | `compose.production.yaml`            | What differs in production: the address, and that the deploy runs the migrate job itself                                                                                                                                                                                    |
 | `compose.test.ts`                    | The test that holds the three compose files and the two Dockerfiles to the container rules                                                                                                                                                                                  |
-| `package.json`                       | The scripts `local:up`, `local:down`, `local:reset` and `check:contract`                                                                                                                                                                                                    |
+| `package.json`                       | The scripts `local:up`, `local:down`, `local:reset`, `check:contract` and `test:journeys`                                                                                                                                                                                   |
 | `.env.production.example`            | The names of the secrets that production needs. Only the names: the values live in AWS Parameter Store                                                                                                                                                                      |
 | `.github/workflows/ci.yml`           | The product's caller: the pipeline on every pull request, then publish and deploy on every merge to `main`                                                                                                                                                                  |
 
@@ -33,34 +33,34 @@ It stays minimal on purpose, and it is never deployed. Its `.github/workflows/ci
 
 ## What it is built with
 
-| Tool                             | What it does here                                                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Node.js 26                       | Runs both apps. The API's TypeScript files run directly, with no build step                                         |
-| Fastify 5                        | Serves the API's routes                                                                                             |
-| Next.js 16                       | Builds the web app, and renders its page on the server at each request                                              |
-| React 19                         | The web app's pages                                                                                                 |
-| next-intl                        | Picks each request's language, and gives each page its texts in English or Spanish                                  |
-| `@zigordev/ui`                   | Every button, field, checkbox and message on the pages, from the design system, in light and in dark                |
-| React Hook Form                  | Every form, checked by a Zod schema, with each problem shown under its field in the person's language               |
-| TanStack Query                   | The notes forms' writes from the browser, through `openapi-react-query` on the typed client                         |
-| Playwright and axe               | Open every page in Chromium and check it for accessibility and for its content security policy                      |
-| `@zigordev/rum`                  | Browser monitoring with Grafana Faro, once `RUM_URL` is set                                                         |
-| `@zigordev/live`                 | Tells the notes pages at once that a note changed, so they fetch it again                                           |
-| Expo and React Native            | The mobile app, `apps/template-mobile`, for iOS and Android, with one file per screen through Expo Router           |
-| `@zigordev/ui-native`            | Every button, field, checkbox and message on the mobile app's screens, from the design system, in light and in dark |
-| Better Auth's Expo client        | Sign-in on the mobile app, with the session kept in the phone's secure store through `expo-secure-store`            |
-| The inlang CLI                   | Checks the texts inside `pnpm check`, through the `texts` rule of `zigordev check`                                  |
-| `@zigordev/config`               | Reads each app's settings from the environment once, and stops the app when one is wrong                            |
-| `@zigordev/otel`                 | Each app's traces, metrics and log lines, and the answer of its health route                                        |
-| `@zigordev/api`                  | The API's base: the error format, paging, sign-in checks, the OpenAPI pages, the database and the stop              |
-| PostgreSQL 18                    | The product's database, in a container of its own on a network of its own                                           |
-| Drizzle                          | The API's queries, and with drizzle-kit the SQL of each migration                                                   |
-| `@zigordev/test`                 | A real PostgreSQL for the API's tests, with one migrated copy per test file, and a real Kafka                       |
-| `@zigordev/events`               | Saves each email request in the API's own database, sends it on to Kafka, and reads what became of it               |
-| `@zigordev/notifications-events` | The request and outcome events of the notifications service, and the names of their topics                          |
-| Docker Compose                   | Runs the product as one project of two containers, on the network of the shared services                            |
-| The Node.js image                | The official image on Alpine Linux, at the same Node.js version as `mise.toml`. Both images are built on            |
-| Vitest 5                         | Tests the routes and the page, each app once as a real process, and the compose files                               |
+| Tool                             | What it does here                                                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node.js 26                       | Runs both apps. The API's TypeScript files run directly, with no build step                                                                 |
+| Fastify 5                        | Serves the API's routes                                                                                                                     |
+| Next.js 16                       | Builds the web app, and renders its page on the server at each request                                                                      |
+| React 19                         | The web app's pages                                                                                                                         |
+| next-intl                        | Picks each request's language, and gives each page its texts in English or Spanish                                                          |
+| `@zigordev/ui`                   | Every button, field, checkbox and message on the pages, from the design system, in light and in dark                                        |
+| React Hook Form                  | Every form, checked by a Zod schema, with each problem shown under its field in the person's language                                       |
+| TanStack Query                   | The notes forms' writes from the browser, through `openapi-react-query` on the typed client                                                 |
+| Playwright and axe               | Open every page in Chromium and check it for accessibility and for its content security policy, and walk the journey against the containers |
+| `@zigordev/rum`                  | Browser monitoring with Grafana Faro, once `RUM_URL` is set                                                                                 |
+| `@zigordev/live`                 | Tells the notes pages at once that a note changed, so they fetch it again                                                                   |
+| Expo and React Native            | The mobile app, `apps/template-mobile`, for iOS and Android, with one file per screen through Expo Router                                   |
+| `@zigordev/ui-native`            | Every button, field, checkbox and message on the mobile app's screens, from the design system, in light and in dark                         |
+| Better Auth's Expo client        | Sign-in on the mobile app, with the session kept in the phone's secure store through `expo-secure-store`                                    |
+| The inlang CLI                   | Checks the texts inside `pnpm check`, through the `texts` rule of `zigordev check`                                                          |
+| `@zigordev/config`               | Reads each app's settings from the environment once, and stops the app when one is wrong                                                    |
+| `@zigordev/otel`                 | Each app's traces, metrics and log lines, and the answer of its health route                                                                |
+| `@zigordev/api`                  | The API's base: the error format, paging, sign-in checks, the OpenAPI pages, the database and the stop                                      |
+| PostgreSQL 18                    | The product's database, in a container of its own on a network of its own                                                                   |
+| Drizzle                          | The API's queries, and with drizzle-kit the SQL of each migration                                                                           |
+| `@zigordev/test`                 | A real PostgreSQL for the API's tests, with one migrated copy per test file, and a real Kafka                                               |
+| `@zigordev/events`               | Saves each email request in the API's own database, sends it on to Kafka, and reads what became of it                                       |
+| `@zigordev/notifications-events` | The request and outcome events of the notifications service, and the names of their topics                                                  |
+| Docker Compose                   | Runs the product as one project of two containers, on the network of the shared services                                                    |
+| The Node.js image                | The official image on Alpine Linux, at the same Node.js version as `mise.toml`. Both images are built on                                    |
+| Vitest 5                         | Tests the routes and the page, each app once as a real process, and the compose files                                                       |
 
 ## Quick start
 
@@ -393,6 +393,8 @@ Every page wears the design system, `@zigordev/ui`, and follows the person's lig
 `apps/template-web/src/proxy.ts` gives every page a content security policy with a fresh nonce: only scripts and styles that carry it run, from the page's own address, and nothing may show the page in a frame. So every page is rendered per request. The app has its own 404 page and error page, in both languages, because those of Next.js set inline styles.
 
 `pnpm test:browser`, from the root, runs the web app's browser tests and then its page check, in Chromium. The browser tests render each form and the account's buttons, click and type as a person would, and cover every module named `*.client.tsx`, which `pnpm check` leaves out of its coverage, against the same floor of 90%. The page check starts the web app from its build with a stand-in for the API, and opens every page: in English and Spanish, in light and in dark. It fails on any finding of axe, on anything the policy blocks and on any error in the browser. The pipeline's Browser job runs both on every pull request. Run `pnpm build` first.
+
+`pnpm --dir template run test:journeys` runs the journey, `apps/template-web/journeys/notes.test.ts`, in Chromium, against the template's own containers behind the ingress at `http://template.localhost`, so start them first with `pnpm local:up`. It makes an account on a `journeys.example` address through the API and confirms it in the database. Then it signs in, writes a note, signs out, and checks that the notes page asks to sign in again. It deletes the account at the end. It proves the wiring that every product keeps: the ingress, the session cookie, the web app's calls to the API, and the database. It does not test each page, which the page check does. On the way it measures LCP, INP and CLS on each page it loads, prints them, and fails above the thresholds that web.dev calls good: 2.5 seconds, 200 milliseconds and 0.1. A product adds journeys of its own beside it, as [record 0076](../docs/adr/0076-the-template-tests-its-web-app-with-one-journey-and-a-speed-check.md) says. The pipeline's Journeys job runs it on every pull request. Chromium has to be installed once: `pnpm --dir template exec playwright install chromium`.
 
 Browser monitoring starts on every page once `RUM_URL` names a path on the product's own address. The compose files set it to `/rum`, which platform's shared services route to Alloy's Faro receiver on every address, the laptop's from `@zigordev/stack` 1.11.0 on. [`@zigordev/rum`](../packages/rum/README.md) runs Grafana Faro and keeps every query, user and console line in the browser. The template tracks two interactions, `note.created` and `note.deleted`, listed in `apps/template-web/src/lib/interactions.ts`.
 
