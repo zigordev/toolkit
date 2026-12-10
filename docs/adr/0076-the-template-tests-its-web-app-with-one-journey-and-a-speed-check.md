@@ -26,7 +26,7 @@ On 2026-12-10 the owner chose that the template's tests prove the wiring, and th
 
 ## Consequences
 
-- Every pull request starts the shared services and the template's containers once more, in a job of its own beside the others, and builds the images a second time beside the Contract job.
+- Every pull request starts the shared services and the template's containers once more, in a job of its own beside the others, and builds the images a second time beside the Contract job. Its first green run, on 2026-12-10, took 6 minutes. The Browser job, until then the longest job outside the phone jobs, took 5 and a half.
 - The job catches what no other test sees before a product takes a change: an ingress route that broke, a session cookie that the browser refuses, or a web app that cannot reach its API.
 - A shared CI machine measures speed less steadily than a person's computer, so the budget is the "good" line and no tighter. Real visits are measured in production, through `@zigordev/rum`.
 - The plan named the pinned Playwright image for the journeys. The job installs Chromium on the runner instead, because it needs Docker beside the browser to start the containers. The browser's version still follows the pinned `playwright` package.
