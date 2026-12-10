@@ -125,7 +125,7 @@ jobs:
         run: pnpm --dir "$PRODUCT_FOLDER" exec playwright install --with-deps --only-shell chromium
 
       - name: Start the shared services and the product in containers
-        run: pnpm --dir "$PRODUCT_FOLDER" run local:up
+        run: DOCKER_SOCKET_GROUP="$(stat -c %g /var/run/docker.sock)" pnpm --dir "$PRODUCT_FOLDER" run local:up
 
       - name: Run the journeys against the containers
         run: pnpm --dir "$PRODUCT_FOLDER" run test:journeys

@@ -373,14 +373,16 @@ describe('the Journeys job', () => {
     expect(job(workflow, 'journeys')).toContain('persist-credentials: false');
   });
 
-  it('installs Chromium alone, starts the containers as on a laptop, and runs the journeys in the product folder', () => {
+  it('installs Chromium alone, starts the containers as on a laptop with the group that owns the socket, and runs the journeys', () => {
     const steps = job(workflow, 'journeys');
 
     expect(steps).toMatch(/^ {6}PRODUCT_FOLDER: \$\{\{ inputs\.product-folder \}\}$/m);
     expect(steps).toContain(
       '        run: pnpm --dir "$PRODUCT_FOLDER" exec playwright install --with-deps --only-shell chromium\n'
     );
-    expect(steps).toContain('        run: pnpm --dir "$PRODUCT_FOLDER" run local:up\n');
+    expect(steps).toContain(
+      '        run: DOCKER_SOCKET_GROUP="$(stat -c %g /var/run/docker.sock)" pnpm --dir "$PRODUCT_FOLDER" run local:up\n'
+    );
     expect(steps).toContain('        run: pnpm --dir "$PRODUCT_FOLDER" run test:journeys\n');
     expect(steps.match(/inputs\.product-folder/g)).toHaveLength(1);
   });
