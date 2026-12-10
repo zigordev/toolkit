@@ -461,6 +461,20 @@ describe('the screen tests of a mobile app', () => {
     expect(job(workflow, 'screens-android')).toContain('adb logcat -d -b crash');
   });
 
+  it("stop the iPhone simulator's log streaming before the flows, and read the app's log afterwards", () => {
+    const steps = job(workflow, 'screens-ios');
+    const stopped = steps.indexOf(
+      '        run: xcrun simctl spawn "$SIMULATOR" launchctl bootout system/com.apple.diagnosticd\n'
+    );
+
+    expect(stopped).toBeGreaterThan(steps.indexOf('expo run:ios'));
+    expect(stopped).toBeLessThan(steps.indexOf('run test:screens'));
+    expect(steps).not.toMatch(/log stream\s/);
+    expect(steps).toContain(
+      'xcrun simctl spawn "$SIMULATOR" log show --start "$(cat "$RUNNER_TEMP/screens-started")" --style compact'
+    );
+  });
+
   it("keep the Android emulator's phone where the emulator looks for it", () => {
     expect(job(workflow, 'screens-android')).toContain(
       '          export ANDROID_AVD_HOME="$HOME/.android/avd"\n'

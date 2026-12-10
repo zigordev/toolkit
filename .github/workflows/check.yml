@@ -186,13 +186,22 @@ jobs:
           xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
           pnpm --dir "$MOBILE_APP" exec expo run:ios --configuration Release --device "$SIMULATOR" --no-bundler
 
+      - name: Stop the simulator's log streaming
+        run: xcrun simctl spawn "$SIMULATOR" launchctl bootout system/com.apple.diagnosticd
+
       - name: Put the request probe in place
         run: |
           sysctl hw.ncpu hw.memsize
           cat > "$RUNNER_TEMP/watch.sh" <<'EOF'
+          round=0
           while :; do
-            printf '=== %s swap %s\n' "$(date -u +%H:%M:%S)" "$(sysctl -n vm.swapusage)"
+            printf '=== %s swap %s level %s\n' "$(date -u +%H:%M:%S)" "$(sysctl -n vm.swapusage)" "$(sysctl -n kern.memorystatus_level)"
             top -l 2 -s 1 -o cpu -n 14 -stats pid,command,cpu,rsize,state | awk '/^Processes:/ { n++ } n == 2'
+            if [ $((round % 10)) -eq 0 ]; then
+              printf '=== %s by memory\n' "$(date -u +%H:%M:%S)"
+              top -l 1 -o mem -n 25 -stats pid,command,mem,rsize,cpu | sed -n '/^PID/,$p'
+            fi
+            round=$((round + 1))
             sleep 1
           done
           EOF
@@ -266,7 +275,7 @@ jobs:
           PROBE_LOG: ${{ runner.temp }}/probe.log
           NODE_OPTIONS: --import=${{ runner.temp }}/probe.mjs
         run: |
-          xcrun simctl spawn "$SIMULATOR" log stream --style compact --predicate 'subsystem == "com.facebook.react.log" OR (processImagePath CONTAINS "/Containers/Bundle/Application/" AND subsystem == "com.apple.CFNetwork" AND (category == "Summary" OR messageType == error OR messageType == fault))' > "$RUNNER_TEMP/app.log" 2>&1 &
+          date '+%Y-%m-%d %H:%M:%S' > "$RUNNER_TEMP/screens-started"
           pnpm --dir "$MOBILE_APP" run test:screens -- --with-api --platform ios
 
       - name: Show the phone's last screen and the app's log
@@ -278,7 +287,7 @@ jobs:
           cd "$MOBILE_APP"
           maestro hierarchy 2> /dev/null | sed -n '/^{/,$p' > "$RUNNER_TEMP/screen.json" || true
           jq -r '.. | objects | .attributes? // empty | [."resource-id", .text, .accessibilityText] | map(select(. != null and . != "")) | select(length > 0) | join(" | ")' "$RUNNER_TEMP/screen.json" | head -n 80 || true
-          tail -n 400 "$RUNNER_TEMP/app.log" || true
+          xcrun simctl spawn "$SIMULATOR" log show --start "$(cat "$RUNNER_TEMP/screens-started")" --style compact --predicate 'subsystem == "com.facebook.react.log" OR (processImagePath CONTAINS "/Containers/Bundle/Application/" AND subsystem == "com.apple.CFNetwork" AND (category == "Summary" OR messageType == error OR messageType == fault))' | tail -n 400 || true
 
       - name: Keep the screenshots of a failed flow
         if: failure()
@@ -302,7 +311,7 @@ jobs:
           cat "$RUNNER_TEMP/postgres.log" || true
           echo "::endgroup::"
           echo "::group::The app's requests"
-          cat "$RUNNER_TEMP/app.log" || true
+          xcrun simctl spawn "$SIMULATOR" log show --start "$(cat "$RUNNER_TEMP/screens-started")" --style compact --predicate 'processImagePath CONTAINS "/Containers/Bundle/Application/" AND subsystem == "com.apple.CFNetwork" AND category == "Summary"' || true
           echo "::endgroup::"
           echo "::group::Maestro's commands"
           find ~/.maestro/tests -name maestro.log -exec grep -h -E 'Command|command|Run|Waiting|Completed|Failed|failed|Step' {} + | cut -c1-300 | head -n 3000 || true
