@@ -33,10 +33,40 @@ describe('the Renovate preset', () => {
     expect(preset.minimumReleaseAge).toBe('1 day');
   });
 
-  it('merges only on weekdays between 08:00 and 18:00', () => {
-    expect(preset.automergeSchedule).toEqual(['* 8-17 * * 1-5']);
+  it('opens and updates its pull requests on Monday between 06:00 and 18:00, and moves nothing outside that window', () => {
+    expect(preset.schedule).toEqual(['* 6-17 * * 1']);
+    expect(preset.updateNotScheduled).toBe(false);
     expect(preset.timezone).toBe('Europe/Madrid');
+  });
+
+  it('merges on Monday between 08:00 and 18:00, by itself and not through GitHub', () => {
+    expect(preset.automergeSchedule).toEqual(['* 8-17 * * 1']);
     expect(preset.platformAutomerge).toBe(false);
+  });
+
+  it('puts every patch and minor update of a repo in one pull request a week, as the owner chose on 2026-12-10', () => {
+    const batch = rules.find((rule) => rule.groupName === 'all non-major dependencies');
+    const groups = rules.filter((rule) => rule !== batch && rule !== own && 'groupName' in rule);
+
+    expect(batch).toEqual({
+      description: expect.stringContaining('0077'),
+      matchUpdateTypes: ['minor', 'patch', 'pin', 'digest', 'pinDigest'],
+      groupName: 'all non-major dependencies',
+      groupSlug: 'all-minor-patch',
+    });
+    expect(groups.map((rule) => rule.groupName)).toEqual(['node', 'pnpm', 'expo']);
+    for (const group of groups) {
+      expect(rules.indexOf(group)).toBeLessThan(rules.indexOf(batch ?? {}));
+    }
+    expect(rules.indexOf(batch ?? {})).toBe(rules.length - 2);
+  });
+
+  it('opens a security fix at once, and merges it on weekdays between 08:00 and 18:00', () => {
+    expect(preset.vulnerabilityAlerts).toEqual({ automergeSchedule: ['* 8-17 * * 1-5'] });
+  });
+
+  it('rebases a pull request only when it conflicts', () => {
+    expect(preset.rebaseWhen).toBe('conflicted');
   });
 
   it('merges a patch or a minor update by itself, as a squash', () => {
@@ -69,21 +99,25 @@ describe('the Renovate preset', () => {
     expect(ruleFor('major', '@types/node')?.enabled).toBe(false);
   });
 
-  it('takes our own packages and the pipeline a repo calls at once, in one pull request', () => {
+  it('takes our own packages and the pipeline a repo calls at once, on any day, in one pull request, and merges it on weekdays between 08:00 and 18:00', () => {
     expect(own).toMatchObject({
       matchDepNames: ['@zigordev/**', 'zigordev/toolkit'],
       groupName: 'zigordev',
       minimumReleaseAge: null,
+      schedule: ['at any time'],
+      automergeSchedule: ['* 8-17 * * 1-5'],
     });
   });
 
-  it('keeps that rule last, so it lifts the month of a major version and nothing else', () => {
+  it('keeps that rule last, so it lifts the weekly window and the month of a major version, and nothing else', () => {
     expect(rules.at(-1)).toBe(own);
     expect(Object.keys(own ?? {}).sort()).toEqual([
+      'automergeSchedule',
       'description',
       'groupName',
       'matchDepNames',
       'minimumReleaseAge',
+      'schedule',
     ]);
     expect(ruleFor('major')?.automerge).toBe(false);
   });

@@ -1,13 +1,19 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "The zigordev defaults: a one-day wait, patch and minor updates that merge by themselves on weekdays between 08:00 and 18:00, a major version that waits a month and for a person, our own packages with no wait, and the title fix for an update that changes what a published package ships.",
+  "description": "The zigordev defaults: every patch and minor update of a repo in one pull request a week, opened on Monday from 06:00 and merged by itself on Monday between 08:00 and 18:00, with nothing moving outside that window; a security fix and our own packages at once, merged by themselves on weekdays between 08:00 and 18:00; a rebase only on a conflict; a one-day wait; a major version that waits a month and for a person; and the title fix for an update that changes what a published package ships.",
   "extends": ["config:recommended", "helpers:pinGitHubActionDigestsToSemver", ":semanticCommits"],
   "timezone": "Europe/Madrid",
+  "schedule": ["* 6-17 * * 1"],
+  "updateNotScheduled": false,
+  "automergeSchedule": ["* 8-17 * * 1"],
+  "rebaseWhen": "conflicted",
+  "vulnerabilityAlerts": {
+    "automergeSchedule": ["* 8-17 * * 1-5"]
+  },
   "minimumReleaseAge": "1 day",
   "platformAutomerge": false,
   "automergeType": "pr",
   "automergeStrategy": "squash",
-  "automergeSchedule": ["* 8-17 * * 1-5"],
   "fetchChangeLogs": "off",
   "prBodyColumns": ["Package", "Type", "Update", "Change"],
   "prBodyTemplate": "{{{header}}}{{{table}}}{{{warnings}}}{{{notes}}}",
@@ -73,10 +79,18 @@
       "enabled": false
     },
     {
-      "description": "Our own packages and the pipeline a repo calls arrive at once, in one pull request. This rule stays last, so it also lifts the month a major version waits.",
+      "description": "Every patch and minor update of a repo arrives in one pull request a week, so a repo gets one pull request on Monday instead of one per update. This rule comes after the groups above, so their patch and minor updates join it, and a major version keeps its own pull request. The owner chose this on 2026-12-10, as record 0077 says.",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
+      "groupName": "all non-major dependencies",
+      "groupSlug": "all-minor-patch"
+    },
+    {
+      "description": "Our own packages and the pipeline a repo calls arrive at once, on any day, in one pull request, and merge by themselves on weekdays between 08:00 and 18:00. The owner kept this on 2026-12-10, as record 0077 says. This rule stays last, so it also lifts the weekly window and the month a major version waits.",
       "matchDepNames": ["@zigordev/**", "zigordev/toolkit"],
       "groupName": "zigordev",
-      "minimumReleaseAge": null
+      "minimumReleaseAge": null,
+      "schedule": ["at any time"],
+      "automergeSchedule": ["* 8-17 * * 1-5"]
     }
   ]
 }
