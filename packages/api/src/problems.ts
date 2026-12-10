@@ -148,6 +148,7 @@ const descriptions: Readonly<Record<number, string>> = {
   403: 'The credentials do not allow this request.',
   404: 'Nothing exists at this address.',
   409: 'The request conflicts with the current state.',
+  429: 'The caller sent this request too often. Retry-After says when to try again.',
   500: 'The service failed. The body carries no internal detail.',
 };
 

@@ -1412,7 +1412,8 @@
                   "token": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 4096
+                    "maxLength": 4096,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   },
                   "platform": {
                     "type": "string",
@@ -1614,6 +1615,204 @@
                   "required": ["type", "title", "status", "detail", "instance", "code", "params"],
                   "additionalProperties": false,
                   "description": "The credentials do not allow this request."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/devices/test-push": {
+      "post": {
+        "operationId": "sendTestPush",
+        "summary": "Send a test push to your phones",
+        "tags": ["devices"],
+        "description": "Asks the notifications service to send one push to each phone of the person who is signed in, in the language that Accept-Language names, or English. A person may ask once a minute. The answer comes before the push: a phone shows it within seconds, and the outcome reaches only the API's log.",
+        "responses": {
+          "202": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "devices": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991,
+                      "description": "How many phones the test goes to"
+                    }
+                  },
+                  "required": ["devices"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The request has no valid credentials.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "params": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "instance", "code", "params"],
+                  "additionalProperties": false,
+                  "description": "The request has no valid credentials."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credentials do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "params": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "instance", "code", "params"],
+                  "additionalProperties": false,
+                  "description": "The credentials do not allow this request."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "params": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "instance", "code", "params"],
+                  "additionalProperties": false,
+                  "description": "The request conflicts with the current state."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The caller sent this request too often. Retry-After says when to try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "params": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "instance", "code", "params"],
+                  "additionalProperties": false,
+                  "description": "The caller sent this request too often. Retry-After says when to try again."
                 }
               }
             }

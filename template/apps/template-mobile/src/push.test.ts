@@ -1,10 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
+import en from '../../template-web/messages/en.json';
+import es from '../../template-web/messages/es.json';
 import {
   type Permission,
   type PushDevice,
   pushTextOf,
   rememberDevice,
+  sendTestPush,
   stopPush,
+  type TestPushOutcome,
+  testPushOutcomeOf,
+  testPushTextOf,
   turnOnPush,
 } from './push';
 
@@ -217,5 +223,48 @@ describe('stopPush', () => {
       })
     ).resolves.toBeUndefined();
     expect(kept.state.cleared).toBe(true);
+  });
+});
+
+describe('sendTestPush', () => {
+  it('says the test is on its way when the API answers 202', async () => {
+    expect(await sendTestPush(async () => 202)).toBe('sent');
+  });
+
+  it('asks the person to wait when the API answers 429, after a test less than a minute ago', async () => {
+    expect(await sendTestPush(async () => 429)).toBe('wait');
+  });
+
+  it('says the phone is no longer registered when the API answers 409', async () => {
+    expect(await sendTestPush(async () => 409)).toBe('none');
+  });
+
+  it.each([400, 401, 500, 503])('calls any other answer, such as %i, a failure', async (status) => {
+    expect(await sendTestPush(async () => status)).toBe('failed');
+  });
+
+  it('calls a request that never answers a failure', async () => {
+    expect(
+      await sendTestPush(async () => {
+        throw new Error('timed out');
+      })
+    ).toBe('failed');
+  });
+});
+
+describe('testPushTextOf', () => {
+  const outcomes: readonly TestPushOutcome[] = ['sent', 'wait', 'none', 'failed'];
+
+  it('names a text that exists in both languages for every outcome', () => {
+    for (const outcome of outcomes) {
+      const key = testPushTextOf(outcome).replace('push.', '') as keyof typeof en.push;
+      expect(en.push[key]).toEqual(expect.any(String));
+      expect(es.push[key]).toEqual(expect.any(String));
+    }
+    expect(new Set(outcomes.map(testPushTextOf)).size).toBe(outcomes.length);
+  });
+
+  it('maps each answer of the API to one outcome', () => {
+    expect([202, 409, 429, 500].map(testPushOutcomeOf)).toEqual(['sent', 'none', 'wait', 'failed']);
   });
 });

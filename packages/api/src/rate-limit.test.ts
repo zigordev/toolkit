@@ -3,9 +3,16 @@ import { createLogger } from '@zigordev/otel';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type Api, type ApiOptions, createApi } from './api.ts';
 import { bearerToken } from './auth.ts';
-import { clientAddress, isPrivateAddress, trustOneProxy } from './rate-limit.ts';
+import {
+  callerOf,
+  clientAddress,
+  isPrivateAddress,
+  limitEachCaller,
+  trustOneProxy,
+} from './rate-limit.ts';
 
 const token = randomUUID();
+const otherToken = randomUUID();
 let open: Api | undefined;
 
 async function build(overrides: Partial<ApiOptions> = {}): Promise<Api> {
@@ -13,11 +20,30 @@ async function build(overrides: Partial<ApiOptions> = {}): Promise<Api> {
     service: 'limits-api',
     logger: createLogger({ service: 'limits-api', destination: { write: () => true } }),
     docs: { title: 'Limits', description: 'Limits', version: '1.0.0' },
-    authenticate: (request) =>
-      bearerToken(request) === token ? { id: 'caller', scopes: [] } : undefined,
+    authenticate: (request) => {
+      const bearer = bearerToken(request);
+      if (bearer === token) {
+        return { id: 'caller', scopes: [] };
+      }
+      return bearer === otherToken ? { id: 'other', scopes: [] } : undefined;
+    },
     rateLimit: { max: 3, windowMs: 60_000 },
     ...overrides,
   });
+  app.post(
+    '/api/v1/once',
+    { preHandler: limitEachCaller(app, { max: 1, windowMs: 60_000 }), schema: { hide: true } },
+    async (request) => ({ caller: callerOf(request) })
+  );
+  app.post(
+    '/api/v1/once-for-anyone',
+    {
+      config: { public: true },
+      preHandler: limitEachCaller(app, { max: 1, windowMs: 60_000 }),
+      schema: { hide: true },
+    },
+    async (request) => ({ caller: callerOf(request) })
+  );
   app.get(
     '/api/v1/where',
     { config: { public: true }, schema: { hide: true } },
@@ -119,6 +145,103 @@ describe('the rate limit', () => {
     const response = await app.inject({ method: 'GET', url: '/api/v1/where' });
 
     expect(response.headers['x-ratelimit-limit']).toBe('300');
+  });
+});
+
+describe('a limit of its own for one route', () => {
+  function once(bearer: string, address = '198.51.100.7') {
+    return open?.inject({
+      method: 'POST',
+      url: '/api/v1/once',
+      headers: { authorization: `Bearer ${bearer}`, 'cf-connecting-ip': address },
+    });
+  }
+
+  it('lets each signed-in caller through as often as it says, and answers 429 with Retry-After after that', async () => {
+    await build({ rateLimit: { max: 100, windowMs: 60_000 } });
+
+    const first = await once(token);
+    const second = await once(token);
+
+    expect(first?.statusCode).toBe(200);
+    expect(first?.json()).toEqual({ caller: 'principal caller' });
+    expect(second?.statusCode).toBe(429);
+    expect(second?.headers['content-type']).toBe('application/problem+json; charset=utf-8');
+    expect(second?.headers['retry-after']).toMatch(/^(60|59)$/);
+    expect(second?.json()).toMatchObject({
+      status: 429,
+      code: 'request.rate_limited',
+      params: { limit: 1, retryAfter: expect.stringMatching(/^(60|59) seconds$/) },
+    });
+  });
+
+  it('counts each caller on its own, even from one address', async () => {
+    await build({ rateLimit: { max: 100, windowMs: 60_000 } });
+
+    await once(token);
+
+    expect((await once(otherToken))?.statusCode).toBe(200);
+    expect((await once(token, '198.51.100.8'))?.statusCode).toBe(429);
+  });
+
+  it("keeps the API's limit for each address in force on the route too", async () => {
+    await build({ rateLimit: { max: 2, windowMs: 60_000 } });
+
+    const codes = [
+      (await once(token))?.statusCode,
+      (await once(otherToken))?.statusCode,
+      (
+        await open?.inject({
+          method: 'POST',
+          url: '/api/v1/once',
+          headers: { authorization: `Bearer ${randomUUID()}`, 'cf-connecting-ip': '198.51.100.7' },
+        })
+      )?.statusCode,
+    ];
+
+    expect(codes).toEqual([200, 200, 429]);
+  });
+
+  it('runs after the sign-in check, so a caller that fails to sign in uses up nothing of it', async () => {
+    await build({ rateLimit: { max: 100, windowMs: 60_000 } });
+
+    const strangers = [];
+    for (let call = 0; call < 3; call += 1) {
+      strangers.push((await once(randomUUID()))?.statusCode);
+    }
+
+    expect(strangers).toEqual([401, 401, 401]);
+    expect((await once(token))?.statusCode).toBe(200);
+  });
+
+  it('counts a caller with no sign-in under its address, on a public route', async () => {
+    const app = await build({ rateLimit: { max: 100, windowMs: 60_000 } });
+    const from = (address: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/v1/once-for-anyone',
+        headers: { 'cf-connecting-ip': address },
+      });
+
+    const first = await from('203.0.113.9');
+
+    expect(first.json()).toEqual({ caller: 'address 203.0.113.9' });
+    expect((await from('203.0.113.9')).statusCode).toBe(429);
+    expect((await from('203.0.113.10')).statusCode).toBe(200);
+  });
+
+  it("keeps each route's counts apart, so one route's calls never use up another's", async () => {
+    const app = await build({ rateLimit: { max: 100, windowMs: 60_000 } });
+
+    await once(token);
+    const elsewhere = await app.inject({
+      method: 'POST',
+      url: '/api/v1/once-for-anyone',
+      headers: { authorization: `Bearer ${token}`, 'cf-connecting-ip': '198.51.100.7' },
+    });
+
+    expect(elsewhere.statusCode).toBe(200);
+    expect(elsewhere.json()).toEqual({ caller: 'address 198.51.100.7' });
   });
 });
 

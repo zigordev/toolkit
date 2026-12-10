@@ -20,6 +20,10 @@ import {
   emailFailed,
   emailRequested,
   emailSent,
+  type PushRequestedEvent,
+  pushFailed,
+  pushRequested,
+  pushSent,
 } from '@zigordev/notifications-events';
 import { createLogger, type Logger } from '@zigordev/otel';
 import { captureLogs, expectProblem, type LogLine, useApp } from '@zigordev/test/app';
@@ -33,20 +37,21 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../app.ts';
 import { readConfig } from '../../config.ts';
 import { hashKey } from '../../plugins/api-keys.ts';
-import type { EmailTopics } from '../../plugins/emails.ts';
+import type { NotificationTopics } from '../../plugins/notifications.ts';
 
 const appUrl = 'http://template.localhost';
 const password = 'correct horse battery staple';
 const reader = randomUUID();
 const refused = '@refused.example.com';
+const goneToken = 'fcm-token-gone-';
 const database = useTestDatabase();
 const kafka = useKafka();
 const logs = captureLogs();
 const logger = createLogger({ service: 'template-api', destination: logs });
-const topics: EmailTopics = {
+const topics: NotificationTopics = {
   requests: uniqueTopic('notifications.requests.template-api'),
   outcomes: uniqueTopic('notifications.outcomes.template-api'),
-  outcomesGroup: uniqueTopic('template-api.email-outcomes'),
+  outcomesGroup: uniqueTopic('template-api.notification-outcomes'),
 };
 let google: GoogleStandIn;
 let pool: pg.Pool;
@@ -54,7 +59,26 @@ let notifications: NotificationsStandIn;
 
 interface NotificationsStandIn {
   readonly requests: readonly EmailRequestedEvent[];
+  readonly pushes: readonly PushRequestedEvent[];
   stop(): Promise<void>;
+}
+
+async function answerPush(tx: Database, request: PushRequestedEvent): Promise<void> {
+  const at = new Date().toISOString();
+  const deviceId = request.data.device.id;
+  if (request.data.device.token.startsWith(goneToken)) {
+    await addToOutbox(tx, {
+      topic: topics.outcomes,
+      event: pushFailed,
+      data: { requestId: request.id, deviceId, failedAt: at, attempts: 1, reason: 'unregistered' },
+    });
+    return;
+  }
+  await addToOutbox(tx, {
+    topic: topics.outcomes,
+    event: pushSent,
+    data: { requestId: request.id, deviceId, sentAt: at, attempts: 1 },
+  });
 }
 
 async function answer(tx: Database, request: EmailRequestedEvent): Promise<void> {
@@ -76,6 +100,7 @@ async function answer(tx: Database, request: EmailRequestedEvent): Promise<void>
 
 function startNotificationsStandIn(db: Database, quiet: Logger): NotificationsStandIn {
   const requests: EmailRequestedEvent[] = [];
+  const pushes: PushRequestedEvent[] = [];
   const events = startEvents({
     connection: { clientId: 'notifications-api', ...kafka },
     db,
@@ -85,15 +110,20 @@ function startNotificationsStandIn(db: Database, quiet: Logger): NotificationsSt
       defineConsumer({
         group: uniqueTopic('notifications-api.requests'),
         topics: [topics.requests],
-        events: [emailRequested],
+        events: [emailRequested, pushRequested],
         handle: async (request, { tx }) => {
+          if (request.type === 'push.requested') {
+            pushes.push(request);
+            await answerPush(tx, request);
+            return;
+          }
           requests.push(request);
           await answer(tx, request);
         },
       }),
     ],
   });
-  return { requests, stop: () => events.stop() };
+  return { requests, pushes, stop: () => events.stop() };
 }
 
 beforeAll(async () => {
@@ -135,7 +165,7 @@ const server = useApp(() =>
       KAFKA_PASSWORD: kafka.password,
     }),
     logger,
-    emails: { topics, relayInterval: 100 },
+    notifications: { topics, relayInterval: 100 },
   })
 );
 
@@ -177,6 +207,15 @@ class Browser {
 
   async post(url: string, body: unknown): Promise<LightMyRequestResponse> {
     return this.send('POST', url, body);
+  }
+
+  async postEmpty(
+    url: string,
+    headers: Readonly<Record<string, string>> = {}
+  ): Promise<LightMyRequestResponse> {
+    return this.keep(
+      await server.app.inject({ method: 'POST', url, headers: { ...this.headers(), ...headers } })
+    );
   }
 
   async patch(url: string, body: unknown): Promise<LightMyRequestResponse> {
@@ -703,6 +742,134 @@ describe('the phones of a signed-in person', () => {
     await server.app.db.execute(sql`DELETE FROM users WHERE id = ${await idOf(hedy)}`);
 
     expect(await ownerOfDevice(device.id)).toEqual([]);
+  });
+});
+
+async function phoneOf(browser: Browser, token: string, platform = 'android'): Promise<string> {
+  return ((await browser.post('/api/v1/devices', { token, platform })).json() as DeviceBody).id;
+}
+
+function pushesTo(count: number, ...deviceIds: string[]): Promise<PushRequestedEvent[]> {
+  return eventually(`${count} pushes to ${deviceIds.join(', ')}`, () => {
+    const found = notifications.pushes.filter((push) => deviceIds.includes(push.data.device.id));
+    return found.length === count ? found : undefined;
+  });
+}
+
+describe('a test push to the phones of a signed-in person', () => {
+  it('asks notifications for one push to each phone, in the language asked for, and answers 202 with how many', async () => {
+    const lin = await signUp('lin.push@example.com');
+    const phone = await phoneOf(lin, 'fcm-token-of-lin-phone');
+    const tablet = await phoneOf(lin, 'fcm-token-of-lin-tablet', 'ios');
+
+    const response = await lin.postEmpty('/api/v1/devices/test-push', {
+      'accept-language': 'es-ES,es;q=0.9,en;q=0.8',
+    });
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual({ devices: 2 });
+    const pushes = await pushesTo(2, phone, tablet);
+    const texts = {
+      title: 'Las notificaciones funcionan',
+      body: 'Esta es la notificación de prueba que pediste en Template.',
+      data: {},
+      tags: { template: 'test-push', locale: 'es' },
+    };
+    expect(pushes.map((push) => push.data)).toEqual([
+      { device: { id: phone, platform: 'android', token: 'fcm-token-of-lin-phone' }, ...texts },
+      { device: { id: tablet, platform: 'ios', token: 'fcm-token-of-lin-tablet' }, ...texts },
+    ]);
+    for (const push of pushes) {
+      expect(await logOf('push.requested', push.id)).toMatchObject({
+        level: 'info',
+        deviceId: push.data.device.id,
+        template: 'test-push',
+      });
+      expect(await logOf('push.sent', push.id)).toMatchObject({
+        level: 'info',
+        deviceId: push.data.device.id,
+        attempts: 1,
+      });
+    }
+  });
+
+  it('writes in English when the phone asks for no language the product has', async () => {
+    const tim = await signUp('tim.push@example.com');
+    const phone = await phoneOf(tim, 'fcm-token-of-tim');
+
+    await tim.postEmpty('/api/v1/devices/test-push', { 'accept-language': 'fr-FR' });
+
+    const [push] = await pushesTo(1, phone);
+    expect(push?.data).toMatchObject({
+      title: 'Notifications work',
+      body: 'This is the test notification you asked for in Template.',
+      tags: { template: 'test-push', locale: 'en' },
+    });
+  });
+
+  it('answers 429 with Retry-After to a second test within a minute, and counts each person on their own', async () => {
+    const ken = await signUp('ken.push@example.com');
+    const joan = await signUp('joan.push@example.com');
+    const kensPhone = await phoneOf(ken, 'fcm-token-of-ken');
+    await phoneOf(joan, 'fcm-token-of-joan');
+
+    const first = await ken.postEmpty('/api/v1/devices/test-push');
+    const second = await ken.postEmpty('/api/v1/devices/test-push');
+    const joans = await joan.postEmpty('/api/v1/devices/test-push');
+
+    expect(first.statusCode).toBe(202);
+    expectProblem(second, { status: 429, code: 'request.rate_limited' });
+    expect(Number(second.headers['retry-after'])).toBeGreaterThan(50);
+    expect(joans.statusCode).toBe(202);
+    expect(await pushesTo(1, kensPhone)).toHaveLength(1);
+  });
+
+  it('answers 409 to a person with no phone, and asks notifications for nothing', async () => {
+    const ida = await signUp('ida.push@example.com');
+    const before = notifications.pushes.length;
+
+    const response = await ida.postEmpty('/api/v1/devices/test-push');
+
+    expectProblem(response, { status: 409, code: 'device.none' });
+    expect(notifications.pushes).toHaveLength(before);
+  });
+
+  it('forgets a phone whose token Firebase says is no longer registered', async () => {
+    const ada = await signUp('ada.push@example.com');
+    const phone = await phoneOf(ada, `${goneToken}of-ada`);
+
+    await ada.postEmpty('/api/v1/devices/test-push');
+
+    const [push] = await pushesTo(1, phone);
+    expect(await logOf('push.failed', push?.id ?? '')).toMatchObject({
+      level: 'info',
+      deviceId: phone,
+      reason: 'unregistered',
+      forgotten: true,
+    });
+    expect(await ownerOfDevice(phone)).toEqual([]);
+  });
+
+  it('answers 401 without credentials, and 403 to an API key, which has no phone', async () => {
+    const anonymous = await server.app.inject({ method: 'POST', url: '/api/v1/devices/test-push' });
+    const key = await server.app.inject({
+      method: 'POST',
+      url: '/api/v1/devices/test-push',
+      headers: { authorization: `Bearer ${reader}` },
+    });
+
+    expectProblem(anonymous, { status: 401, code: 'auth.unauthenticated' });
+    expectProblem(key, { status: 403, code: 'auth.forbidden' });
+  });
+
+  it('never writes a push token or the texts of a push into a log line', async () => {
+    const lines = JSON.stringify(logs.lines);
+
+    expect(notifications.pushes.length).toBeGreaterThan(0);
+    expect(lines).not.toContain('fcm-token-of-');
+    expect(lines).not.toContain(goneToken);
+    expect(lines).not.toContain('Las notificaciones funcionan');
+    expect(lines).not.toContain('Notifications work');
   });
 });
 
