@@ -174,7 +174,7 @@ jobs:
           bin="$(brew --prefix postgresql@18)/bin"
           "$bin/initdb" --pgdata="$RUNNER_TEMP/postgres" --username=postgres --auth=trust --encoding=UTF8 --no-locale > /dev/null
           "$bin/pg_ctl" --pgdata="$RUNNER_TEMP/postgres" --log="$RUNNER_TEMP/postgres.log" --options="-p 5432 -k $RUNNER_TEMP" --wait start
-          sudo renice -n -10 -p "$(head -n 1 "$RUNNER_TEMP/postgres/postmaster.pid")"
+          sudo renice -20 -p "$(head -n 1 "$RUNNER_TEMP/postgres/postmaster.pid")"
 
       - name: Build the app and put it on the simulator
         env:
@@ -194,8 +194,8 @@ jobs:
           (
             for _ in $(seq 1 300); do
               if api="$(lsof -nP -t -iTCP:3000 -sTCP:LISTEN)"; then
-                sudo renice -n -10 -p "$api"
-                ps -o pid,nice,comm -p "$api"
+                sudo renice -20 -p "$api"
+                ps -o pid,nice,comm -p "$$" -p "$api"
                 exit 0
               fi
               sleep 1
