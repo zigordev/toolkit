@@ -132,15 +132,11 @@ jobs:
           tail -n 1 "$RUNNER_TEMP/affected.txt" >> "$GITHUB_OUTPUT"
 
   screens-ios:
-    name: Screens (iOS) ${{ matrix.copy }}
+    name: Screens (iOS)
     needs: [mobile-changes]
     if: needs.mobile-changes.outputs.affected == 'true'
     runs-on: macos-26
     timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        copy: [1, 2]
     permissions:
       contents: read
     env:
@@ -177,7 +173,7 @@ jobs:
           brew install --quiet postgresql@18
           bin="$(brew --prefix postgresql@18)/bin"
           "$bin/initdb" --pgdata="$RUNNER_TEMP/postgres" --username=postgres --auth=trust --encoding=UTF8 --no-locale > /dev/null
-          "$bin/pg_ctl" --pgdata="$RUNNER_TEMP/postgres" --log="$RUNNER_TEMP/postgres.log" --options="-p 5432 -k $RUNNER_TEMP -c log_min_duration_statement=100 -c log_lock_waits=on -c log_checkpoints=on -c log_parameter_max_length=0 -c log_line_prefix='%m [%p] '" --wait start
+          "$bin/pg_ctl" --pgdata="$RUNNER_TEMP/postgres" --log="$RUNNER_TEMP/postgres.log" --options="-p 5432 -k $RUNNER_TEMP" --wait start
           sudo renice -n -10 -p "$(head -n 1 "$RUNNER_TEMP/postgres/postmaster.pid")"
 
       - name: Build the app and put it on the simulator
@@ -188,100 +184,18 @@ jobs:
           pnpm --dir "$MOBILE_APP" exec expo run:ios --configuration Release --device "$SIMULATOR" --no-bundler
 
       - name: Stop the simulator's log streaming
-        if: matrix.copy == 1
         run: xcrun simctl spawn "$SIMULATOR" launchctl bootout system/com.apple.diagnosticd
-
-      - name: Put the request probe in place
-        run: |
-          sysctl hw.ncpu hw.memsize
-          cat > "$RUNNER_TEMP/watch.sh" <<'EOF'
-          round=0
-          while :; do
-            printf '=== %s swap %s level %s\n' "$(date -u +%H:%M:%S)" "$(sysctl -n vm.swapusage)" "$(sysctl -n kern.memorystatus_level)"
-            top -l 2 -s 1 -o cpu -n 14 -stats pid,command,cpu,rsize,state | awk '/^Processes:/ { n++ } n == 2'
-            if [ $((round % 10)) -eq 0 ]; then
-              printf '=== %s by memory\n' "$(date -u +%H:%M:%S)"
-              top -l 1 -o mem -n 25 -stats pid,command,mem,rsize,cpu | sed -n '/^PID/,$p'
-            fi
-            round=$((round + 1))
-            sleep 1
-          done
-          EOF
-          nohup bash "$RUNNER_TEMP/watch.sh" > "$RUNNER_TEMP/load.log" 2>&1 &
-          cat > "$RUNNER_TEMP/probe.mjs" <<'EOF'
-          import crypto from 'node:crypto';
-          import dns from 'node:dns';
-          import channels from 'node:diagnostics_channel';
-          import { appendFileSync } from 'node:fs';
-          import { syncBuiltinESMExports } from 'node:module';
-          import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
-
-          const file = process.env.PROBE_LOG;
-          if (file && process.argv.some((arg) => arg.endsWith('src/main.ts'))) {
-            const write = (entry) =>
-              appendFileSync(file, `${JSON.stringify({ t: new Date().toISOString(), ...entry })}\n`);
-            const scrypt = crypto.scrypt;
-            crypto.scrypt = function timedScrypt(...args) {
-              const done = args.pop();
-              const started = performance.now();
-              return scrypt.call(this, ...args, (...results) => {
-                write({ k: 'scrypt', ms: Math.round(performance.now() - started) });
-                done(...results);
-              });
-            };
-            syncBuiltinESMExports();
-            const delay = monitorEventLoopDelay({ resolution: 10 });
-            delay.enable();
-            let cpu = process.cpuUsage();
-            setInterval(() => {
-              const started = performance.now();
-              crypto.pbkdf2('x', 'y', 1, 8, 'sha256', () => {
-                const pool = Math.round(performance.now() - started);
-                const looked = performance.now();
-                dns.lookup('localhost', { all: true }, () => {
-                  const used = process.cpuUsage(cpu);
-                  cpu = process.cpuUsage();
-                  write({
-                    k: 'tick',
-                    loopMax: Math.round(delay.max / 1e6),
-                    loopMean: Math.round(delay.mean / 1e6),
-                    pool,
-                    dns: Math.round(performance.now() - looked),
-                    cpuMs: Math.round((used.user + used.system) / 1000),
-                    rssMb: process.memoryUsage.rss() >> 20,
-                  });
-                  delay.reset();
-                });
-              });
-            }, 1000).unref();
-            const starts = new WeakMap();
-            channels.subscribe('http.server.request.start', ({ request }) => {
-              starts.set(request, performance.now());
-            });
-            channels.subscribe('http.server.response.finish', ({ request, response }) => {
-              const started = starts.get(request);
-              write({
-                k: 'req',
-                method: request.method,
-                url: (request.url ?? '').split('?')[0],
-                status: response.statusCode,
-                ms: started === undefined ? null : Math.round(performance.now() - started),
-              });
-            });
-          }
-          EOF
 
       - name: Run the screen tests
         env:
           MOBILE_APP: ${{ inputs.mobile-app }}
-          PROBE_LOG: ${{ runner.temp }}/probe.log
-          NODE_OPTIONS: --import=${{ runner.temp }}/probe.mjs
         run: |
           date '+%Y-%m-%d %H:%M:%S' > "$RUNNER_TEMP/screens-started"
           (
             for _ in $(seq 1 300); do
-              if pids="$(pgrep -f 'otel/register src/main\.ts')"; then
-                sudo renice -n -10 -p $pids
+              if api="$(lsof -nP -t -iTCP:3000 -sTCP:LISTEN)"; then
+                sudo renice -n -10 -p "$api"
+                ps -o pid,nice,comm -p "$api"
                 exit 0
               fi
               sleep 1
@@ -304,29 +218,10 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: screens-ios-${{ matrix.copy }}
+          name: screens-ios
           path: ~/.maestro/tests/**/*.png
           retention-days: 7
           if-no-files-found: ignore
-
-      - name: Show the diagnostics
-        if: always()
-        run: |
-          echo "::group::The API's requests, scrypt calls and event loop"
-          cat "$RUNNER_TEMP/probe.log" || true
-          echo "::endgroup::"
-          echo "::group::The runner's load"
-          cat "$RUNNER_TEMP/load.log" || true
-          echo "::endgroup::"
-          echo "::group::PostgreSQL"
-          cat "$RUNNER_TEMP/postgres.log" || true
-          echo "::endgroup::"
-          echo "::group::The app's requests"
-          xcrun simctl spawn "$SIMULATOR" log show --start "$(cat "$RUNNER_TEMP/screens-started")" --style compact --predicate 'processImagePath CONTAINS "/Containers/Bundle/Application/" AND subsystem == "com.apple.CFNetwork" AND category == "Summary"' || true
-          echo "::endgroup::"
-          echo "::group::Maestro's commands"
-          find ~/.maestro/tests -name maestro.log -exec grep -h -E 'Command|command|Run|Waiting|Completed|Failed|failed|Step' {} + | cut -c1-300 | head -n 3000 || true
-          echo "::endgroup::"
 
   screens-android:
     name: Screens (Android)

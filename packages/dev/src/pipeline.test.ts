@@ -475,6 +475,25 @@ describe('the screen tests of a mobile app', () => {
     );
   });
 
+  it("raise the priority of the iPhone job's PostgreSQL and API, the process that listens on the API's port, and leave Maestro as it is", () => {
+    const steps = job(workflow, 'screens-ios');
+    const started = steps.indexOf('--wait start\n');
+    const database = steps.indexOf(
+      '          sudo renice -n -10 -p "$(head -n 1 "$RUNNER_TEMP/postgres/postmaster.pid")"\n'
+    );
+    const tests = steps.indexOf('          pnpm --dir "$MOBILE_APP" run test:screens');
+    const api = steps.lastIndexOf('lsof -nP -t -iTCP:3000 -sTCP:LISTEN', tests);
+
+    expect(started).toBeGreaterThan(-1);
+    expect(database).toBeGreaterThan(started);
+    expect(steps.slice(started, database)).not.toContain('- name:');
+    expect(api).toBeGreaterThan(-1);
+    expect(steps.slice(api, tests)).toContain('                sudo renice -n -10 -p "$api"\n');
+    expect(steps.slice(api, tests)).not.toContain('- name:');
+    expect(steps).not.toContain('"$$"');
+    expect(read('../../../template/apps/template-api/.env.development')).toContain('PORT=3000\n');
+  });
+
   it("keep the Android emulator's phone where the emulator looks for it", () => {
     expect(job(workflow, 'screens-android')).toContain(
       '          export ANDROID_AVD_HOME="$HOME/.android/avd"\n'
