@@ -22,7 +22,9 @@ name: Sign in, stay signed in after a restart, and sign out
 - runFlow: steps/no-saved-password.yaml
 - assertVisible: ${MAESTRO_NAME}, ${MAESTRO_EMAIL}
 - stopApp
-- launchApp
+- launchApp:
+    permissions:
+      notifications: allow
 - tapOn:
     id: account
 - assertVisible: ${MAESTRO_NAME}, ${MAESTRO_EMAIL}

@@ -323,6 +323,26 @@ jobs:
           ps -eo pid,rss,pcpu,etime,comm --sort=-rss | head -n 15
           nohup bash -c 'while true; do echo "=== $(date -u +%H:%M:%S)"; cat /proc/loadavg /proc/pressure/cpu /proc/pressure/memory /proc/pressure/io; top -b -n 1 -w 200 -o %CPU | sed -n 7,18p; sleep 5; done' > "$RUNNER_TEMP/top.txt" 2>&1 &
           set +e
+          apk=$(adb shell pm path com.zigordev.template | tr -d '\r' | sed -n 's/^package://p' | head -n 1)
+          echo "=== 25 times pm clear and an uncompressed copy of $apk, from $(date -u +%H:%M:%S)"
+          for copy in $(seq 1 25); do
+            adb shell pm clear com.zigordev.template > /dev/null 2>&1
+            started=$(date +%s%N)
+            if adb pull -Z "$apk" "$RUNNER_TEMP/app.apk" > "$RUNNER_TEMP/pull.txt" 2>&1; then
+              echo "copy $copy at $(date -u +%H:%M:%S): $(( ($(date +%s%N) - started) / 1000000 )) ms, $(tail -n 1 "$RUNNER_TEMP/pull.txt")"
+            else
+              echo "copy $copy failed at $(date -u +%H:%M:%S.%N): $(tail -n 1 "$RUNNER_TEMP/pull.txt")"
+              timeout 60 adb wait-for-device
+            fi
+          done
+          echo "=== 150 grants from $(date -u +%H:%M:%S)"
+          for grant in $(seq 1 150); do
+            if ! adb shell pm grant com.zigordev.template android.permission.POST_NOTIFICATIONS > /dev/null 2>&1; then
+              echo "grant $grant failed at $(date -u +%H:%M:%S.%N)"
+              timeout 60 adb wait-for-device
+            fi
+          done
+          echo "=== copies and grants done at $(date -u +%H:%M:%S)"
           failed=0
           for round in 1 2 3; do
             echo "=== round $round at $(date -u +%H:%M:%S)"
@@ -359,7 +379,7 @@ jobs:
             grep -a -E " ($seconds)" "$RUNNER_TEMP/vmstat.txt"
           done
           echo "=== Maestro's lines about the device"
-          find ~/.maestro/tests -name maestro.log -exec grep -a -h -i -E 'Running flow|offline|unreachable|transport|logcat|clearAppState|Failed to|Exception' {} + | grep -a -v -i 'input' | tail -n 300
+          find ~/.maestro/tests -name maestro.log -exec grep -a -h -i -E 'Running flow|offline|unreachable|transport|logcat|Clearing app state|Launching|launchApp|setPermission|Failed to|Exception' {} + | grep -a -v -i 'input' | tail -n 300
           echo "=== vmstat"
           cat "$RUNNER_TEMP/vmstat.txt"
           echo "=== top"
