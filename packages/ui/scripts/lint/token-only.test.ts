@@ -115,6 +115,7 @@ describe('the CSS sources', () => {
     ['breadcrumbs.css', 'ds.components'],
     ['page-tabs.css', 'ds.components'],
     ['account-menu.css', 'ds.components'],
+    ['language-selector.css', 'ds.components'],
     ['header-nav.css', 'ds.components'],
   ];
 

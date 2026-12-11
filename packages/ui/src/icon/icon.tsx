@@ -1,5 +1,6 @@
 import {
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleUser,
@@ -19,6 +20,7 @@ import { classNames } from '../internal/class-names.ts';
 
 const glyphs = {
   check: Check,
+  'chevron-down': ChevronDown,
   'chevron-left': ChevronLeft,
   'chevron-right': ChevronRight,
   'circle-user': CircleUser,

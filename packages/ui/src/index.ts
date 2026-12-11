@@ -30,6 +30,11 @@ export type { HeaderNavProps } from './header-nav/header-nav.tsx';
 export { HeaderNav } from './header-nav/header-nav.tsx';
 export type { IconName, IconProps } from './icon/icon.tsx';
 export { Icon, iconNames } from './icon/icon.tsx';
+export type {
+  LanguageOption,
+  LanguageSelectorProps,
+} from './language-selector/language-selector.tsx';
+export { LanguageSelector } from './language-selector/language-selector.tsx';
 export type { NavDrawerProps } from './nav-drawer/nav-drawer.tsx';
 export { NavDrawer } from './nav-drawer/nav-drawer.tsx';
 export type { PageTabsProps } from './page-tabs/page-tabs.tsx';

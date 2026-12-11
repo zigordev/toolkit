@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the links in the top bar with their menu sheet, the Button, the form fields, the alert, the tiles, the cards, the pills, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields, the alert, the tiles, the cards, the pills, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -32,8 +32,10 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `PageTabs`         | The sections of one page, as links with their own addresses. It marks the current one                                                                                                                                     |
 | `PageLink`         | The type of a link with an address and a label, for `Breadcrumbs` and `PageTabs`. `Place` adds an icon to it                                                                                                              |
 | `CommandPalette`   | A search for the app's places and actions, opened with Ctrl+K or ⌘K or from its button in the top bar                                                                                                                     |
-| `AccountMenu`      | The person's menu in the top bar: a button with their initials, which opens their name, their choices such as the language and light or dark, links such as their settings, and sign out                                  |
-| `MenuChoice`       | The type of one choice in `AccountMenu`, such as the language: its label, the value chosen, the options and what runs on a change. `MenuOption` is one option                                                             |
+| `AccountMenu`      | The person's menu in the top bar: a button with their initials, which opens their name, their choices such as light or dark, links such as their settings, and sign out                                                   |
+| `MenuChoice`       | The type of one choice in `AccountMenu`, such as light or dark: its label, the value chosen, the options and what runs on a change. `MenuOption` is one option                                                            |
+| `LanguageSelector` | The language of the page, in the top bar: a button with the current language, which opens the app's languages, each named in its own language                                                                             |
+| `LanguageOption`   | The type of one language of `LanguageSelector`: its value, such as `es`, and its name in its own language, such as Español                                                                                                |
 | `Command`          | The type of one entry of the palette: an id, a label, an optional icon, keywords and language, and what it does. `CommandGroup` holds entries under a label                                                               |
 | `Icon`             | One of the design system's icons, from Lucide, by its name                                                                                                                                                                |
 | `ui.css`           | One minified stylesheet: the tokens of [`@zigordev/tokens`](../tokens/README.md), a small reset, the base styles of the page, and each component's styles                                                                 |
@@ -125,20 +127,31 @@ A site that people read rather than work in, with a handful of pages, such as th
 
 `HeaderNav` measures its room whenever the window changes, so a long name or a longer language folds the links into the menu instead of breaking the bar, and they come back when the room does. The links are plain links with `aria-current="page"` on the current one, so a wide screen gets them before any script loads.
 
-The menu sheet is Base UI's drawer, from the top and as big as the screen. It shows the product's name, a close button, the links in large type, 48 px high, and an optional footer, such as the language switch. While it is open, the focus stays inside and the page behind it does not scroll. A swipe up, Escape, the close button, a chosen link or any change of address closes it, and the focus goes back to the menu button.
+The menu sheet is Base UI's drawer, from the top and as big as the screen. It shows the product's name, a close button, the links in large type, 48 px high, and an optional footer, such as a link to download the CV. While it is open, the focus stays inside and the page behind it does not scroll. A swipe up, Escape, the close button, a chosen link or any change of address closes it, and the focus goes back to the menu button.
 
 ### The account menu
 
 `AccountMenu` holds what belongs to the person signed in, as [record 0066](../../docs/adr/0066-the-account-menu-holds-the-persons-own-choices.md) says. Its button in the top bar shows their initials, which the stylesheet draws from a data attribute, so the button's name is the label the app passes, such as "Your account, Ada Lovelace".
 
-| Part     | What it shows                                                                                                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Who      | The person's name, and a detail such as their email                                                                                                          |
-| Choices  | One group per choice, such as the language and light or dark. The chosen option wears a check, and choosing another runs `onValueChange` and closes the menu |
-| Links    | Pages of the account, such as its settings, each with an icon, through the router's own link                                                                 |
-| Sign out | Runs `onSignOut`                                                                                                                                             |
+| Part     | What it shows                                                                                                                               |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who      | The person's name, and a detail such as their email                                                                                         |
+| Choices  | One group per choice, such as light or dark. The chosen option wears a check, and choosing another runs `onValueChange` and closes the menu |
+| Links    | Pages of the account, such as its settings, each with an icon, through the router's own link                                                |
+| Sign out | Runs `onSignOut`                                                                                                                            |
 
 It is Base UI's menu: the arrow keys, Home and End move, Enter or a click chooses, Escape closes, and the focus goes back to the button. The open menu sits beside its button in the page, so it stays inside the top bar's landmark, where assistive technology expects it. A row is 40 px high, and the button and every row are 48 px on a touch screen. Until it opens, the menu renders its button alone, which a server can render.
+
+### The language selector
+
+`LanguageSelector` lets anyone, signed in or not, choose the language of the page, as [record 0078](../../docs/adr/0078-every-app-chooses-its-language-from-one-selector-in-the-top-bar.md) says. Every app puts it in its top bar, before the account menu.
+
+| Part   | What it shows                                                                                                                                                                                                             |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button | A languages icon, the current language and an arrow. Below 600 px wide, the icon and the arrow alone. Its name is the label and the current language, such as "Language English"                                          |
+| List   | The label, muted, then the app's languages, each named in its own language with its own `lang`, such as English and Español. The current one wears a check, and choosing another runs `onValueChange` and closes the list |
+
+The app passes the label in the page's language and its own languages, as many as its translations hold, so nothing is fixed to English and Spanish. No language wears a flag, because a flag names a country, not a language. It is Base UI's menu, like the account menu: the arrow keys, Home and End move, a letter jumps to the language that starts with it, Enter or a click chooses, Escape closes, and the focus goes back to the button. The open list sits beside its button, inside the top bar's landmark. A row is 40 px high, and the button and every row are 48 px on a touch screen. Until it opens, the selector renders its button alone, which a server can render, and its HTML holds no inline style, so the strict content security policy of the web apps lets it through. Like the account menu, it needs the page's script to open.
 
 ### The icons
 
@@ -194,7 +207,7 @@ A link in a card's title opens from anywhere on the card: the link stretches ove
 
 | Kind                     | When                                                                | What it says                                                                                                                                                    |
 | ------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A button                 | A choice on the page, such as the language or the view of a list    | `aria-pressed`, true on the chosen one. It is a `type="button"` unless it is told otherwise, so in a form it can be a submit button with a `name` and a `value` |
+| A button                 | A choice on the page, such as the view of a list                    | `aria-pressed`, true on the chosen one. It is a `type="button"` unless it is told otherwise, so in a form it can be a submit button with a `name` and a `value` |
 | A link, through `render` | A choice with its own address, such as a filter in the query string | `aria-current="page"` on the current one, so the choice can be shared and reloaded                                                                              |
 
 The control is not Base UI's toggle group or radio group. The toggle group does nothing before the page's script runs, and the radio renders its hidden input with an inline `style` attribute, which the strict content security policy of the web apps blocks. A plain button in a form and a plain link work before any script loads. Each option is a stop of the Tab key. An option is 24 px high in a track of 32 px, and 40 px in a track of 48 px on a touch screen. The track is as wide as its options, also in a column that stretches what it holds, and when the options do not fit, it scrolls sideways.
@@ -445,7 +458,7 @@ export function Links({ links }: { links: readonly PageLink[] }) {
       title="Ada Lovelace"
       menuLabel="Menu"
       closeLabel="Close"
-      footer={<LanguageSwitch />}
+      footer={<DownloadLink />}
       renderLink={(link) => <Link href={link.href} />}
     />
   );
@@ -456,6 +469,7 @@ export function Links({ links }: { links: readonly PageLink[] }) {
 <TopBar
   start={<LinkButton render={<Link href="/" />}>{t('name')}</LinkButton>}
   nav={<Links links={links} />}
+  end={<Languages locale={locale} />}
 />;
 ```
 
@@ -492,6 +506,44 @@ export function Account({ name, email, mode }: { name: string; email: string; mo
     />
   );
 }
+```
+
+The language selector runs in the browser too. The app passes the label in the page's language, its own languages, and what a choice does, here a server action that keeps the choice in a cookie:
+
+```tsx
+'use client';
+
+import { LanguageSelector } from '@zigordev/ui';
+import { useTransition } from 'react';
+import { setLanguage } from './language.ts';
+
+export function Languages({ locale }: { locale: string }) {
+  const [, startTransition] = useTransition();
+  return (
+    <LanguageSelector
+      label="Language"
+      value={locale}
+      languages={[
+        { value: 'en', label: 'English' },
+        { value: 'es', label: 'Español' },
+      ]}
+      onValueChange={(value) => startTransition(() => setLanguage(value))}
+    />
+  );
+}
+```
+
+```tsx
+<TopBar
+  start={<LinkButton render={<Link href="/" />}>{t('name')}</LinkButton>}
+  end={
+    <>
+      <Palette places={places} />
+      <Languages locale={locale} />
+      <Account name={user.name} email={user.email} mode={mode} />
+    </>
+  }
+/>;
 ```
 
 The content of a page uses the same components in a server component. A list of matches with key numbers above it:
@@ -534,10 +586,10 @@ import { Segment, SegmentedControl } from '@zigordev/ui';
   <Segment current={status === 'done'} render={<Link href="/notes?status=done" />}>Done</Segment>
 </SegmentedControl>
 
-<form action={chooseLanguage}>
-  <SegmentedControl label="Language">
-    <Segment type="submit" name="locale" value="en" lang="en" current={locale === 'en'}>English</Segment>
-    <Segment type="submit" name="locale" value="es" lang="es" current={locale === 'es'}>Español</Segment>
+<form action={chooseView}>
+  <SegmentedControl label="View">
+    <Segment type="submit" name="view" value="list" current={view === 'list'}>List</Segment>
+    <Segment type="submit" name="view" value="board" current={view === 'board'}>Board</Segment>
   </SegmentedControl>
 </form>
 ```

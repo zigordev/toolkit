@@ -22,7 +22,7 @@ The CV, midnight and lavender. In light: [the CV](images/product-look-cv-light.p
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | gpool       | A bold title, "Matchday 12". Three tiles: Points 117, Position 3rd, Picks left 2. The matches as cards: a muted time over the bold teams, and a pill or a small solid "Pick" button |
 | trading-bot | Breadcrumbs with the current page in the default text colour, a "Live" pill, three tiles, and a card for the run with one solid "Stop run" button                                   |
-| CV          | Links in the top bar with a segmented language switch, a muted label, a large statement that wraps after about 22 characters, and one solid call to action                          |
+| CV          | Links in the top bar with the language selector, a muted label, a large statement that wraps after about 22 characters, and one solid call to action                                |
 
 ## Why we have it
 
