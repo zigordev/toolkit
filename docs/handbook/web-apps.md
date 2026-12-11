@@ -18,6 +18,7 @@ A product's web app is a Next.js app that shows what its API says. Every text a 
 | The design system | `@zigordev/ui` and its stylesheet, in every page | The shell, the navigation, the breadcrumbs, the command palette and the account menu, and every button, field, checkbox and message on a page, in light and in dark, in the product's own colours |
 | The proxy | `src/proxy.ts` in the web app | Gives each page a content security policy with a fresh nonce |
 | The page check | `browser/pages.test.ts` in the web app | Opens every page in Chromium, in both languages and both modes, and fails on an axe finding or on anything the policy blocks |
+| The journey | `journeys/notes.test.ts` in the web app | Walks one path in Chromium against the product's own containers, behind the ingress, and fails a page above the speed budget |
 
 ## Why we have it, and what we would lose without it
 
@@ -124,6 +125,10 @@ The run counts the coverage of `src/**/*.client.{ts,tsx}` against the floor of 9
 - the policy blocked nothing, and the browser logged no error.
 
 One case serves the start page with an inline script that has no nonce, and checks that the browser refuses it and reports it, so the check proves that the policy holds. Another makes a note through the form, through the API, so the browser's own requests run under the policy too. One opens the notes on a phone's width: the main places sit at the bottom, the skip link takes the first press of Tab, axe finds nothing, and a tap on Account moves the mark of the current place. One reads the notes list: the counts in its tiles, a filter that moves the current link, and a click on a card that opens its note. One turns a signed-out page Spanish through the language switch. One sends a change through the live stream: the notes page refreshes, and keeps its title throughout. The web app runs with `RUM_URL=/rum`, so Faro runs on every page, and one case reads what Faro posts: it names the app and carries nothing of the address's query. Its configuration is `vitest.pages.config.ts`. The web app's script `test:browser` runs it after the browser tests, so `pnpm test:browser` runs both, after `pnpm build`, and the pipeline's Browser job runs them in the pinned Playwright image.
+
+### The journey
+
+`journeys/notes.test.ts` runs against the product's containers, which `pnpm local:up` starts, at `http://template.localhost`. It makes an account on a `journeys.example` address through the API, confirms it in the database, then signs in, writes a note, signs out and checks that the notes page asks to sign in again. It deletes the account at the end, and refuses an address or a database that is not on the machine it runs on. It measures LCP, CLS and INP on each page it loads, prints them, and fails a page above the budget in [Tests](tests.md). It never writes out a text: it reads each one with `textsIn`, as the page check does. `pnpm --dir template run test:journeys` runs it, and the pipeline's Journeys job runs it on every pull request, as [record 0076](../adr/0076-the-template-tests-its-web-app-with-one-journey-and-a-speed-check.md) says.
 
 ### Changing a text in Fink
 

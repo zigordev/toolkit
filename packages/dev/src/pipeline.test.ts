@@ -74,7 +74,7 @@ describe('the machines of the pipeline', () => {
     'ci.yml': caller,
     'template/.github/workflows/ci.yml': product,
   };
-  const arm = new Set(['contract', 'image']);
+  const arm = new Set(['contract', 'journeys', 'image']);
   const mac = new Set(['screens-ios']);
 
   it('reads every job of the five workflows', () => {
@@ -82,6 +82,7 @@ describe('the machines of the pipeline', () => {
       'quality',
       'contract',
       'browser',
+      'journeys',
       'mobile-changes',
       'screens-ios',
       'screens-android',
@@ -353,6 +354,47 @@ describe('the Browser job', () => {
   it('is asked for by this repo and by the template, whose web app has browser tests', () => {
     expect(job(caller, 'pipeline')).toContain('      browser: true\n');
     expect(job(product, 'pipeline')).toContain('      browser: true\n');
+  });
+});
+
+describe('the Journeys job', () => {
+  it('runs only for a repo that says its web app has journeys', () => {
+    expect(workflow).toContain('      journeys:\n');
+    expect(job(workflow, 'journeys')).toContain('if: inputs.journeys');
+  });
+
+  it('runs on an arm64 machine, because the images are built for arm64 only', () => {
+    expect(job(workflow, 'journeys')).toContain('runs-on: ubuntu-26.04-arm');
+  });
+
+  it('may read the repo, and nothing else', () => {
+    expect(job(workflow, 'journeys')).toContain('    permissions:\n      contents: read\n');
+    expect(job(workflow, 'journeys')).not.toContain('write');
+    expect(job(workflow, 'journeys')).toContain('persist-credentials: false');
+  });
+
+  it('installs Chromium alone, starts the containers as on a laptop with the group that owns the socket, and runs the journeys', () => {
+    const steps = job(workflow, 'journeys');
+
+    expect(steps).toMatch(/^ {6}PRODUCT_FOLDER: \$\{\{ inputs\.product-folder \}\}$/m);
+    expect(steps).toContain(
+      '        run: pnpm --dir "$PRODUCT_FOLDER" exec playwright install --with-deps --only-shell chromium\n'
+    );
+    expect(steps).toContain(
+      '        run: DOCKER_SOCKET_GROUP="$(stat -c %g /var/run/docker.sock)" pnpm --dir "$PRODUCT_FOLDER" run local:up\n'
+    );
+    expect(steps).toContain('        run: pnpm --dir "$PRODUCT_FOLDER" run test:journeys\n');
+    expect(steps.match(/inputs\.product-folder/g)).toHaveLength(1);
+  });
+
+  it('is asked for by this repo, for the product template', () => {
+    expect(job(caller, 'pipeline')).toContain('      journeys: true\n');
+  });
+
+  it("finds, in the template, the script that runs its web app's journeys", () => {
+    expect(template.scripts['test:journeys']).toBe(
+      'pnpm --dir apps/template-web run test:journeys'
+    );
   });
 });
 

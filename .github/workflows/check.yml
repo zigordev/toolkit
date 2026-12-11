@@ -11,6 +11,10 @@ on:
         description: Whether the repo has browser tests, which the script test:browser runs after a build, in the pinned Playwright image that holds the browsers. In toolkit they are the design system's stories and the template's forms and pages. In a product, they are its web app's forms and pages.
         type: boolean
         default: false
+      journeys:
+        description: Whether the product's web app has journeys, which the script test:journeys in the product folder runs in Chromium against the product's containers, after its script local:up has started them with the shared services, as on a laptop. In toolkit it is the template's journey. A product without a web app leaves it out.
+        type: boolean
+        default: false
       mobile-app:
         description: The folder of a product's mobile app. On a pull request that changes the app, or what it is built from, its screen tests run with Maestro on the iOS simulator and on the Android emulator. A repo without a mobile app leaves it out.
         type: string
@@ -96,6 +100,39 @@ jobs:
 
       - name: Run the browser tests
         run: pnpm run test:browser
+
+  journeys:
+    name: Journeys
+    if: inputs.journeys
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      LEFTHOOK: "0"
+      PRODUCT_FOLDER: ${{ inputs.product-folder }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm --dir "$PRODUCT_FOLDER" exec playwright install --with-deps --only-shell chromium
+
+      - name: Start the shared services and the product in containers
+        run: DOCKER_SOCKET_GROUP="$(stat -c %g /var/run/docker.sock)" pnpm --dir "$PRODUCT_FOLDER" run local:up
+
+      - name: Run the journeys against the containers
+        run: pnpm --dir "$PRODUCT_FOLDER" run test:journeys
+
+      - name: Show the log lines of the product's containers
+        if: failure()
+        run: docker compose --file "$PRODUCT_FOLDER/compose.yaml" --file "$PRODUCT_FOLDER/compose.local.yaml" logs --no-color --tail 200
 
   mobile-changes:
     name: Mobile changes
