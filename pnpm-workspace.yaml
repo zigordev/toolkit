@@ -36,7 +36,7 @@ catalog:
   "@vitest/browser-playwright": 5.1.2
   "@vitest/coverage-v8": 5.1.2
   "@zigordev/notifications-events": 1.6.0
-  "@zigordev/stack": 1.13.0
+  "@zigordev/stack": 1.14.0
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
   expo: 58.1.1
