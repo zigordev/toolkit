@@ -33,7 +33,11 @@ export interface HostCommand {
   readonly output?: string;
 }
 
+export type NpmAnswer = 'published' | 'tlog' | 'unavailable' | 'taken' | 'refused';
+
 export interface Scenario {
+  readonly onNpm?: readonly string[];
+  readonly publishes?: Readonly<Record<string, readonly NpmAnswer[]>>;
   readonly denied?: boolean;
   readonly buildFails?: boolean;
   readonly digests?: Readonly<Record<string, string>>;
@@ -114,6 +118,10 @@ function lay(folder: string, scenario: Scenario): void {
       .join('')
   );
   put('attested', (scenario.attested ?? []).map((subject) => `${subject}\n`).join(''));
+  put('on-npm', (scenario.onNpm ?? []).map((id) => `${id}\n`).join(''));
+  for (const [tarball, answers] of Object.entries(scenario.publishes ?? {})) {
+    put(`publishes-${tarball}`, `${answers.join('\n')}\n`);
+  }
   if (scenario.denied) {
     put('denied', '');
   }
@@ -140,7 +148,7 @@ export function runStep(script: string, options: StepOptions): StepRun {
     const bin = join(folder, 'bin');
     mkdirSync(bin);
     mkdirSync(join(folder, 'temp'));
-    for (const tool of ['aws', 'docker', 'gh', 'curl']) {
+    for (const tool of ['aws', 'docker', 'gh', 'curl', 'npm']) {
       executable(join(bin, tool), `#!/bin/sh\nexec bash "${standIn}" ${tool} "$@"\n`);
     }
     executable(join(bin, 'date'), '#!/bin/bash\nread -r now <"$STAND_IN/clock"\necho "$now"\n');

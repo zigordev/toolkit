@@ -81,7 +81,7 @@ jobs:
     name: Publish
     needs: [pack]
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     environment: release
     permissions:
       contents: read
@@ -107,8 +107,34 @@ jobs:
           fi
           echo "GitHub offers its proof of origin to this job."
 
-      - name: Publish each package to npm
+      - name: Publish each package that npm lacks
         run: |
           for tarball in ./out/*.tgz; do
-            npm publish "$tarball" --access public
+            manifest="$(tar -xzOf "$tarball" package/package.json)"
+            name="$(jq -r .name <<<"$manifest")"
+            version="$(jq -r .version <<<"$manifest")"
+            if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then
+              echo "npm already has $name@$version, so it is skipped."
+              continue
+            fi
+            for attempt in 1 2 3 4 5; do
+              if npm publish "$tarball" --access public 2>"$RUNNER_TEMP/npm.log"; then
+                cat "$RUNNER_TEMP/npm.log" >&2
+                continue 2
+              fi
+              cat "$RUNNER_TEMP/npm.log" >&2
+              if grep -q 'You cannot publish over the previously published versions' "$RUNNER_TEMP/npm.log"; then
+                echo "npm already has $name@$version, so it is skipped."
+                continue 2
+              fi
+              if ! grep -Eq '^npm error code (TLOG_[A-Z_]+|CA_[A-Z_]+|TSA_[A-Z_]+|E5[0-9][0-9]|E429|ECONNRESET|ETIMEDOUT|EAI_AGAIN)$' "$RUNNER_TEMP/npm.log"; then
+                break
+              fi
+              if [ "$attempt" -lt 5 ]; then
+                echo "npm failed on $name@$version with a fault that may pass, so it tries again in 30 seconds."
+                sleep 30
+              fi
+            done
+            echo "npm did not take $name@$version, for the reason above. Running the failed jobs again skips what npm already has."
+            exit 1
           done

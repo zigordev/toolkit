@@ -45,11 +45,11 @@ Its description has six sections: What, Why, How it was tested, Observability, D
 
 After a merge to `main`, and only when `check` is green there, the release runs. It is `release.yml`, three jobs that each may do one thing:
 
-| Job     | What it does                                                                                                                        | What it may do                                 |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Version | semantic-release reads the titles merged since the last version, tags the next one and writes the release notes on GitHub           | Write tags and releases in this repo           |
-| Pack    | Builds the packages, writes the version into each one, and packs those that npm does not have yet                                   | Read the repo. It runs the build tools         |
-| Publish | Hands each packed file to npm. npm checks with GitHub that this workflow of this repo is the sender, so no token is stored anywhere | Ask GitHub for that proof. It installs nothing |
+| Job     | What it does                                                                                                                                                                                                                                               | What it may do                                 |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Version | semantic-release reads the titles merged since the last version, tags the next one and writes the release notes on GitHub                                                                                                                                  | Write tags and releases in this repo           |
+| Pack    | Builds the packages, writes the version into each one, and packs those that npm does not have yet                                                                                                                                                          | Read the repo. It runs the build tools         |
+| Publish | Hands npm each packed file that npm lacks, and tries a file again after 30 seconds, up to five times, when npm or Sigstore has a fault that may pass. npm checks with GitHub that this workflow of this repo is the sender, so no token is stored anywhere | Ask GitHub for that proof. It installs nothing |
 
 The job that can publish runs no code from our dependencies, and the job that runs them can neither publish nor write to the repo.
 
@@ -64,7 +64,7 @@ The title of the merged pull request decides the version:
 
 A package that is marked `"private": true` is never packed or published, and while a repo has no public package, nothing is tagged. That is the switch a new package starts with.
 
-The release starts from what npm lacks at the latest version, not from what just changed. A release that failed halfway therefore finishes with the next merge.
+The release starts from what npm lacks at the latest version, not from what just changed. A release that failed halfway therefore finishes with the next merge, or when its failed jobs run again, because Publish skips each file that npm already has.
 
 ## The settings on GitHub
 

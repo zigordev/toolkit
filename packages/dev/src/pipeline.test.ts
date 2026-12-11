@@ -1,5 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { runStep, type StepRun, stepScript } from '../test/workflow.ts';
 
 function read(path: string): string {
   return readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -559,5 +563,108 @@ describe('the release', () => {
 
   it('tags nothing while no package is public', () => {
     expect(job(release, 'version')).toContain("if: steps.packages.outputs.public != '0'");
+  });
+});
+
+describe('the Publish job', () => {
+  const script = stepScript(release, 'Publish each package that npm lacks');
+  const api = '@zigordev/api@1.63.3';
+  const auth = '@zigordev/auth@1.63.3';
+  const apiFile = './out/zigordev-api-1.63.3.tgz';
+  const authFile = './out/zigordev-auth-1.63.3.tgz';
+  const folders: string[] = [];
+
+  afterEach(() => {
+    for (const folder of folders.splice(0)) {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  function packed(...ids: readonly string[]): string {
+    const folder = realpathSync(mkdtempSync(join(tmpdir(), 'zigordev-release-')));
+    folders.push(folder);
+    mkdirSync(join(folder, 'out'));
+    for (const id of ids) {
+      const name = id.slice(0, id.lastIndexOf('@'));
+      const version = id.slice(id.lastIndexOf('@') + 1);
+      const staging = mkdtempSync(join(folder, 'staging-'));
+      mkdirSync(join(staging, 'package'));
+      writeFileSync(join(staging, 'package', 'package.json'), JSON.stringify({ name, version }));
+      const file = `${name.slice(1).replace('/', '-')}-${version}.tgz`;
+      execFileSync('tar', ['-czf', join(folder, 'out', file), '-C', staging, 'package']);
+    }
+    return folder;
+  }
+
+  function publishes(ran: StepRun): string[] {
+    return ran.calls
+      .filter((call) => call.tool === 'npm' && call.args[0] === 'publish')
+      .map((call) => call.args[1] ?? '');
+  }
+
+  function said(ran: StepRun): string {
+    return `${ran.stdout}\n${ran.stderr}`;
+  }
+
+  it('hands npm each package it lacks and skips one it has, so the failed jobs can run again', () => {
+    const ran = runStep(script, { cwd: packed(api, auth), env: {}, scenario: { onNpm: [api] } });
+
+    expect(ran.code, said(ran)).toBe(0);
+    expect(publishes(ran)).toEqual([authFile]);
+    expect(ran.calls).toContainEqual({
+      tool: 'npm',
+      args: ['publish', authFile, '--access', 'public'],
+    });
+    expect(ran.stdout).toContain(`npm already has ${api}, so it is skipped.`);
+  });
+
+  it('counts a version that npm says it took before as done, since npm shows a new version only minutes later', () => {
+    const ran = runStep(script, {
+      cwd: packed(api, auth),
+      env: {},
+      scenario: { publishes: { 'zigordev-api-1.63.3.tgz': ['taken'] } },
+    });
+
+    expect(ran.code, said(ran)).toBe(0);
+    expect(publishes(ran)).toEqual([apiFile, authFile]);
+    expect(ran.stdout).toContain(`npm already has ${api}, so it is skipped.`);
+  });
+
+  it("tries a package again after 30 seconds when Sigstore's transparency log fails, as it did on 2026-12-11", () => {
+    const ran = runStep(script, {
+      cwd: packed(api, auth),
+      env: {},
+      scenario: { publishes: { 'zigordev-api-1.63.3.tgz': ['tlog', 'tlog', 'published'] } },
+    });
+
+    expect(ran.code, said(ran)).toBe(0);
+    expect(publishes(ran)).toEqual([apiFile, apiFile, apiFile, authFile]);
+    expect(ran.seconds).toBe(60);
+  });
+
+  it('gives up after five tries at a fault that lasts, and names the package', () => {
+    const ran = runStep(script, {
+      cwd: packed(api, auth),
+      env: {},
+      scenario: { publishes: { 'zigordev-api-1.63.3.tgz': ['unavailable'] } },
+    });
+
+    expect(ran.code).toBe(1);
+    expect(publishes(ran)).toEqual(Array.from({ length: 5 }, () => apiFile));
+    expect(ran.seconds).toBe(120);
+    expect(ran.stdout).toContain(`npm did not take ${api}, for the reason above.`);
+  });
+
+  it('stops at once when npm refuses for a reason that does not pass', () => {
+    const ran = runStep(script, {
+      cwd: packed(api, auth),
+      env: {},
+      scenario: { publishes: { 'zigordev-api-1.63.3.tgz': ['refused'] } },
+    });
+
+    expect(ran.code).toBe(1);
+    expect(publishes(ran)).toEqual([apiFile]);
+    expect(ran.seconds).toBe(0);
+    expect(said(ran)).toContain('npm error code ENEEDAUTH');
   });
 });

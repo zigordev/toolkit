@@ -153,8 +153,54 @@ stand_in_curl() {
   cat "$folder/health-$index-body"
 }
 
+stand_in_npm() {
+  local tarball answer=published
+  if [ "$1" = view ]; then
+    if grep -qxF "$2" "$folder/on-npm"; then
+      echo "${2##*@}"
+      return
+    fi
+    echo "npm error code E404" >&2
+    echo "npm error 404 No match found for version ${2##*@}" >&2
+    exit 1
+  fi
+  tarball="${2##*/}"
+  count "npm-$tarball"
+  if [ -f "$folder/publishes-$tarball" ]; then
+    line_at "$folder/publishes-$tarball" "$counted"
+    answer="$found"
+  fi
+  case "$answer" in
+    published)
+      echo "npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access" >&2
+      echo "+ $tarball"
+      ;;
+    tlog)
+      echo "npm error code TLOG_CREATE_ENTRY_ERROR" >&2
+      echo "npm error error creating tlog entry - (500) unexpected result from transparency log" >&2
+      echo "npm error cause (500) unexpected result from transparency log" >&2
+      exit 1
+      ;;
+    unavailable)
+      echo "npm error code E503" >&2
+      echo "npm error 503 Service Unavailable - PUT https://registry.npmjs.org/$tarball" >&2
+      exit 1
+      ;;
+    taken)
+      echo "npm error code E403" >&2
+      echo "npm error 403 403 Forbidden - PUT https://registry.npmjs.org/$tarball - You cannot publish over the previously published versions: ${tarball%.tgz}." >&2
+      exit 1
+      ;;
+    refused)
+      echo "npm error code ENEEDAUTH" >&2
+      echo "npm error need auth This command requires you to be logged in to https://registry.npmjs.org/" >&2
+      exit 1
+      ;;
+  esac
+}
+
 case "$tool" in
-  aws | docker | gh | curl) "stand_in_$tool" "$@" ;;
+  aws | docker | gh | curl | npm) "stand_in_$tool" "$@" ;;
   *)
     echo "the stand-in knows no $tool" >&2
     exit 2
