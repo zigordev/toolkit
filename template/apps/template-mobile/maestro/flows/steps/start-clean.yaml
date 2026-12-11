@@ -2,6 +2,8 @@ appId: com.zigordev.template
 ---
 - launchApp:
     clearState: true
+    permissions:
+      notifications: allow
 - tapOn:
     id: account
 - extendedWaitUntil:
@@ -16,4 +18,6 @@ appId: com.zigordev.template
       - tapOn:
           id: sign-out
 - stopApp
-- launchApp
+- launchApp:
+    permissions:
+      notifications: allow
