@@ -288,6 +288,7 @@ jobs:
       - name: Build the app and put it on the emulator
         env:
           MOBILE_APP: ${{ inputs.mobile-app }}
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: x86_64
         run: pnpm --dir "$MOBILE_APP" exec expo run:android --variant release --no-bundler
 
       - name: Run the screen tests
