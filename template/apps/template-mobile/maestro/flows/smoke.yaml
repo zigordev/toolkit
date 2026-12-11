@@ -25,7 +25,9 @@ name: Sign in, write a note, stay signed in after a restart, and sign out
 - assertVisible:
     id: delete
 - stopApp
-- launchApp
+- launchApp:
+    permissions:
+      notifications: allow
 - tapOn:
     id: account
 - assertVisible: ${MAESTRO_NAME}, ${MAESTRO_EMAIL}
