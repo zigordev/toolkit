@@ -461,6 +461,39 @@ describe('the screen tests of a mobile app', () => {
     expect(job(workflow, 'screens-android')).toContain('adb logcat -d -b crash');
   });
 
+  it("stop the iPhone simulator's log streaming before the flows, and read the app's log afterwards", () => {
+    const steps = job(workflow, 'screens-ios');
+    const stopped = steps.indexOf(
+      '        run: xcrun simctl spawn "$SIMULATOR" launchctl bootout system/com.apple.diagnosticd\n'
+    );
+
+    expect(stopped).toBeGreaterThan(steps.indexOf('expo run:ios'));
+    expect(stopped).toBeLessThan(steps.indexOf('run test:screens'));
+    expect(steps).not.toMatch(/log stream\s/);
+    expect(steps).toContain(
+      'xcrun simctl spawn "$SIMULATOR" log show --start "$(cat "$RUNNER_TEMP/screens-started")" --style compact'
+    );
+  });
+
+  it("give the iPhone job's PostgreSQL and API, the process that listens on the API's port, the highest priority, and leave Maestro at the runner's", () => {
+    const steps = job(workflow, 'screens-ios');
+    const started = steps.indexOf('--wait start\n');
+    const database = steps.indexOf(
+      '          sudo renice -20 -p "$(head -n 1 "$RUNNER_TEMP/postgres/postmaster.pid")"\n'
+    );
+    const tests = steps.indexOf('          pnpm --dir "$MOBILE_APP" run test:screens');
+    const api = steps.lastIndexOf('lsof -nP -t -iTCP:3000 -sTCP:LISTEN', tests);
+
+    expect(started).toBeGreaterThan(-1);
+    expect(database).toBeGreaterThan(started);
+    expect(steps.slice(started, database)).not.toContain('- name:');
+    expect(api).toBeGreaterThan(-1);
+    expect(steps.slice(api, tests)).toContain('                sudo renice -20 -p "$api"\n');
+    expect(steps.slice(api, tests)).not.toContain('- name:');
+    expect(steps).not.toMatch(/renice -n|renice [^\n]*"\$\$"/);
+    expect(read('../../../template/apps/template-api/.env.development')).toContain('PORT=3000\n');
+  });
+
   it("keep the Android emulator's phone where the emulator looks for it", () => {
     expect(job(workflow, 'screens-android')).toContain(
       '          export ANDROID_AVD_HOME="$HOME/.android/avd"\n'
