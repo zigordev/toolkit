@@ -104,7 +104,12 @@
     "on": "Las notificaciones están activadas en este teléfono.",
     "denied": "Las notificaciones están desactivadas en los ajustes de este teléfono.",
     "unavailable": "Esta versión de la app no puede recibir notificaciones.",
-    "failed": "No se pudieron activar las notificaciones. Inténtalo de nuevo."
+    "failed": "No se pudieron activar las notificaciones. Inténtalo de nuevo.",
+    "test": "Enviar una notificación de prueba",
+    "testSent": "Enviada. Llega a cada uno de tus teléfonos en unos segundos.",
+    "testWait": "Espera un minuto antes de la próxima prueba.",
+    "testNone": "Este teléfono ya no recibe notificaciones. Vuelve a activarlas.",
+    "testFailed": "No se pudo enviar la prueba. Inténtalo de nuevo."
   },
   "fields": {
     "required": "Rellena este campo.",

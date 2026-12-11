@@ -75,6 +75,44 @@ export function pushTextOf(state: PushState): PushTextKey {
   return `push.${state}`;
 }
 
+export type TestPushOutcome = 'sent' | 'wait' | 'none' | 'failed';
+
+export type SendTestPush = () => Promise<number>;
+
+const testPushTexts = {
+  sent: 'push.testSent',
+  wait: 'push.testWait',
+  none: 'push.testNone',
+  failed: 'push.testFailed',
+} as const satisfies Record<TestPushOutcome, `push.${string}`>;
+
+export type TestPushTextKey = (typeof testPushTexts)[TestPushOutcome];
+
+export function testPushOutcomeOf(status: number): TestPushOutcome {
+  switch (status) {
+    case 202:
+      return 'sent';
+    case 409:
+      return 'none';
+    case 429:
+      return 'wait';
+    default:
+      return 'failed';
+  }
+}
+
+export async function sendTestPush(send: SendTestPush): Promise<TestPushOutcome> {
+  try {
+    return testPushOutcomeOf(await send());
+  } catch {
+    return 'failed';
+  }
+}
+
+export function testPushTextOf(outcome: TestPushOutcome): TestPushTextKey {
+  return testPushTexts[outcome];
+}
+
 export interface DeviceMemory {
   read(): Promise<string | null>;
   write(deviceId: string): Promise<void>;

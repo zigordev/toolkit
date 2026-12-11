@@ -16,6 +16,7 @@ Fastify is the web server framework of every API. Zod describes each request and
 | `listQuery`, `parseSort`, `pageOf`, `pageSchema`, cursors     | The query string and the answer of a list: filters, sorting, a limit and a cursor                                                  |
 | `requireScope(request, scope)`, `principalOf(request)`        | Who signed in, and whether they may do this. `bearerToken(request)` reads an `Authorization: Bearer` header                        |
 | `clientAddress(request)`, `defaultRateLimit`                  | The address a client is counted under, and the limit every API gets unless it sets `rateLimit`                                     |
+| `limitEachCaller(app, { max, windowMs })`                     | A limit of one route's own for each signed-in caller, on top of the limit for each address, as a `preHandler`                      |
 | `addDatabase(app, { url, schema })`                           | A pool of connections to the app's PostgreSQL, Drizzle on top, the part `db` of the health route, and a close at the stop          |
 | `migrateDatabase({ url, adminUrl, folder, logger })`          | What the one-shot migrate job runs: it makes the app's role and database when it has an admin address, then applies the migrations |
 | `afterCursor(columns, direction, values)`, `keysetOrder(...)` | The condition and the order of a list's page in SQL, from its cursor                                                               |
@@ -95,9 +96,19 @@ A client is counted under one address, found in this order:
 
 IPv6 addresses of one network of 64 count as one client, because one visitor holds a whole such network. A service that calls another one inside the host is counted under its container's address.
 
-| Status | Code                   | When                                                               |
-| ------ | ---------------------- | ------------------------------------------------------------------ |
-| 429    | `request.rate_limited` | The client used up its calls. `Retry-After` says when to try again |
+A route that must stay rare for each person, such as one that sends them a message, adds a limit of its own with `limitEachCaller`. It runs as the route's `preHandler`, after the sign-in check, and counts each signed-in caller by its id, or a caller with no sign-in by its address. The limit for each address stays in force on the route too, so a stranger who fails to sign in still uses up that one. Its counts are kept apart from every other limit's, in memory like them.
+
+```ts
+app.post(
+  '/test-push',
+  { preHandler: limitEachCaller(app, { max: 1, windowMs: 60_000 }), schema },
+  handler
+);
+```
+
+| Status | Code                   | When                                                                                        |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------- |
+| 429    | `request.rate_limited` | The client used up its calls, or the caller its calls of one route. `Retry-After` says when |
 
 ### Lists
 

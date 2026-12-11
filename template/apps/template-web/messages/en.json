@@ -104,7 +104,12 @@
     "on": "Notifications are on for this phone.",
     "denied": "Notifications are off in this phone's settings.",
     "unavailable": "This build of the app cannot receive notifications.",
-    "failed": "Notifications could not be turned on. Try again."
+    "failed": "Notifications could not be turned on. Try again.",
+    "test": "Send a test notification",
+    "testSent": "Sent. It reaches each of your phones within a few seconds.",
+    "testWait": "Wait a minute before the next test.",
+    "testNone": "This phone no longer receives notifications. Turn them on again.",
+    "testFailed": "The test could not be sent. Try again."
   },
   "fields": {
     "required": "Fill this in.",

@@ -218,12 +218,35 @@ After a change to `openapi.json`, write the types again with `pnpm --dir package
 
 Each product keeps its people's phones, so that it can send them push messages through the notifications service, as [record 0070](../docs/adr/0070-push-uses-expo-notifications-and-a-firebase-project-per-product.md) says. A phone's push token belongs to the person who registered it last, and no answer ever carries it.
 
-| Method and path                     | Operation        | Who                | Answers                                                          |
-| ----------------------------------- | ---------------- | ------------------ | ---------------------------------------------------------------- |
-| `POST /api/v1/devices`              | `registerDevice` | A signed-in person | 201 with the device and its `Location`, or 200 for a known token |
-| `DELETE /api/v1/devices/{deviceId}` | `removeDevice`   | A signed-in person | 204, or 404 for a device that is not theirs                      |
+| Method and path                     | Operation        | Who                | Answers                                                                                                                     |
+| ----------------------------------- | ---------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/devices`              | `registerDevice` | A signed-in person | 201 with the device and its `Location`, or 200 for a known token                                                            |
+| `POST /api/v1/devices/test-push`    | `sendTestPush`   | A signed-in person | 202 with how many phones the test goes to, 409 `device.none` for a person with no phone, or 429 within a minute of the last |
+| `DELETE /api/v1/devices/{deviceId}` | `removeDevice`   | A signed-in person | 204, or 404 for a device that is not theirs                                                                                 |
 
-An API key gets 403 from both, because it has no phone. Deleting a person deletes their phones.
+An API key gets 403 from all three, because it has no phone. Deleting a person deletes their phones. A token has the shape that the notifications service accepts, 1 to 4,096 visible ASCII characters, so a token the service would refuse is refused at registration.
+
+### The test push
+
+The mobile app's account screen shows "Send a test notification" once notifications are on, as [record 0073](../docs/adr/0073-a-phone-tests-its-push-with-a-button-once-a-minute.md) says. It proves the whole path with one press: the API, Kafka, the notifications service, FCM and the phone.
+
+1. The API saves one `push.requested` event for each of the person's phones, in one transaction, in `events_outbox`, and answers 202. The relay hands them to the notifications service like an email, as [the next section](#the-emails-through-notifications) shows.
+2. The push says "Notifications work" in the language that the request's `Accept-Language` names, English or Spanish, and in English for any other. Its title and body live in `src/features/devices/test-push.ts`, in code like the emails' texts in `@zigordev/email`, because only the web app has an inlang project. The labels `template` and `locale` go with it.
+3. A person may ask once a minute. `limitEachCaller` of [`@zigordev/api`](../packages/api/README.md) counts each person, and each route, on its own, and the limit for each address that every route has stays in force. A second press within the minute gets 429 with `Retry-After`.
+4. The service answers on the app's outcome topic, where the consumer that reads the emails' outcomes reads the pushes' too. When FCM says that a phone's token is no longer registered, or is no token, as `unregistered` or `invalid_token`, the consumer deletes that phone in the same transaction, so the next push goes only to phones that still listen. Every other failure stays a warning in the log.
+
+| Log event        | Level | Fields                                                     | Written when                                                                             |
+| ---------------- | ----- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `push.requested` | info  | `requestId`, `deviceId`, `template`                        | The request is saved in the outbox                                                       |
+| `push.sent`      | info  | `requestId`, `deviceId`, `attempts`                        | The notifications service says FCM took it                                               |
+| `push.failed`    | info  | `requestId`, `deviceId`, `attempts`, `reason`, `forgotten` | FCM says the phone is gone. `forgotten` says whether the API still had it and deleted it |
+| `push.failed`    | warn  | `requestId`, `deviceId`, `attempts`, `reason`              | The notifications service says it will never send it, for any other reason               |
+
+No line carries a token, a title or a body. Sent means that FCM took the push, not that the phone showed it: the phone may be off, or its notifications turned off.
+
+An iPhone gets no push yet, because the notifications service sends through FCM only, which reaches Android. Its answer for an iPhone is `push.failed` with `not_configured`, a warning, until the service learns APNs, Apple's push service, as [record 0045](../docs/adr/0045-mobile-apps-are-built-with-expo-beside-the-web-app.md) plans.
+
+On this Mac a push reaches a phone only when the laptop's notifications service has the key of the test project `zigordev-test`, at `~/.config/zigordev/firebase/zigordev-test.service-account.json`. `zigordev-stack up` passes it on when the file exists, and its last line says which. Without it every push fails as `not_configured`, and the API logs a warning.
 
 ## Sign-in
 
@@ -262,7 +285,7 @@ flowchart LR
 1. Sign-in calls the API's sender, which saves the email as an `email.requested` event in the table `events_outbox`, in the API's own database. The request holds the address, the subject and both bodies, and the labels `template` and `locale`.
 2. The relay of `@zigordev/events` sends the saved events to the topic `notifications.requests.template-api` within a second. While Kafka is down they wait in the table, and sign-up keeps working.
 3. The notifications service delivers the email, from `no-reply@zigordev.com`, the first sender of `template-api` in its `producers.json`. On this Mac the email lands in Mailpit.
-4. The service answers on `notifications.outcomes.template-api`, and the API's consumer, in the group `template-api.email-outcomes`, logs the answer.
+4. The service answers on `notifications.outcomes.template-api`, and the API's consumer, in the group `template-api.notification-outcomes`, logs the answer. The same consumer reads the outcomes of pushes, as [the test push](#the-test-push) says.
 
 The request's id comes from the key that sign-in gives each email: it is the SHA-256 of the app's name and the key, written as a UUID of version 8. The notifications service accepts an id once, so a retry never sends twice, and the notice that someone tried to sign up with an address goes out at most once in each ten-minute window, as `@zigordev/auth` promises.
 
@@ -342,7 +365,7 @@ A notes page that is open hears at once when one of its notes changes, in anothe
 
 `apps/template-mobile` is an Expo app for iOS and Android: Expo SDK 58, React Native 0.88 and Expo Router, as [record 0045](../docs/adr/0045-mobile-apps-are-built-with-expo-beside-the-web-app.md) says. It is one more client of the API, and it shares the web app's pieces instead of copying them: the typed client of `packages/template-api-client`, with TanStack Query, and the texts of `apps/template-web/messages`, through use-intl, in the phone's language. It follows the phone's light or dark setting.
 
-Today it has its start screen, with the API's greeting, sign-in and the notes screens, drawn with the design system's native components, screen tests with Maestro, and the first half of push: a phone registers for it. Sending a push through the notifications service follows.
+Today it has its start screen, with the API's greeting, sign-in and the notes screens, drawn with the design system's native components, screen tests with Maestro, and push: a phone registers for it, and asks for a test notification through the notifications service.
 
 - **The components.** The screens draw with [`@zigordev/ui-native`](../packages/ui-native/README.md): the Button, the fields, the checkbox and the alert, on the design tokens. `app/_layout.tsx` wraps every screen in its `ThemeProvider`, which follows the phone's light or dark setting, and a screen's own styles read the same tokens through `useTokens()`. When the API cannot be reached, the start screen shows a danger alert and a button that asks again. While it asks, the alert stays and the button shows a spinner, as `showsFailure` in `src/failure.ts` decides.
 - **The navigation bar.** Android draws every app under its navigation bar, as Android 15 requires. A tap there reaches the bar, and on a phone with three buttons it can press Home. So `Screen` in `src/screen.native.tsx` and the notes list end with the height of that bar as extra space, through `spaceBelow` in `src/insets.ts`, and their last button stays above it. iOS adds its own safe area to these lists, through `contentInsetAdjustmentBehavior`. A new screen draws inside `Screen`, or does the same. Maestro counts the strip under the bar as part of the screen, so a flow scrolls to a button near the end with `centerElement: true` before it taps it. A button that ends a list can never reach the middle. Maestro then swipes five more times and takes it where it is. On GitHub's iOS simulator that takes longer than the step's default of 20 seconds, so the step sets `timeout: 60000`.
@@ -356,7 +379,7 @@ Today it has its start screen, with the API's greeting, sign-in and the notes sc
 - **A request gives up after 10 seconds.** `withTimeout` in `src/timeout.ts` wraps the fetch of the API's client and of the sign-in client. A request with no answer after 10 seconds fails with `RequestTimeoutError`, and the screen shows its failure state. It races a timer against the request, because Expo's fetch, which replaces React Native's, can stay stuck on Android after it is told to stop. The app's `QueryClient`, from `createQueryClient` in `src/query-client.ts`, asks again up to three times after a failure, but never after a timeout or after an answer that the API refused, from 400 to 499, as `shouldRetry` decides: the person has waited already, or the answer would not change, and the screen offers to try again.
 - **A build that needs no server.** `pnpm exec expo run:ios --configuration Release`, from the app's folder, carries its own JavaScript.
 - **CocoaPods** needs a UTF-8 locale, which a terminal has. In a shell without one, set `LANG=en_US.UTF-8`.
-- **Push.** "Turn on notifications" on the account screen creates the Android notification channel, asks the person, reads the phone's push token with `expo-notifications`, and registers it with `POST /api/v1/devices`, as `turnOnPush` in `src/push.ts` does. Sign-out first asks the API to forget the phone, with the id the app kept in the secure store. A notification shows while the app is open too.
+- **Push.** "Turn on notifications" on the account screen creates the Android notification channel, asks the person, reads the phone's push token with `expo-notifications`, and registers it with `POST /api/v1/devices`, as `turnOnPush` in `src/push.ts` does. Sign-out first asks the API to forget the phone, with the id the app kept in the secure store. A notification shows while the app is open too. Once notifications are on, "Send a test notification" asks the API for [the test push](#the-test-push), in the phone's language. The answer shows under the button: sent, wait a minute, turn notifications on again, or try again, as `sendTestPush` in `src/push.ts` decides. Maestro does not press it, because the pipeline's builds have no Firebase project.
 - **Firebase for Android.** An Android build has push only when `GOOGLE_SERVICES_FILE` names the Firebase project's `google-services.json`, which stays out of git because it holds a Google API key. On this Mac that is the shared test project's file: `GOOGLE_SERVICES_FILE=~/.config/zigordev/firebase/zigordev-test.google-services.json pnpm --dir template/apps/template-mobile run android`. Without it the app says that this build cannot receive notifications. A push reaches an emulator only when its system image has Google Play services.
 - **The native projects.** `ios/` and `android/` are written by `expo prebuild` at each build, and never committed.
 - **React's version.** React Native runs only the React that Expo names for its SDK, so the app takes React from a catalog of its own, `mobile`, as [record 0059](../docs/adr/0059-the-mobile-app-keeps-the-react-version-of-its-expo-sdk.md) says.

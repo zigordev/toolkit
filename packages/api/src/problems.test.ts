@@ -89,4 +89,10 @@ describe('problemResponses', () => {
     expect(responses[404].description).toBe('Nothing exists at this address.');
     expect(responses[400].shape).toEqual(problemSchema.shape);
   });
+
+  it('describes a refusal for sending too often, which a route with a limit of its own declares', () => {
+    expect(problemResponses(429)[429].description).toBe(
+      'The caller sent this request too often. Retry-After says when to try again.'
+    );
+  });
 });
