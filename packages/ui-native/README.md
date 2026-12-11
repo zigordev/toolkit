@@ -29,6 +29,12 @@ The design system's components for React Native: the Button, the form fields, th
 
 ## How to use it
 
+Add the package with the tokens it draws from. A mobile app has `react` and `react-native` already:
+
+```bash
+pnpm add @zigordev/ui-native @zigordev/tokens
+```
+
 ```tsx
 import { Alert, Button, TextField, ThemeProvider } from '@zigordev/ui-native';
 
