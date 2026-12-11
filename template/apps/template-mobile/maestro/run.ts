@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { createHmac, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { closeSync, openSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,11 +11,6 @@ interface Person {
   readonly name: string;
   readonly email: string;
   readonly password: string;
-}
-
-interface Answer {
-  readonly body: Record<string, unknown>;
-  readonly cookies: string;
 }
 
 interface Api {
@@ -55,62 +50,15 @@ function hide(...secrets: readonly string[]): void {
   }
 }
 
-async function post(path: string, body: unknown, cookies = ''): Promise<Answer> {
+async function signUp(who: Person): Promise<void> {
+  const path = '/api/auth/sign-up/email';
   const response = await fetch(new URL(path, apiUrl), {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      origin,
-      ...(cookies ? { cookie: cookies } : {}),
-    },
-    body: JSON.stringify(body),
+    headers: { 'content-type': 'application/json', origin },
+    body: JSON.stringify(who),
   });
   if (!response.ok) {
     throw new Error(`${path} answered ${response.status}`);
-  }
-  const set = response.headers.getSetCookie().map((line) => line.split(';')[0]);
-  return { body: (await response.json()) as Record<string, unknown>, cookies: set.join('; ') };
-}
-
-function base32(text: string): Buffer {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  const bits = [...text.replace(/=+$/, '').toUpperCase()]
-    .map((character) => alphabet.indexOf(character).toString(2).padStart(5, '0'))
-    .join('');
-  const bytes: number[] = [];
-  for (let index = 0; index + 8 <= bits.length; index += 8) {
-    bytes.push(Number.parseInt(bits.slice(index, index + 8), 2));
-  }
-  return Buffer.from(bytes);
-}
-
-function totp(secret: string): string {
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
-  const digest = createHmac('sha1', base32(secret)).update(counter).digest();
-  const offset = (digest.at(-1) ?? 0) & 0xf;
-  return ((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).toString().padStart(6, '0');
-}
-
-async function signIn(who: Person): Promise<string> {
-  return (await post('/api/auth/sign-in/email', { email: who.email, password: who.password }))
-    .cookies;
-}
-
-async function turnOnTwoFactor(who: Person): Promise<string> {
-  const cookies = await signIn(who);
-  const { body } = await post('/api/auth/two-factor/enable', { password: who.password }, cookies);
-  const secret = new URL(String(body.totpURI)).searchParams.get('secret') ?? '';
-  await post('/api/auth/two-factor/verify-totp', { code: totp(secret) }, cookies);
-  const [code] = body.backupCodes as string[];
-  return code ?? '';
-}
-
-async function writeNotes(who: Person, count: number): Promise<void> {
-  const cookies = await signIn(who);
-  for (let index = 1; index <= count; index += 1) {
-    const title = `Note ${String(index).padStart(2, '0')}`;
-    await post('/api/v1/notes', { title, status: index % 5 === 0 ? 'done' : 'open' }, cookies);
   }
 }
 
@@ -192,10 +140,8 @@ const args = given[0] === '--' ? given.slice(1) : given;
 const withApi = args.includes('--with-api');
 const options = args.filter((arg) => arg !== '--with-api');
 
-const plain = person('Ada Lovelace', 'ada');
-const guarded = person('Grace Hopper', 'grace');
-const listed = person('Mary Somerville', 'mary');
-hide(plain.password, guarded.password, listed.password);
+const ada = person('Ada Lovelace', 'ada');
+hide(ada.password);
 
 const api = withApi ? await startApi() : undefined;
 let code = 1;
@@ -204,16 +150,11 @@ try {
   await db.connect();
   try {
     await db.query('DELETE FROM users WHERE email LIKE $1', [`%@${domain}`]);
-    for (const who of [plain, guarded, listed]) {
-      await post('/api/auth/sign-up/email', who);
-    }
+    await signUp(ada);
     await db.query('UPDATE users SET email_verified = true WHERE email LIKE $1', [`%@${domain}`]);
   } finally {
     await db.end();
   }
-  const backupCode = await turnOnTwoFactor(guarded);
-  hide(backupCode);
-  await writeNotes(listed, 21);
 
   const flows = fileURLToPath(new URL('flows', import.meta.url));
   const maestro = spawn('maestro', ['test', ...options, flows], {
@@ -221,14 +162,9 @@ try {
     env: {
       ...process.env,
       MAESTRO_CLI_NO_ANALYTICS: '1',
-      MAESTRO_NAME: plain.name,
-      MAESTRO_EMAIL: plain.email,
-      MAESTRO_PASSWORD: plain.password,
-      MAESTRO_GUARDED_EMAIL: guarded.email,
-      MAESTRO_GUARDED_PASSWORD: guarded.password,
-      MAESTRO_BACKUP_CODE: backupCode,
-      MAESTRO_LISTED_EMAIL: listed.email,
-      MAESTRO_LISTED_PASSWORD: listed.password,
+      MAESTRO_NAME: ada.name,
+      MAESTRO_EMAIL: ada.email,
+      MAESTRO_PASSWORD: ada.password,
     },
   });
   code = await finished(maestro);
