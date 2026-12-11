@@ -474,6 +474,20 @@ describe('the screen tests of a mobile app', () => {
     expect(steps).toContain('        run: tail -n 80 "$RUNNER_TEMP/emulator.log"\n');
   });
 
+  it("build the Android app for the emulator's ABI alone, x86_64, because a release build compiles the native code for four", () => {
+    const steps = job(workflow, 'screens-android');
+    const image = /^ {6}SYSTEM_IMAGE: system-images;android-\d+;[\w-]+;(\S+)$/m.exec(steps)?.[1];
+    const named = steps.indexOf('      - name: Build the app and put it on the emulator\n');
+    const abi = steps.indexOf(`          ORG_GRADLE_PROJECT_reactNativeArchitectures: ${image}\n`);
+    const build = steps.indexOf('exec expo run:android --variant release');
+
+    expect(image).toBe('x86_64');
+    expect(abi).toBeGreaterThan(named);
+    expect(build).toBeGreaterThan(abi);
+    expect(steps.indexOf('      - name: ', named + 1)).toBeGreaterThan(build);
+    expect(steps.split('reactNativeArchitectures')).toHaveLength(2);
+  });
+
   it('are asked for by this repo, for the mobile app of the template', () => {
     expect(job(caller, 'pipeline')).toContain('      mobile-app: template/apps/template-mobile\n');
   });

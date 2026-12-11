@@ -105,6 +105,8 @@ Every job names the machine it runs on exactly: `ubuntu-26.04`, and `ubuntu-26.0
 
 GitHub moves `ubuntu-latest` by itself, with no pull request. On 2026-11-23 the jobs on it already ran on Ubuntu 26.04, while GitHub's own list still gave the label as 24.04. A named version moves only through Renovate's pull request, and as a major version that waits a month and for a person. The host of phase 3 runs the same version, so a build and the machine that runs it share one system. [Record 0034](../adr/0034-the-pipeline-and-the-host-run-one-named-ubuntu-lts.md) holds the decision, and `packages/dev/src/pipeline.test.ts` holds every job of `toolkit` to its label.
 
+Screens (Android) runs on `ubuntu-26.04`, an x86_64 machine, and its emulator runs an x86_64 system image. So its build step sets `ORG_GRADLE_PROJECT_reactNativeArchitectures` to `x86_64`, and the native code of the app and of every library is compiled for that ABI alone. An ABI is the kind of processor that native code is built for. Without the variable, a release build compiles all the native code four times, for arm64-v8a, armeabi-v7a, x86 and x86_64: the app's `gradle.properties` lists all four, and Expo narrows the list to the phone's only in a debug build. Gradle puts a variable that starts with `ORG_GRADLE_PROJECT_` above every `gradle.properties` file. Only that step sets it, so the app's project and a build on the laptop keep all four.
+
 A repo's own jobs, such as the gate in its caller, name their machine the same way.
 
 ### What a repo has to bring
