@@ -15,7 +15,7 @@ The web app already has two kinds of browser tests, which the Browser job runs o
 
 Nothing yet tried the built web app, the API, the database and the ingress together in a browser.
 
-On 2026-12-10 the owner chose that the template's tests prove the wiring, and that each product tests its own features. Record 0074, "The template tests its phone screens with one smoke journey", applies that choice to the phones. For the web they were offered three options: one journey plus the speed check, a speed check alone, or a journey for every path. They chose one journey plus the speed check.
+On 2026-12-10 the owner chose that the template's tests prove the wiring, and that each product tests its own features. [Record 0074](0074-the-template-tests-its-phone-screens-with-one-smoke-journey.md), "The template tests its phone screens with one smoke journey", applies that choice to the phones. For the web they were offered three options: one journey plus the speed check, a speed check alone, or a journey for every path. They chose one journey plus the speed check.
 
 ## Decision
 
