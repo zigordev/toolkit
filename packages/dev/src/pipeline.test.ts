@@ -429,6 +429,22 @@ describe('the screen tests of a mobile app', () => {
     expect(job(workflow, 'screens-ios')).not.toContain('EXPO_ALLOW_LOCAL_HTTP');
   });
 
+  it("build the iPhone app for arm64 alone, the runner's processor, because a release build compiles every file once more for x86_64", () => {
+    const steps = job(workflow, 'screens-ios');
+    const named = steps.indexOf('      - name: Build the app and put it on the simulator\n');
+    const config = steps.indexOf(
+      `          XCODE_XCCONFIG_FILE: \${{ runner.temp }}/arm64.xcconfig\n`
+    );
+    const written = steps.indexOf(`          echo 'ARCHS = arm64' > "$XCODE_XCCONFIG_FILE"\n`);
+    const build = steps.indexOf('exec expo run:ios --configuration Release');
+
+    expect(config).toBeGreaterThan(named);
+    expect(written).toBeGreaterThan(config);
+    expect(build).toBeGreaterThan(written);
+    expect(steps.indexOf('      - name: ', named + 1)).toBeGreaterThan(build);
+    expect(steps.split('XCODE_XCCONFIG_FILE:')).toHaveLength(2);
+  });
+
   it("let the Android build reach the API at the emulator's address for the runner, which needs no adb", () => {
     expect(job(workflow, 'screens-android')).toContain(
       '      EXPO_PUBLIC_API_URL: http://10.0.2.2:3000\n'
