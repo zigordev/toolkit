@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import { AppShell, TopBar } from '../app-shell/app-shell.tsx';
 import { Button, LinkButton } from '../button/button.tsx';
+import { LanguageSelector } from '../language-selector/language-selector.tsx';
 import type { PageLink } from '../places/places.ts';
 import { HeaderNav, type HeaderNavProps } from './header-nav.tsx';
 
@@ -43,11 +44,26 @@ function DemoLink({ href = '', onGo, onClick, ...props }: DemoLinkProps) {
   );
 }
 
-function Languages() {
+function Download() {
   return (
     <Button size="sm" variant="soft" tone="neutral">
-      English
+      Download the CV
     </Button>
+  );
+}
+
+function Languages() {
+  const [language, setLanguage] = useState('en');
+  return (
+    <LanguageSelector
+      label="Language"
+      value={language}
+      languages={[
+        { value: 'en', label: 'English' },
+        { value: 'es', label: 'Español' },
+      ]}
+      onValueChange={setLanguage}
+    />
   );
 }
 
@@ -75,7 +91,7 @@ function Site(props: Partial<HeaderNavProps>) {
               title="Ada Lovelace"
               menuLabel="Menu"
               closeLabel="Close"
-              footer={<Languages />}
+              footer={<Download />}
               renderLink={(link) => <DemoLink href={link.href} onGo={visit} />}
             />
           }
@@ -200,7 +216,7 @@ export const Phone: Story = {
     const studies = within(nav).getByRole('link', { name: 'Case studies' });
     await expect(studies).toHaveAttribute('aria-current', 'page');
     await expect(studies.getBoundingClientRect().height).toBeGreaterThanOrEqual(48);
-    await expect(within(sheet).getByRole('button', { name: 'English' })).toBeVisible();
+    await expect(within(sheet).getByRole('button', { name: 'Download the CV' })).toBeVisible();
     await waitFor(() => expect(sheet.contains(document.activeElement)).toBe(true));
 
     await userEvent.keyboard('{Escape}');
