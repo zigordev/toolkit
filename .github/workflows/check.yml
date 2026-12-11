@@ -179,7 +179,9 @@ jobs:
       - name: Build the app and put it on the simulator
         env:
           MOBILE_APP: ${{ inputs.mobile-app }}
+          XCODE_XCCONFIG_FILE: ${{ runner.temp }}/arm64.xcconfig
         run: |
+          echo 'ARCHS = arm64' > "$XCODE_XCCONFIG_FILE"
           xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
           pnpm --dir "$MOBILE_APP" exec expo run:ios --configuration Release --device "$SIMULATOR" --no-bundler
 
