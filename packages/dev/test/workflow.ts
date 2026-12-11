@@ -33,7 +33,13 @@ export interface HostCommand {
   readonly output?: string;
 }
 
+export interface NpmScenario {
+  readonly published?: readonly string[];
+  readonly answers?: readonly string[];
+}
+
 export interface Scenario {
+  readonly npm?: NpmScenario;
   readonly denied?: boolean;
   readonly buildFails?: boolean;
   readonly digests?: Readonly<Record<string, string>>;
@@ -106,6 +112,8 @@ function lay(folder: string, scenario: Scenario): void {
   const put = (name: string, content: string) => writeFileSync(join(folder, name), content);
   put('docker', `${realDocker}\n`);
   put('sleep-factor', `${scenario.sleepFactor ?? 1}\n`);
+  put('npm-published', (scenario.npm?.published ?? []).map((spec) => `${spec}\n`).join(''));
+  put('npm-answers', (scenario.npm?.answers ?? []).map((answer) => `${answer}\n`).join(''));
   put('clock', `${start}\n`);
   put(
     'digests',
@@ -140,7 +148,7 @@ export function runStep(script: string, options: StepOptions): StepRun {
     const bin = join(folder, 'bin');
     mkdirSync(bin);
     mkdirSync(join(folder, 'temp'));
-    for (const tool of ['aws', 'docker', 'gh', 'curl']) {
+    for (const tool of ['aws', 'docker', 'gh', 'curl', 'npm']) {
       executable(join(bin, tool), `#!/bin/sh\nexec bash "${standIn}" ${tool} "$@"\n`);
     }
     executable(join(bin, 'date'), '#!/bin/bash\nread -r now <"$STAND_IN/clock"\necho "$now"\n');

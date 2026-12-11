@@ -1,5 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { type NpmScenario, runStep, type StepRun, stepScript } from '../test/workflow.ts';
 
 function read(path: string): string {
   return readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -559,5 +563,103 @@ describe('the release', () => {
 
   it('tags nothing while no package is public', () => {
     expect(job(release, 'version')).toContain("if: steps.packages.outputs.public != '0'");
+  });
+
+  describe('its Publish step', () => {
+    const step = stepScript(
+      release,
+      'Publish each package that npm lacks, and try again after a fault of Sigstore or npm'
+    );
+    const spec = '@zigordev/sample@1.2.3';
+    const tarball = './out/zigordev-sample-1.2.3.tgz';
+    const folders: string[] = [];
+
+    afterEach(() => {
+      for (const folder of folders.splice(0)) {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    });
+
+    function publishWith(npm: NpmScenario): StepRun {
+      const folder = mkdtempSync(join(tmpdir(), 'zigordev-release-'));
+      folders.push(folder);
+      mkdirSync(join(folder, 'package'));
+      mkdirSync(join(folder, 'out'));
+      writeFileSync(
+        join(folder, 'package', 'package.json'),
+        JSON.stringify({ name: '@zigordev/sample', version: '1.2.3' })
+      );
+      execFileSync('tar', ['-czf', join(folder, tarball), '-C', folder, 'package']);
+      return runStep(step, { cwd: folder, env: {}, scenario: { npm } });
+    }
+
+    function actions(ran: StepRun): string[] {
+      return ran.calls.filter((call) => call.tool === 'npm').map((call) => call.args[0] ?? '');
+    }
+
+    it('hands npm a package that it lacks, once', () => {
+      const ran = publishWith({});
+
+      expect(ran.code, ran.stderr).toBe(0);
+      expect(ran.calls.filter((call) => call.tool === 'npm').map((call) => call.args)).toEqual([
+        ['view', spec, 'version'],
+        ['publish', tarball, '--access', 'public'],
+      ]);
+      expect(ran.seconds).toBe(0);
+    });
+
+    it('skips a version that npm already has, so the job can run again', () => {
+      const ran = publishWith({ published: [spec] });
+
+      expect(ran.code, ran.stderr).toBe(0);
+      expect(actions(ran)).toEqual(['view']);
+      expect(ran.stdout).toContain(`npm already has ${spec}.`);
+    });
+
+    it.each([
+      'TLOG_CREATE_ENTRY_ERROR',
+      'TLOG_FETCH_ENTRY_ERROR',
+      'CA_CREATE_SIGNING_CERTIFICATE_ERROR',
+      'E500',
+      'E503',
+      'ECONNRESET',
+      'ETIMEDOUT',
+      'EAI_AGAIN',
+    ])('tries a package again a minute after %s, a passing fault of Sigstore or npm', (code) => {
+      const ran = publishWith({ answers: [code, 'ok'] });
+
+      expect(ran.code, ran.stderr).toBe(0);
+      expect(actions(ran)).toEqual(['view', 'publish', 'view', 'publish']);
+      expect(ran.seconds).toBe(60);
+      expect(ran.stdout).toContain('Trying again in a minute.');
+    });
+
+    it('gives up after three tries', () => {
+      const ran = publishWith({ answers: ['TLOG_CREATE_ENTRY_ERROR'] });
+
+      expect(ran.code).toBe(1);
+      expect(actions(ran)).toEqual(['view', 'publish', 'view', 'publish', 'view', 'publish']);
+      expect(ran.seconds).toBe(120);
+    });
+
+    it.each(['E403', 'E404', 'ENEEDAUTH', 'IDENTITY_TOKEN_READ_ERROR'])(
+      'stops at once on %s, which no wait would change',
+      (code) => {
+        const ran = publishWith({ answers: [code] });
+
+        expect(ran.code).toBe(1);
+        expect(actions(ran)).toEqual(['view', 'publish']);
+        expect(ran.seconds).toBe(0);
+        expect(ran.stderr).toContain(`npm error code ${code}`);
+      }
+    );
+
+    it('publishes nothing twice when a publish that failed still reached npm', () => {
+      const ran = publishWith({ answers: ['landed E502'] });
+
+      expect(ran.code, ran.stderr).toBe(0);
+      expect(actions(ran)).toEqual(['view', 'publish', 'view']);
+      expect(ran.seconds).toBe(60);
+    });
   });
 });

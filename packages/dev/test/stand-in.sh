@@ -153,8 +153,48 @@ stand_in_curl() {
   cat "$folder/health-$index-body"
 }
 
+stand_in_npm() {
+  local action="$1" spec answer
+  shift
+  case "$action" in
+    view)
+      if grep -qxF "$1" "$folder/npm-published"; then
+        echo "${1##*@}"
+        return
+      fi
+      echo "npm error code E404" >&2
+      exit 1
+      ;;
+    publish)
+      spec="$(tar -xOzf "$1" package/package.json | node -p 'const m = JSON.parse(require("fs").readFileSync(0, "utf8")); m.name + "@" + m.version')"
+      count npm-publish
+      line_at "$folder/npm-answers" "$counted"
+      answer="${found:-ok}"
+      case "$answer" in
+        ok)
+          echo "$spec" >>"$folder/npm-published"
+          echo "+ $spec"
+          ;;
+        landed\ *)
+          echo "$spec" >>"$folder/npm-published"
+          echo "npm error code ${answer#landed }" >&2
+          exit 1
+          ;;
+        *)
+          echo "npm error code $answer" >&2
+          exit 1
+          ;;
+      esac
+      ;;
+    *)
+      echo "the stand-in knows no npm $action" >&2
+      exit 2
+      ;;
+  esac
+}
+
 case "$tool" in
-  aws | docker | gh | curl) "stand_in_$tool" "$@" ;;
+  aws | docker | gh | curl | npm) "stand_in_$tool" "$@" ;;
   *)
     echo "the stand-in knows no $tool" >&2
     exit 2
