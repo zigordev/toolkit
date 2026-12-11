@@ -183,7 +183,9 @@ jobs:
         run: |
           echo 'ARCHS = arm64' > "$XCODE_XCCONFIG_FILE"
           xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
-          pnpm --dir "$MOBILE_APP" exec expo run:ios --configuration Release --device "$SIMULATOR" --no-bundler
+          pnpm --dir "$MOBILE_APP" exec expo run:ios --configuration Release --device generic --output "$RUNNER_TEMP/ios" --no-bundler
+          xcrun simctl install "$SIMULATOR" "$RUNNER_TEMP"/ios/*.app
+          open -a Simulator --args -CurrentDeviceUDID "$SIMULATOR"
 
       - name: Stop the simulator's log streaming
         run: xcrun simctl spawn "$SIMULATOR" launchctl bootout system/com.apple.diagnosticd
