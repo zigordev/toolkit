@@ -436,6 +436,26 @@ describe('the screen tests of a mobile app', () => {
     expect(job(workflow, 'screens-android')).not.toContain('adb reverse');
   });
 
+  it('build the iPhone app for any simulator and install it with simctl, because opening it from Expo times out on the busy runner, and open the Simulator window as Expo did', () => {
+    const steps = job(workflow, 'screens-ios');
+    const build = steps.indexOf(
+      '          pnpm --dir "$MOBILE_APP" exec expo run:ios --configuration Release --device generic --output "$RUNNER_TEMP/ios" --no-bundler\n'
+    );
+    const install = steps.indexOf(
+      '          xcrun simctl install "$SIMULATOR" "$RUNNER_TEMP"/ios/*.app\n'
+    );
+    const shown = steps.indexOf(
+      '          open -a Simulator --args -CurrentDeviceUDID "$SIMULATOR"\n'
+    );
+
+    expect(build).toBeGreaterThan(steps.indexOf('xcrun simctl bootstatus "$SIMULATOR" -b'));
+    expect(install).toBeGreaterThan(build);
+    expect(shown).toBeGreaterThan(install);
+    expect(steps.indexOf('run test:screens')).toBeGreaterThan(shown);
+    expect(steps).not.toContain('--device "$SIMULATOR"');
+    expect(steps).not.toContain('openurl');
+  });
+
   it("keep only the screenshots of a failed flow, for seven days, and never Maestro's logs, which keep the test passwords", () => {
     for (const name of screens) {
       const steps = job(workflow, name);
