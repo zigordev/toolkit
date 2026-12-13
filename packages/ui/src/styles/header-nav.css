@@ -83,6 +83,33 @@
       visibility: hidden;
       pointer-events: none;
     }
+
+    .ds-top-bar:has(> .ds-top-bar__end):has(> .ds-top-bar__nav .ds-header-nav:not([data-folded])) {
+      flex-wrap: nowrap;
+    }
+
+    .ds-top-bar:has(> .ds-top-bar__end):has(> .ds-top-bar__nav .ds-header-nav:not([data-folded]))
+      > :is(.ds-top-bar__start, .ds-top-bar__end) {
+      flex: 1 1 0;
+      min-inline-size: max-content;
+    }
+
+    .ds-top-bar:has(> .ds-top-bar__end):has(> .ds-top-bar__nav .ds-header-nav:not([data-folded]))
+      > .ds-top-bar__end {
+      justify-content: flex-end;
+    }
+
+    .ds-top-bar:has(> .ds-top-bar__end):has(> .ds-top-bar__nav .ds-header-nav:not([data-folded]))
+      > .ds-top-bar__nav {
+      flex: 1 1 auto;
+    }
+
+    .ds-top-bar:has(> .ds-top-bar__end)
+      > .ds-top-bar__nav
+      .ds-header-nav:not([data-folded])
+      .ds-header-nav__list {
+      margin-inline: auto;
+    }
   }
 
   .ds-menu-sheet__viewport {

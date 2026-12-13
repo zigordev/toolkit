@@ -20,7 +20,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `Segment`          | One option of `SegmentedControl`: a button for a choice on the page, or, through `render`, a link for a choice with its own address                                                                                       |
 | `AppShell`         | The frame of every page: a skip link first, the top bar, the app's main places and one `main`                                                                                                                             |
 | `TopBar`           | The bar at the top of a page: the product's name at the start, the main links in its `nav` slot, and actions such as the language selector and the account menu at the end                                                |
-| `HeaderNav`        | The main links of a site with a few pages, in the top bar from 600 px wide. When they do not fit, and on a phone, they fold into a menu button, which opens the menu sheet                                                |
+| `HeaderNav`        | The main links of a site with a few pages, in the middle of the top bar from 600 px wide. When they do not fit, and on a phone, they fold into a menu button, which opens the menu sheet                                  |
 | `AppNav`           | The app's main places: a bar at the bottom of a phone, and a rail beside the content from 600 px wide. It marks the current place                                                                                         |
 | `SkipLink`         | A link to the main content, hidden until a keyboard reaches it. `AppShell` puts one first                                                                                                                                 |
 | `Place`            | The type of one main place: an address, a label and an icon name                                                                                                                                                          |
@@ -118,12 +118,14 @@ Until it opens, the palette renders its button alone, which a server can render.
 
 ### The links in the top bar and the menu sheet
 
-A site that people read rather than work in, with a handful of pages, such as the CV, puts its links in the top bar, as [record 0067](../../docs/adr/0067-sites-with-a-few-pages-put-their-links-in-the-top-bar.md) says. `HeaderNav` goes in the `nav` slot of `TopBar`, which takes the room between the product's name and the actions.
+A site that people read rather than work in, with a handful of pages, such as the CV, puts its links in the top bar, as [record 0067](../../docs/adr/0067-sites-with-a-few-pages-put-their-links-in-the-top-bar.md) says. `HeaderNav` goes in the `nav` slot of `TopBar`, between the product's name and the actions.
 
 | Width                 | What shows                                                                                  |
 | --------------------- | ------------------------------------------------------------------------------------------- |
 | Below 600 px, a phone | A menu button, which opens the menu sheet                                                   |
 | From 600 px           | The links, the current one in the accent's soft fill. When they do not fit, the menu button |
+
+From 600 px, the row of links sits in the middle of the bar, with the name at the start and the actions at the end, as [record 0080](../../docs/adr/0080-a-sites-links-sit-in-the-middle-of-the-top-bar.md) says. When the room runs short, the row moves off the middle by a few pixels at most before it folds. Folded, and on a phone, the menu button sits at the end, beside the actions. A top bar without an `end` slot keeps the links after the name.
 
 `HeaderNav` measures its room whenever the window changes, so a long name or a longer language folds the links into the menu instead of breaking the bar, and they come back when the room does. The links are plain links with `aria-current="page"` on the current one, so a wide screen gets them before any script loads.
 
