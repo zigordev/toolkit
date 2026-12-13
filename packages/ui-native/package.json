@@ -1,7 +1,6 @@
 {
   "name": "@zigordev/ui-native",
   "version": "0.0.0",
-  "private": true,
   "description": "The design system's components for React Native: the Button, the form fields, the checkbox and the alert, drawn from the design tokens, in light and in dark",
   "license": "UNLICENSED",
   "type": "module",
