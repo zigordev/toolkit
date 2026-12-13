@@ -16,13 +16,6 @@
     "account": "Account",
     "breadcrumbs": "Breadcrumb"
   },
-  "palette": {
-    "label": "Search",
-    "placeholder": "Search places and actions",
-    "empty": "Nothing matches",
-    "close": "Close",
-    "places": "Go to"
-  },
   "accountMenu": {
     "label": "Your account, {name}",
     "appearance": "Appearance",

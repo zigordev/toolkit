@@ -19,7 +19,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `SegmentedControl` | Two or more options side by side on a sunken track, the chosen one raised, under one label                                                                                                                                |
 | `Segment`          | One option of `SegmentedControl`: a button for a choice on the page, or, through `render`, a link for a choice with its own address                                                                                       |
 | `AppShell`         | The frame of every page: a skip link first, the top bar, the app's main places and one `main`                                                                                                                             |
-| `TopBar`           | The bar at the top of a page: the product's name at the start, the main links in its `nav` slot, and actions such as the command palette and the account menu at the end                                                  |
+| `TopBar`           | The bar at the top of a page: the product's name at the start, the main links in its `nav` slot, and actions such as the language selector and the account menu at the end                                                |
 | `HeaderNav`        | The main links of a site with a few pages, in the top bar from 600 px wide. When they do not fit, and on a phone, they fold into a menu button, which opens the menu sheet                                                |
 | `AppNav`           | The app's main places: a bar at the bottom of a phone, and a rail beside the content from 600 px wide. It marks the current place                                                                                         |
 | `SkipLink`         | A link to the main content, hidden until a keyboard reaches it. `AppShell` puts one first                                                                                                                                 |
@@ -102,7 +102,7 @@ A group's label names its list for assistive technology, in the rail too, where 
 
 ### The command palette
 
-`CommandPalette` finds a place or an action by its name and goes there, as [record 0063](../../docs/adr/0063-every-app-opens-a-command-palette-with-ctrl-k.md) says. Every app puts one in its top bar.
+`CommandPalette` finds a place or an action by its name and goes there, as [record 0063](../../docs/adr/0063-every-app-opens-a-command-palette-with-ctrl-k.md) says. The template has none, as [record 0079](../../docs/adr/0079-the-template-has-no-command-palette.md) says, so a product that needs one puts it in its own top bar.
 
 | Part     | What it does                                                                                                                                                                                                |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -538,7 +538,6 @@ export function Languages({ locale }: { locale: string }) {
   start={<LinkButton render={<Link href="/" />}>{t('name')}</LinkButton>}
   end={
     <>
-      <Palette places={places} />
       <Languages locale={locale} />
       <Account name={user.name} email={user.email} mode={mode} />
     </>
