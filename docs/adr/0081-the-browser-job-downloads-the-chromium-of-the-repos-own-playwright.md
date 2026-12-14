@@ -13,7 +13,7 @@ On 2026-12-14 the first weekly batch of updates ([record 0077](0077-renovate-bri
 - **Renovate never proposed the image.** Microsoft's registry gives no release dates. With a minimum age set, one day here, Renovate holds an update that has no date forever, as its documentation says. The image moved only by hand, on 2026-11-25 and on 2026-12-07.
 - **A product could not move either one alone.** Its image comes with toolkit's pipeline, which arrives at once. Its own `playwright` arrives in its Monday batch. Each Playwright release, about once a month, needed a pull request made by hand in toolkit and in every product with browser tests.
 - **The Journeys job already downloads its Chromium on the runner**, as [record 0076](0076-the-template-tests-its-web-app-with-one-journey-and-a-speed-check.md) says. Over toolkit's last 60 pipeline runs, from 2026-12-11 to 2026-12-14:
-  - Journeys' download took 16 s at the median and 28 s at most, and never failed.
+  - Journeys' download, on GitHub's arm64 runner, took 16 s at the median and 28 s at most, and never failed.
   - The Browser job's image pull took 26 s at the median and 76 s at most.
 
 On 2026-12-14 the owner chose to download the browser on each run.
@@ -28,7 +28,7 @@ On 2026-12-14 the owner chose to download the browser on each run.
 ## Consequences
 
 - **Updates:** Renovate's update of `playwright` is all a new version needs. Nothing moves by hand, in toolkit or in a product.
-- **Speed:** a run is about 10 s faster at the median.
+- **Speed:** about the same. On this change's own run, the Browser job's download, on GitHub's amd64 runner, took 35 s, against 26 s at the median for the image pull.
 - **Where the browser comes from:** Playwright's download server, on each run, and no longer an image pinned by its digest. The lockfile pins the library, and the library names its browser build.
 - **Failures:** a failed download fails the job. The 3-minute limit keeps it from holding the pipeline, as it did on 2026-11-20.
 - **Tests:** `packages/ui/scripts/browser-image.test.ts` goes, because there is no image left to hold to the workspace's version. The pipeline's test now holds the new step, its time limit and its place before the tests.
