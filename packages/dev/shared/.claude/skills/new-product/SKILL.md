@@ -25,16 +25,18 @@ A product starts as a copy of `template/` in toolkit at one release, with every 
 ## The copy
 
 1. **Export the template** at the release into the scratchpad, from a toolkit checkout: `git archive vX.Y.Z template | tar -x -C <scratch>`. To leave a slice out, put the files of its pull request back as they were at the release before it, and delete the files it added.
-2. **Copy and rename.** Copy it into the repo without the template's README and, for a product with only an API, without `apps/template-web`. Rename in paths and in text, in this order:
-   - `template/apps/` to `apps/`;
+2. **Copy and rename.** Copy it into the repo without the template's README and, for a product with only an API, without `apps/template-web` and `apps/template-mobile`. Rename in paths and in text, in this order:
+   - `template/apps/` to `apps/`, and `pnpm --dir template run local:up` to `pnpm local:up`;
    - `createTemplateApiClient` and `TemplateApiClient` to the name in PascalCase, such as `createMyShopApiClient` for `my-shop`, and `Template API` to the name's API;
-   - the descriptions "The API of the product template" and "the template's API" to the API of the name;
-   - `template.localhost`, `template.zigordev.com`, `template.greetings`, and the cookies `template.session_token` and `template.locale`;
-   - the Compose project `name: template` and its network `template`, in `compose.yaml`;
-   - then `template-`, `template_` and `TEMPLATE_`;
-   - then the display name `Template`, in the web app's `messages/en.json` and `messages/es.json` and in the tests of both apps, as the API makes it from the name: the first letter in upper case, such as `My-shop` for `my-shop`.
+   - the descriptions "The API of the product template", "The web app of the product template", "The mobile app of the product template" and "the template's API", and the test names that say "the template’s typed client" and "the package the template depends on", to the name;
+   - `template.localhost`, `template.zigordev.com`, `template.greetings`, and the cookies `template.session_token`, `template.locale` and `template.mode`;
+   - the phone app's id `com.zigordev.template`, in its `app.json`, in the `appId` of every flow in `maestro/flows` and in its tests, to the name without its dashes, such as `com.zigordev.myshop` for `my-shop`, because Android's package takes no dash and iOS's bundle identifier no underscore;
+   - the phone app's `slug` and `scheme` in its `app.json`, the bare `'template'` in its tests, and `template://` in the API's `sign-in.db.test.ts`, to the name as it is: the API trusts only the scheme that is the product's name, and sign-in takes it as the prefix of the phone's cookies and stored keys;
+   - the Compose project `name: template` and its network `template`, in `compose.yaml`, and the same names in `compose.test.ts`: there `'template'` becomes `'my-shop'`, `networks.template` becomes `networks['my-shop']`, or `networks.cv` for a name without a dash, and the network's full name `template_template` becomes `my-shop_my-shop`;
+   - then `template-`, and `template_` and `TEMPLATE_` with the name's dashes as underscores, such as `my_shop_` and `MY_SHOP_`;
+   - then the display name `Template`, in the web app's `messages/en.json` and `messages/es.json`, as `name` in the phone app's `app.json`, and in the tests of every app, as the API makes it from the name: the first letter in upper case, such as `My-shop` for `my-shop`.
 
-   Never rename `templateUrl` or `postgresTemplateUrl`, which belong to `@zigordev/test`, nor the key `template` that names an email's kind in the API's `plugins/sign-in.ts` and its test: `notifications` reads it.
+   Never rename `templateUrl` or `postgresTemplateUrl`, which belong to `@zigordev/test`, nor the key `template` that names the kind of an email or a push, which `notifications` reads: it stays in the API's `plugins/sign-in.ts` and `features/devices`, and in their tests, which also name variables after it.
 
 3. **Write the root files:**
    - every `@zigordev` dependency of the apps and packages as `catalog:`, in place of `workspace:*`;
@@ -42,9 +44,9 @@ A product starts as a copy of `template/` in toolkit at one release, with every 
    - `pnpm-workspace.yaml`: the packages `apps/*` and `packages/*`; toolkit's catalog entries for exactly the dependencies in use, in the default catalog and in the named ones such as `shipped` and `openapi-typescript`; every `@zigordev` package at npm's newest version; `catalogMode: strict`; toolkit's overrides; `minimumReleaseAge` with `@zigordev/*` excluded; `trustPolicy`; and `allowBuilds`;
    - `mise.toml`, `biome.json` and `.gitignore` as toolkit has them;
    - a `tsconfig.json` that extends `@zigordev/dev/tsconfig/base.json`, and a `vitest.config.ts` whose projects are the configs of the apps and the packages and the root tests, with coverage of their `src` at the floor of 90%, leaving out `**/*.client.{ts,tsx}`, which the web app's browser tests count. `notifications` has both files.
-4. **The port, the build and the pins.** The laptop port takes the place of 5433 in `compose.local.yaml`, in the API's `.env.development` and in its `src/config.test.ts`. The build context in `compose.local.yaml` becomes `.` in place of `..`. In `.github/workflows/ci.yml`, every pin of toolkit takes the release's commit, with the version after it.
+4. **The port, the build and the pins.** The laptop port takes the place of every 5433: in `compose.local.yaml` and `compose.test.ts`, in the API's `.env.development` and `src/config.test.ts`, in the web app's `journeys/notes.test.ts`, and in the phone app's screen runner, `maestro/run.ts`. `grep -rn 5433 .` then finds none. The build context in `compose.local.yaml` becomes `.` in place of `..`. In `.github/workflows/ci.yml`, every pin of toolkit takes the release's commit, with the version after it, and the Deploy job's `target: template` takes the name.
 5. **Hand edits.** A product with only an API makes the changes that the template's README lists under "A product with only an API".
-6. **What is left.** `grep -rni template --exclude-dir=.git .` shows it. Only `templateUrl`, `postgresTemplateUrl` and the key `template` of an email's kind stay.
+6. **What is left.** `grep -rni template --exclude-dir=.git .` shows it. Only `templateUrl`, `postgresTemplateUrl`, and the key `template` of an email's or a push's kind with the test variables named after it, stay.
 
 ## Install, docs and check
 
