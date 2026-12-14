@@ -79,6 +79,17 @@
       "enabled": false
     },
     {
+      "description": "React Native's patches are proposed apart from its new minor versions, so that the next rule can leave out a minor version and keep the patches.",
+      "matchPackageNames": ["react-native"],
+      "separateMinorPatch": true
+    },
+    {
+      "description": "React Native runs only with the Expo SDK that names it, and a new minor version of React Native 0.x, such as 0.89 after 0.88, needs the next SDK. So it moves only with an Expo SDK upgrade, by hand, as React does in record 0059, and Renovate proposes only its patches.",
+      "matchPackageNames": ["react-native"],
+      "matchUpdateTypes": ["minor"],
+      "enabled": false
+    },
+    {
       "description": "Every patch and minor update of a repo arrives in one pull request a week, so a repo gets one pull request on Monday instead of one per update. This rule comes after the groups above, so their patch and minor updates join it, and a major version keeps its own pull request. The owner chose this on 2026-12-10, as record 0077 says.",
       "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
       "groupName": "all non-major dependencies",

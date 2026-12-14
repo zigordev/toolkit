@@ -202,6 +202,33 @@ describe('the Renovate preset', () => {
     ]);
   });
 
+  it('proposes the patches of React Native, and leaves its new minor versions to the Expo SDK', () => {
+    const native = rules.filter(
+      (rule) =>
+        Array.isArray(rule.matchPackageNames) &&
+        rule.matchPackageNames.length === 1 &&
+        rule.matchPackageNames[0] === 'react-native'
+    );
+    const batch = rules.find((rule) => rule.groupSlug === 'all-minor-patch');
+
+    expect(native).toEqual([
+      {
+        description: expect.stringContaining('patches'),
+        matchPackageNames: ['react-native'],
+        separateMinorPatch: true,
+      },
+      {
+        description: expect.stringContaining('Expo SDK'),
+        matchPackageNames: ['react-native'],
+        matchUpdateTypes: ['minor'],
+        enabled: false,
+      },
+    ]);
+    for (const rule of native) {
+      expect(rules.indexOf(rule)).toBeLessThan(rules.indexOf(batch ?? {}));
+    }
+  });
+
   it("leaves every other title to Renovate's recommended preset, which says chore", () => {
     expect(preset.extends).toContain('config:recommended');
     expect(preset.semanticCommitType).toBeUndefined();
