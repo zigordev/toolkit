@@ -324,10 +324,16 @@ describe('the Browser job', () => {
     expect(job(workflow, 'browser')).toContain('if: inputs.browser');
   });
 
-  it('runs in the official Playwright image, pinned by its digest, which already holds the browsers', () => {
-    expect(job(workflow, 'browser')).toMatch(
-      /^ {4}container:\n {6}image: mcr\.microsoft\.com\/playwright:v[\d.]+-resolute@sha256:[0-9a-f]{64}$/m
-    );
+  it('downloads the Chromium of the Playwright version that the product folder installs, as the Journeys job does, and gives up on a stuck download after 3 minutes', () => {
+    const steps = job(workflow, 'browser');
+    const install =
+      '      - name: Install Chromium\n        timeout-minutes: 3\n        run: pnpm --dir "$PRODUCT_FOLDER" exec playwright install --with-deps --only-shell chromium\n';
+
+    expect(steps).not.toContain('container:');
+    expect(steps).toMatch(/^ {6}PRODUCT_FOLDER: \$\{\{ inputs\.product-folder \}\}$/m);
+    expect(steps.match(/inputs\.product-folder/g)).toHaveLength(1);
+    expect(steps).toContain(install);
+    expect(steps.indexOf(install)).toBeLessThan(steps.indexOf('run: pnpm run test:browser'));
   });
 
   it('may read the repo, and nothing else', () => {

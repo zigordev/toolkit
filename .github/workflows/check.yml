@@ -8,7 +8,7 @@ on:
         type: string
         default: ""
       browser:
-        description: Whether the repo has browser tests, which the script test:browser runs after a build, in the pinned Playwright image that holds the browsers. In toolkit they are the design system's stories and the template's forms and pages. In a product, they are its web app's forms and pages.
+        description: Whether the repo has browser tests, which the script test:browser runs after a build, in the Chromium of the Playwright version that the product folder installs, downloaded on each run. In toolkit they are the design system's stories and the template's forms and pages. In a product, they are its web app's forms and pages.
         type: boolean
         default: false
       journeys:
@@ -77,12 +77,11 @@ jobs:
     if: inputs.browser
     runs-on: ubuntu-26.04
     timeout-minutes: 20
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.2-resolute@sha256:c424a656aef80684464f8cf7d7b44317454ebe9899aeb231fc887767fcb28fab
     permissions:
       contents: read
     env:
       LEFTHOOK: "0"
+      PRODUCT_FOLDER: ${{ inputs.product-folder }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,6 +93,10 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Install Chromium
+        timeout-minutes: 3
+        run: pnpm --dir "$PRODUCT_FOLDER" exec playwright install --with-deps --only-shell chromium
 
       - name: Build
         run: pnpm run build
