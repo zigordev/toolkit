@@ -27,10 +27,7 @@ export interface DeleteAccountMessage extends AuthEmailBase {
 }
 
 export type AuthEmail =
-  | VerifyEmailMessage
-  | ResetPasswordMessage
-  | AccountExistsMessage
-  | DeleteAccountMessage;
+  VerifyEmailMessage | ResetPasswordMessage | AccountExistsMessage | DeleteAccountMessage;
 
 export type AuthEmailKind = AuthEmail['kind'];
 

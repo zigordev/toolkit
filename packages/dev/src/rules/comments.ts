@@ -17,15 +17,7 @@ interface Marks {
 }
 
 type Family =
-  | 'script'
-  | 'style'
-  | 'hash'
-  | 'sql'
-  | 'hcl'
-  | 'docker'
-  | 'ignore'
-  | 'markup'
-  | 'markdown';
+  'script' | 'style' | 'hash' | 'sql' | 'hcl' | 'docker' | 'ignore' | 'markup' | 'markdown';
 
 const none: Marks = {
   slashes: false,
