@@ -202,7 +202,7 @@ describe('the Renovate preset', () => {
     ]);
   });
 
-  it('proposes the patches of React Native, and leaves its new minor versions to the Expo SDK', () => {
+  it('proposes the patches of React Native in the weekly batch, and leaves its new minor versions to the Expo SDK', () => {
     const native = rules.filter(
       (rule) =>
         Array.isArray(rule.matchPackageNames) &&
@@ -213,9 +213,9 @@ describe('the Renovate preset', () => {
 
     expect(native).toEqual([
       {
-        description: expect.stringContaining('patches'),
+        description: expect.stringContaining('weekly batch'),
         matchPackageNames: ['react-native'],
-        separateMinorPatch: true,
+        separateMultipleMinor: true,
       },
       {
         description: expect.stringContaining('Expo SDK'),

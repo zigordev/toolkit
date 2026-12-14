@@ -79,9 +79,9 @@
       "enabled": false
     },
     {
-      "description": "React Native's patches are proposed apart from its new minor versions, so that the next rule can leave out a minor version and keep the patches.",
+      "description": "Each new minor version of React Native is its own update, apart from its patches, so that the next rule can leave out the minor versions while the patches stay in the weekly batch. A split between patches and minor versions would give the patches a pull request of their own.",
       "matchPackageNames": ["react-native"],
-      "separateMinorPatch": true
+      "separateMultipleMinor": true
     },
     {
       "description": "React Native runs only with the Expo SDK that names it, and a new minor version of React Native 0.x, such as 0.89 after 0.88, needs the next SDK. So it moves only with an Expo SDK upgrade, by hand, as React does in record 0059, and Renovate proposes only its patches.",
