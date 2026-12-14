@@ -43,7 +43,7 @@ The rebuild of November 2026 chose good tools and lost its time between them: in
 | Merging surprised us                         | One merge policy, written once and enforced by the same ruleset in every repo                                                                                       |
 | The newest version of everything broke tools | Stable releases only. A new major version waits a month and arrives as its own task                                                                                 |
 | Apps leaned on shared services               | Each product owns its database and its flags. One shared service remains, notifications, and products keep working without it                                       |
-| Browser tests left CI                        | They run in CI again, in an image that already holds the browsers                                                                                                   |
+| Browser tests left CI                        | They run in CI again, and the browser download stops after 3 minutes, so it cannot hang a run                                                                       |
 
 ## How it works here, on the laptop and in production
 

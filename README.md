@@ -28,7 +28,7 @@ The repo is being built step by step, and each step arrives as its own pull requ
 | `renovate/default.json` | The Renovate preset that every repo extends: how dependency updates are proposed, and when they merge by themselves                                                                                                                     |
 | `docs/`                 | The standard docs, the handbook with its reading order, and the decision records                                                                                                                                                        |
 
-Every pull request runs the pipeline. It runs `pnpm check`, exactly as on a laptop, and three jobs that only GitHub can run: the pull request's title, the dependencies it adds, and a scan of the code. A fifth job builds the images of the product template on an arm64 machine, and holds both apps to the platform contract. A sixth runs the design system's stories in the pinned Playwright image. One job named `check` passes only when all of them passed, and it is the only check `main` requires.
+Every pull request runs the pipeline. It runs `pnpm check`, exactly as on a laptop, and three jobs that only GitHub can run: the pull request's title, the dependencies it adds, and a scan of the code. A fifth job builds the images of the product template on an arm64 machine, and holds both apps to the platform contract. A sixth runs the design system's stories in Chromium, downloaded for the workspace's Playwright. One job named `check` passes only when all of them passed, and it is the only check `main` requires.
 
 After a merge, the release works out the next version from the titles that were merged, and publishes every public package under it.
 
