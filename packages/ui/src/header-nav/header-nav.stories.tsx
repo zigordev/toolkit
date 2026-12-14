@@ -149,6 +149,16 @@ function headerNav(canvasElement: HTMLElement) {
   return nav;
 }
 
+function linkRow(canvasElement: HTMLElement) {
+  const row = canvasElement.querySelector<HTMLElement>('.ds-header-nav__list');
+  if (!row) throw new Error('The row of links is missing');
+  return row.getBoundingClientRect();
+}
+
+function middleOf(box: DOMRect) {
+  return box.left + box.width / 2;
+}
+
 export const Computer: Story = {
   globals: { viewport: { value: 'computer', isRotated: false } },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -164,6 +174,9 @@ export const Computer: Story = {
     await expect(nav.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       banner.getBoundingClientRect().top
     );
+    await expect(
+      Math.abs(middleOf(linkRow(canvasElement)) - middleOf(banner.getBoundingClientRect()))
+    ).toBeLessThanOrEqual(1);
     await userEvent.click(within(nav).getByRole('link', { name: 'About' }));
     await expect(go).toHaveBeenCalledWith('/about');
     await expect(within(nav).getByRole('link', { name: 'About' })).toHaveAttribute(
@@ -181,6 +194,9 @@ export const FoldsWhenTheLinksDoNotFit: Story = {
     await expect(canvas.queryByRole('navigation', { name: 'Main' })).toBeNull();
     const menu = canvas.getByRole('button', { name: 'Menu' });
     await expect(menu).toBeVisible();
+    await expect(menu.getBoundingClientRect().left).toBeGreaterThan(
+      middleOf(canvas.getByRole('banner').getBoundingClientRect())
+    );
     await userEvent.click(menu);
     const sheet = await opened();
     await expect(within(sheet).getByRole('link', { name: 'Sobre esta persona' })).toHaveAttribute(
@@ -266,6 +282,9 @@ export const PlainLinks: Story = {
     const work = canvas.getByRole('link', { name: 'Work' });
     await expect(work).toHaveAttribute('href', '/');
     await expect(work).not.toHaveAttribute('data-router');
+    await expect(linkRow(canvasElement).right).toBeLessThan(
+      middleOf(canvas.getByRole('banner').getBoundingClientRect())
+    );
   },
 };
 
