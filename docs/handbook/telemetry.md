@@ -1,6 +1,6 @@
 # Telemetry
 
-This page covers what phase 2 built: telemetry on the laptop, from an app to a dashboard. Production's side arrives in phase 3, and the last section of "How it works here" says what is still missing.
+This page covers telemetry from an app to a dashboard and an alert: on the laptop since phase 2, and in production since phase 3. [Operations](operations.md) says how an alert reaches the owner, and how the targets of the platform are measured.
 
 ## What it is
 
@@ -128,14 +128,14 @@ Every rule covers every app, and each links its runbook. [The runbooks](https://
 
 An app does the same in both. It sends to the agent, and only the agent knows where the data goes next.
 
-| Thing                  | On the laptop, since phase 2                      | In production, from phase 3               |
+| Thing                  | On the laptop, since phase 2                      | In production, since phase 3              |
 | ---------------------- | ------------------------------------------------- | ----------------------------------------- |
 | The agent              | Alloy, from `compose.yaml` of the shared services | The same file                             |
 | The stores and Grafana | One container, at `http://grafana.localhost`      | Grafana Cloud, in an EU region            |
-| Who an alert reaches   | Nobody                                            | The owner's phone                         |
+| Who an alert reaches   | Nobody                                            | The owner's phone and email               |
 | Checks from outside    | None                                              | Grafana Cloud asks each product's address |
 
-Phase 3 also brings six more alert rules, with the pieces they watch: an app that cannot be reached from outside, a backup or a restore test that is too old, a free limit that is near, a failed deploy and unusual spending.
+Later steps added the alert rules of the pieces they watch, such as an app that cannot be reached from outside, a backup or a restore test that is too old, a free limit that is near, a failed deploy and unusual spending. [The runbooks](https://github.com/zigordev/platform/blob/main/docs/runbooks/README.md) list every rule.
 
 ## How to use it, with one worked example
 

@@ -102,15 +102,15 @@ The command `zigordev contract` is the contract test: it starts a product's buil
 
 There are two environments, with no staging between them. Six things differ, and each one is a setting, never different code.
 
-| Thing                                                                                          | On the laptop                                        | In production                                                 |
-| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------- |
-| App containers, compose file, database, flags, routing, telemetry agent, dashboards and alerts | The same                                             | The same                                                      |
-| Address                                                                                        | `http://<product>.localhost`                         | `https://<product>.zigordev.com`, through Cloudflare's tunnel |
-| Telemetry store                                                                                | A local Grafana container, at `grafana.localhost`    | Grafana Cloud, in an EU region                                |
-| Email                                                                                          | Mailpit catches every message, at `mail.localhost`   | Amazon SES delivers it                                        |
-| Secrets                                                                                        | Development values, generated into an untracked file | AWS Parameter Store                                           |
-| Backups                                                                                        | The same script, into a local folder                 | Into S3                                                       |
-| Data                                                                                           | Seed data                                            | Real data                                                     |
+| Thing                                                                                          | On the laptop                                                                                       | In production                                                                 |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| App containers, compose file, database, flags, routing, telemetry agent, dashboards and alerts | The same                                                                                            | The same                                                                      |
+| Address                                                                                        | `http://<product>.localhost`                                                                        | `https://<product>.zigordev.com`, through Cloudflare's tunnel                 |
+| Telemetry store                                                                                | A local Grafana container, at `grafana.localhost`                                                   | Grafana Cloud, in an EU region                                                |
+| Email                                                                                          | Mailpit catches every message, at `mail.localhost`                                                  | Amazon SES delivers it                                                        |
+| Secrets                                                                                        | Throwaway values that start with `local-only`, committed in the compose file and `.env.development` | AWS Parameter Store                                                           |
+| Backups                                                                                        | None: the backup runs only on the host                                                              | Every hour into S3, locked for 30 days, and a daily snapshot of the data disk |
+| Data                                                                                           | Seed data                                                                                           | Real data                                                                     |
 
 A product runs on the laptop in two ways, with the same two commands in every repo. `pnpm local:up` starts the whole product in containers, exactly as production runs it. `pnpm dev` runs the one app being edited on the laptop itself, with hot reload.
 
