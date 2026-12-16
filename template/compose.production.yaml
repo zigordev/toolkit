@@ -9,6 +9,5 @@ services:
   template-web:
     environment:
       OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=production
-      APP_URL: https://template.zigordev.com
     labels:
       traefik.http.routers.template-web.rule: Host(`template.zigordev.com`)

@@ -171,8 +171,10 @@ describe('the product', () => {
     }
   });
 
-  it('tells the web app the address people open it at, for the picture of a shared link', () => {
-    expect(everywhere.services['template-web']?.environment?.APP_URL).toBeUndefined();
+  it('tells the web app the address people open it at, which the contract starts it with', () => {
+    expect(everywhere.services['template-web']?.environment?.APP_URL).toBe(
+      'https://template.zigordev.com'
+    );
     expect(laptop.services['template-web']?.environment?.APP_URL).toBe('http://template.localhost');
     expect(production.services['template-web']?.environment?.APP_URL).toBe(
       'https://template.zigordev.com'
