@@ -4,41 +4,42 @@ The design system's components, and the one stylesheet that dresses them: the ap
 
 ## What it is
 
-| Export             | What it is                                                                                                                                                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Button`           | A button in four variants (`solid`, `soft`, `outline`, `ghost`), three tones (`accent`, `neutral`, `danger`) and three sizes, with icons, an icon-only form and a loading state                                           |
-| `LinkButton`       | A link that looks like the Button, for a move to another page. Its `render` prop hands it to a router's own link                                                                                                          |
-| `TextField`        | A labelled one-line input, of any text type, with an optional description and an error                                                                                                                                    |
-| `TextArea`         | The same field with a text area, for text of several lines                                                                                                                                                                |
-| `Checkbox`         | A labelled checkbox, with an optional description                                                                                                                                                                         |
-| `Alert`            | A message in a box, in four tones (`info`, `success`, `warning`, `danger`), with an optional title                                                                                                                        |
-| `Tiles`            | A few key numbers side by side, in equal columns from 600 px wide, and one above the other on a phone                                                                                                                     |
-| `Tile`             | One key number: a small muted label over the number in bold, such as Points and 117                                                                                                                                       |
-| `Card`             | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or one small button at the end, and any content below. A link in the title opens from anywhere on the card |
-| `Pill`             | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`)                                                                                                              |
-| `SegmentedControl` | Two or more options side by side on a sunken track, the chosen one raised, under one label                                                                                                                                |
-| `Segment`          | One option of `SegmentedControl`: a button for a choice on the page, or, through `render`, a link for a choice with its own address                                                                                       |
-| `AppShell`         | The frame of every page: a skip link first, the top bar, the app's main places and one `main`                                                                                                                             |
-| `TopBar`           | The bar at the top of a page: the product's name at the start, the main links in its `nav` slot, and actions such as the language selector and the account menu at the end                                                |
-| `HeaderNav`        | The main links of a site with a few pages, in the middle of the top bar from 600 px wide. When they do not fit, and on a phone, they fold into a menu button, which opens the menu sheet                                  |
-| `AppNav`           | The app's main places: a bar at the bottom of a phone, and a rail beside the content from 600 px wide. It marks the current place                                                                                         |
-| `SkipLink`         | A link to the main content, hidden until a keyboard reaches it. `AppShell` puts one first                                                                                                                                 |
-| `Place`            | The type of one main place: an address, a label and an icon name                                                                                                                                                          |
-| `SideNav`          | The side navigation of a tool with many sections: the app's places in groups, as a rail from 600 px wide, and from 840 px as a sidebar that closes to the rail and remembers the choice                                   |
-| `NavDrawer`        | The menu button for the top bar of a phone, and the drawer it opens, with the same groups as `SideNav`                                                                                                                    |
-| `PlaceGroup`       | The type of a group of places, under an optional label                                                                                                                                                                    |
-| `sideNavCookie`    | The name of the cookie that keeps the person's choice for `SideNav`. `sideNavOpen` reads its value on the server                                                                                                          |
-| `Breadcrumbs`      | The way back from a deep page: the pages above it, as links, and its own name. On a phone, only the page above it                                                                                                         |
-| `PageTabs`         | The sections of one page, as links with their own addresses. It marks the current one                                                                                                                                     |
-| `PageLink`         | The type of a link with an address and a label, for `Breadcrumbs` and `PageTabs`. `Place` adds an icon to it                                                                                                              |
-| `CommandPalette`   | A search for the app's places and actions, opened with Ctrl+K or ⌘K or from its button in the top bar                                                                                                                     |
-| `AccountMenu`      | The person's menu in the top bar: a button with their initials, which opens their name, their choices such as light or dark, links such as their settings, and sign out                                                   |
-| `MenuChoice`       | The type of one choice in `AccountMenu`, such as light or dark: its label, the value chosen, the options and what runs on a change. `MenuOption` is one option                                                            |
-| `LanguageSelector` | The language of the page, in the top bar: a button with the current language, which opens the app's languages, each named in its own language                                                                             |
-| `LanguageOption`   | The type of one language of `LanguageSelector`: its value, such as `es`, and its name in its own language, such as Español                                                                                                |
-| `Command`          | The type of one entry of the palette: an id, a label, an optional icon, keywords and language, and what it does. `CommandGroup` holds entries under a label                                                               |
-| `Icon`             | One of the design system's icons, from Lucide, by its name                                                                                                                                                                |
-| `ui.css`           | One minified stylesheet: the tokens of [`@zigordev/tokens`](../tokens/README.md), a small reset, the base styles of the page, and each component's styles                                                                 |
+| Export             | What it is                                                                                                                                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Button`           | A button in four variants (`solid`, `soft`, `outline`, `ghost`), three tones (`accent`, `neutral`, `danger`) and three sizes, with icons, an icon-only form and a loading state                                                                              |
+| `LinkButton`       | A link that looks like the Button, for a move to another page. Its `render` prop hands it to a router's own link                                                                                                                                             |
+| `TextField`        | A labelled one-line input, of any text type, with an optional description and an error                                                                                                                                                                       |
+| `TextArea`         | The same field with a text area, for text of several lines                                                                                                                                                                                                   |
+| `Checkbox`         | A labelled checkbox, with an optional description                                                                                                                                                                                                            |
+| `Alert`            | A message in a box, in four tones (`info`, `success`, `warning`, `danger`), with an optional title                                                                                                                                                           |
+| `Tiles`            | A few key numbers side by side, in equal columns from 600 px wide, and one above the other on a phone                                                                                                                                                        |
+| `Tile`             | One key number: a small muted label over the number in bold, such as Points and 117                                                                                                                                                                          |
+| `Card`             | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or one small button at the end, and any content below. A link in the title opens from anywhere on the card                                    |
+| `Pill`             | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`)                                                                                                                                                 |
+| `SegmentedControl` | Two or more options side by side on a sunken track, the chosen one raised, under one label                                                                                                                                                                   |
+| `Segment`          | One option of `SegmentedControl`: a button for a choice on the page, or, through `render`, a link for a choice with its own address                                                                                                                          |
+| `AppShell`         | The frame of every page: a skip link first, the top bar, the app's main places and one `main`                                                                                                                                                                |
+| `TopBar`           | The bar at the top of a page: the product's name at the start, the main links in its `nav` slot, and actions such as the language selector and the account menu at the end                                                                                   |
+| `HeaderNav`        | The main links of a site with a few pages, in the middle of the top bar from 600 px wide. When they do not fit, and on a phone, they fold into a menu button, which opens the menu sheet                                                                     |
+| `AppNav`           | The app's main places: a bar at the bottom of a phone, and a rail beside the content from 600 px wide. It marks the current place                                                                                                                            |
+| `SkipLink`         | A link to the main content, hidden until a keyboard reaches it. `AppShell` puts one first                                                                                                                                                                    |
+| `Place`            | The type of one main place: an address, a label and an icon name                                                                                                                                                                                             |
+| `SideNav`          | The side navigation of a tool with many sections: the app's places in groups, as a rail from 600 px wide, and from 840 px as a sidebar that closes to the rail and remembers the choice                                                                      |
+| `NavDrawer`        | The menu button for the top bar of a phone, and the drawer it opens, with the same groups as `SideNav`                                                                                                                                                       |
+| `PlaceGroup`       | The type of a group of places, under an optional label                                                                                                                                                                                                       |
+| `sideNavCookie`    | The name of the cookie that keeps the person's choice for `SideNav`. `sideNavOpen` reads its value on the server                                                                                                                                             |
+| `Breadcrumbs`      | The way back from a deep page: the pages above it, as links, and its own name. On a phone, only the page above it                                                                                                                                            |
+| `PageTabs`         | The sections of one page, as links with their own addresses. It marks the current one                                                                                                                                                                        |
+| `PageLink`         | The type of a link with an address and a label, for `Breadcrumbs` and `PageTabs`. `Place` adds an icon to it                                                                                                                                                 |
+| `CommandPalette`   | A search for the app's places and actions, opened with Ctrl+K or ⌘K or from its button in the top bar                                                                                                                                                        |
+| `AccountMenu`      | The person's menu in the top bar: a button with their initials, which opens their name, their choices such as light or dark, links such as their settings, and sign out                                                                                      |
+| `MenuChoice`       | The type of one choice in `AccountMenu`, such as light or dark: its label, the value chosen, the options and what runs on a change. `MenuOption` is one option                                                                                               |
+| `LanguageSelector` | The language of the page, in the top bar: a button with the current language, which opens the app's languages, each named in its own language                                                                                                                |
+| `LanguageOption`   | The type of one language of `LanguageSelector`: its value, such as `es`, and its name in its own language, such as Español                                                                                                                                   |
+| `Sheet`            | A short task or a choice on top of the page: a panel that slides up from the bottom of a phone, and a dialog in the middle from 600 px. Its title, an optional label above it, a close button, content that scrolls by itself, and optional buttons below it |
+| `Command`          | The type of one entry of the palette: an id, a label, an optional icon, keywords and language, and what it does. `CommandGroup` holds entries under a label                                                                                                  |
+| `Icon`             | One of the design system's icons, from Lucide, by its name                                                                                                                                                                                                   |
+| `ui.css`           | One minified stylesheet: the tokens of [`@zigordev/tokens`](../tokens/README.md), a small reset, the base styles of the page, and each component's styles                                                                                                    |
 
 Two tools sit under it. Base UI gives the behaviour of each component: the keyboard, the focus and the right roles for assistive technology, with no styles of its own. Storybook is the showroom: it shows every component in every state, in the template's colours and in each product's, in both modes, on this Mac.
 
@@ -154,6 +155,21 @@ It is Base UI's menu: the arrow keys, Home and End move, Enter or a click choose
 | List   | The label, muted, then the app's languages, each named in its own language with its own `lang`, such as English and Español. The current one wears a check, and choosing another runs `onValueChange` and closes the list |
 
 The app passes the label in the page's language and its own languages, as many as its translations hold, so nothing is fixed to English and Spanish. No language wears a flag, because a flag names a country, not a language. It is Base UI's menu, like the account menu: the arrow keys, Home and End move, a letter jumps to the language that starts with it, Enter or a click chooses, Escape closes, and the focus goes back to the button. The open list sits beside its button, inside the top bar's landmark. A row is 40 px high, and the button and every row are 48 px on a touch screen. Until it opens, the selector renders its button alone, which a server can render, and its HTML holds no inline style, so the strict content security policy of the web apps lets it through. Like the account menu, it needs the page's script to open.
+
+### The sheet
+
+`Sheet` holds a short task or a choice on top of the page, such as joining a team with a code or confirming a result. On a phone it is Base UI's drawer, from the bottom. From 600 px it is Base UI's dialog, in the middle near the top. The product mockups draw it this way, and it is the usual pattern of design systems: a sheet where a thumb reaches, a dialog where a mouse does.
+
+| Part    | What it shows                                                                                                                                                     |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Handle  | On a phone only, a short bar at the top, which says that a swipe down closes the sheet. Assistive technology skips it                                             |
+| Head    | An optional label, muted, such as Bathroom · every week, then the title, which names the dialog, and a close button with the label the app passes                 |
+| Content | An optional description, which describes the dialog, then what the app passes. Content taller than the screen scrolls inside, under the head and above the footer |
+| Footer  | Optional buttons, such as Cancel and Join, at the end of a row                                                                                                    |
+
+On a phone the sheet fills the width, and its top stays at least 48 px below the top of the screen, so the page behind it still shows. From 600 px it is 32 rem wide, or 24 rem with `size="sm"` for a short confirmation, 48 px from the top. While it is open, the focus stays inside and the page behind it does not scroll. Escape, the close button or a tap on the dimmed page closes it, and so does a swipe down on a phone. The focus then goes back to the button that opened it. While its content scrolls, the content is a stop for the keyboard, so the arrow keys scroll it. On a phone, a sheet with fields stays above the keyboard, through Base UI's keyboard provider.
+
+The app opens it from a `trigger`, such as a Button, or holds it open itself through `open` and `onOpenChange`. Until it opens, it renders its trigger alone, which a server can render.
 
 ### The icons
 
@@ -593,6 +609,38 @@ import { Segment, SegmentedControl } from '@zigordev/ui';
     <Segment type="submit" name="view" value="board" current={view === 'board'}>Board</Segment>
   </SegmentedControl>
 </form>
+```
+
+A sheet runs in the browser. One with a field and a button, opened from another button:
+
+```tsx
+'use client';
+
+import { Button, Sheet, TextField } from '@zigordev/ui';
+
+export function JoinTeam() {
+  return (
+    <Sheet
+      title="Join a team"
+      description="Type the code that the team's admin sent you."
+      closeLabel="Close"
+      trigger={
+        <Button variant="outline" tone="neutral">
+          Join a team
+        </Button>
+      }
+      footer={
+        <Button type="submit" form="join">
+          Join
+        </Button>
+      }
+    >
+      <form id="join" action={join}>
+        <TextField label="Invite code" name="code" autoComplete="off" />
+      </form>
+    </Sheet>
+  );
+}
 ```
 
 A new component starts in its own pull request, with its CSS in `src/styles`, imported in `index.css`, its React code beside its stories, and its stories covering every state, which the tests then run in every product's colours and both modes.

@@ -50,6 +50,8 @@ export type {
   SegmentProps,
 } from './segmented-control/segmented-control.tsx';
 export { Segment, SegmentedControl } from './segmented-control/segmented-control.tsx';
+export type { SheetProps, SheetSize } from './sheet/sheet.tsx';
+export { Sheet } from './sheet/sheet.tsx';
 export type { SideNavProps } from './side-nav/side-nav.tsx';
 export { SideNav } from './side-nav/side-nav.tsx';
 export { sideNavCookie, sideNavOpen } from './side-nav/side-nav-cookie.ts';
