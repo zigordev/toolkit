@@ -360,6 +360,9 @@ catalogs:
     semantic-release:
       specifier: 25.0.9
       version: 25.0.9
+    sharp:
+      specifier: 0.35.6
+      version: 0.35.6
     storybook:
       specifier: 10.6.10
       version: 10.6.10
@@ -687,6 +690,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      sharp:
+        specifier: 'catalog:'
+        version: 0.35.6(@types/node@26.6.12)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -11431,8 +11437,7 @@ snapshots:
 
   '@humanwhocodes/momoa@3.3.13': {}
 
-  '@img/colour@1.1.0':
-    optional: true
+  '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.35.6':
     optionalDependencies:
@@ -17797,7 +17802,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 26.6.12
-    optional: true
 
   shebang-command@2.0.0:
     dependencies:

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { idle } from '../test/idle.ts';
+import { fakeTokens, linkSharp, square, webApp } from '../test/logo.ts';
 import { repo, type Sandbox, sandbox } from '../test/sandbox.ts';
 import { main } from './cli.ts';
 
@@ -15,7 +16,7 @@ function run(
   files: Record<string, string> = {},
   shared = 'node_modules/shared',
   prepare: (root: string) => void = () => {}
-): number {
+): number | Promise<number> {
   box = sandbox(files);
   prepare(box.root);
   output = '';
@@ -218,5 +219,25 @@ describe('the zigordev command', () => {
     });
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('a.ts:1  comments  a comment: "one"');
+  });
+});
+
+describe('the logo command', () => {
+  it("makes the product's logo", async () => {
+    const files = { ...fakeTokens, 'logo/mark.svg': square, 'apps/web/package.json': webApp };
+    expect(await run(['logo'], files, undefined, linkSharp)).toBe(0);
+    expect(output).toContain('zigordev logo: 5 files written, and logo/made.json records them');
+  });
+
+  it('says what the folder lacks', async () => {
+    expect(await run(['logo'])).toBe(1);
+    expect(output).toBe(
+      "zigordev logo: it needs sharp and @zigordev/tokens among this folder's devDependencies\n"
+    );
+  });
+
+  it('explains itself when it gets an argument', () => {
+    expect(run(['logo', 'now'])).toBe(2);
+    expect(output).toContain('Usage: zigordev check');
   });
 });

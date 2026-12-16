@@ -88,3 +88,4 @@ To add one, use the `write-decision-record` skill, or copy [its template](../../
 | [0079](0079-the-template-has-no-command-palette.md)                                   | The template has no command palette                                      | 2026-12-13 | accepted                            |
 | [0080](0080-a-sites-links-sit-in-the-middle-of-the-top-bar.md)                        | A site's links sit in the middle of the top bar                          | 2026-12-13 | accepted                            |
 | [0081](0081-the-browser-job-downloads-the-chromium-of-the-repos-own-playwright.md)    | The Browser job downloads the Chromium of the repo's own Playwright      | 2026-12-14 | accepted                            |
+| [0082](0082-every-app-shows-its-products-logo-made-from-one-shape.md)                 | Every app shows its product's logo, made from one shape                  | 2026-12-16 | accepted                            |

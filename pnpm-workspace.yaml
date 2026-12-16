@@ -64,6 +64,7 @@ catalog:
   react-native-safe-area-context: 5.11.1
   react-native-screens: 4.31.0
   semantic-release: 25.0.9
+  sharp: 0.35.6
   storybook: 10.6.10
   typescript: 7.0.2
   use-intl: 4.16.2

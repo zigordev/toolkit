@@ -10,7 +10,7 @@ const entry = existsSync(fileURLToPath(source))
 const { main } = await import(entry.href);
 const pause = new Int32Array(new SharedArrayBuffer(4));
 
-process.exitCode = main(process.argv.slice(2), {
+process.exitCode = await main(process.argv.slice(2), {
   cwd: process.cwd(),
   env: process.env,
   shared: fileURLToPath(new URL('../shared/', import.meta.url)),
