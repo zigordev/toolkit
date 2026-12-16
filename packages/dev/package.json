@@ -49,6 +49,7 @@
     "@inlang/cli": "catalog:",
     "@inlang/plugin-next-intl": "catalog:",
     "@types/node": "catalog:",
+    "sharp": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

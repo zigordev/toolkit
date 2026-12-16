@@ -113,7 +113,7 @@ function change(changes: Readonly<Record<string, string>>): void {
   box.commit('chore: change');
 }
 
-function command(args: readonly string[], through: Run = run): number {
+function command(args: readonly string[], through: Run = run): number | Promise<number> {
   return main(args, {
     cwd: box.root,
     env: {},

@@ -4,6 +4,7 @@ import { affected } from './affected.ts';
 import { contract } from './contract/run.ts';
 import { repoFiles } from './files.ts';
 import { firstPublish, type Interact } from './first-publish.ts';
+import { makeLogo, tools } from './logo/run.ts';
 import { pack, plan, type Run } from './release.ts';
 import type { Finding, Rule } from './rule.ts';
 import { rulesWith } from './rules/index.ts';
@@ -32,6 +33,7 @@ function usage(rules: readonly Rule[]): string {
     '       zigordev first-publish [--dry-run] <package...>',
     '       zigordev contract',
     '       zigordev affected --base <commit> <folder...>',
+    '       zigordev logo',
     '',
     'check          With no rule, every rule runs. With files, the rules that read files read only those.',
     'sync           Links the shared rules and skills of @zigordev/dev into this repo, and copies',
@@ -47,6 +49,9 @@ function usage(rules: readonly Rule[]): string {
     '               files, the files they import from outside, the workspace packages they ship with,',
     '               mise.toml, or the packages they resolve to. A folder that holds no project counts',
     '               as itself. The last line, affected=true or affected=false, is for the pipeline.',
+    "logo           Makes every size of the product's logo from logo/mark.svg, in the colours of its",
+    '               main button: the browser tab, link preview and email header of each web app, and',
+    '               the icons and splash of each phone app. logo/made.json records what it wrote.',
     '',
     'Rules:',
     ...rules.map((rule) => `  ${rule.name.padEnd(13)}${rule.summary}`),
@@ -241,7 +246,17 @@ function reach(args: readonly string[], io: Io): number | undefined {
   }
 }
 
-export function main(argv: readonly string[], io: Io): number {
+async function drawLogo(io: Io): Promise<number> {
+  try {
+    await makeLogo(io.cwd, await tools(io.cwd), io.write);
+    return 0;
+  } catch (error) {
+    io.write(`zigordev logo: ${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
+}
+
+export function main(argv: readonly string[], io: Io): number | Promise<number> {
   const [command, ...rest] = argv;
   const rules = rulesWith(io.shared);
   if (command === 'check') {
@@ -267,6 +282,9 @@ export function main(argv: readonly string[], io: Io): number {
     if (code !== undefined) {
       return code;
     }
+  }
+  if (command === 'logo' && rest.length === 0) {
+    return drawLogo(io);
   }
   if (command === 'contract' && rest.length === 0) {
     return contract({

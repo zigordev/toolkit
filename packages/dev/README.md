@@ -6,18 +6,18 @@ The developer setup that every zigordev repo shares: the `zigordev` command, one
 
 One command and a handful of files that a repo refers to instead of writing its own.
 
-| Part                    | What it holds                                                                                                                                                                           | A repo refers to it as                            |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `zigordev`              | The command that checks a repo against the standards, links and copies the shared files, holds a product's images to the platform contract, and says whether a change reaches a project | `pnpm exec zigordev`                              |
-| `shared/`               | The files that are the same in every repo                                                                                                                                               | Linked or copied into the repo by `zigordev sync` |
-| `biome.json`            | The lint and format rules                                                                                                                                                               | `@zigordev/dev/biome`                             |
-| `tsconfig/base.json`    | The strict TypeScript options                                                                                                                                                           | `@zigordev/dev/tsconfig/base.json`                |
-| `tsconfig/node.json`    | The base, for code that Node.js runs from `src`                                                                                                                                         | `@zigordev/dev/tsconfig/node.json`                |
-| `tsconfig/library.json` | The same, for a package that is compiled before it ships                                                                                                                                | `@zigordev/dev/tsconfig/library.json`             |
-| `tsconfig/next.json`    | The base, for a Next.js app                                                                                                                                                             | `@zigordev/dev/tsconfig/next.json`                |
-| `lefthook.yml`          | The git hooks                                                                                                                                                                           | `node_modules/@zigordev/dev/lefthook.yml`         |
-| `commitlint.js`         | The commit rules                                                                                                                                                                        | `@zigordev/dev/commitlint`                        |
-| `semantic-release.js`   | The release settings, for a repo that publishes packages                                                                                                                                | `@zigordev/dev/semantic-release`                  |
+| Part                    | What it holds                                                                                                                                                                   | A repo refers to it as                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `zigordev`              | The command that checks the standards, links and copies the shared files, holds a product's images to the contract, draws its logo, and says whether a change reaches a project | `pnpm exec zigordev`                              |
+| `shared/`               | The files that are the same in every repo                                                                                                                                       | Linked or copied into the repo by `zigordev sync` |
+| `biome.json`            | The lint and format rules                                                                                                                                                       | `@zigordev/dev/biome`                             |
+| `tsconfig/base.json`    | The strict TypeScript options                                                                                                                                                   | `@zigordev/dev/tsconfig/base.json`                |
+| `tsconfig/node.json`    | The base, for code that Node.js runs from `src`                                                                                                                                 | `@zigordev/dev/tsconfig/node.json`                |
+| `tsconfig/library.json` | The same, for a package that is compiled before it ships                                                                                                                        | `@zigordev/dev/tsconfig/library.json`             |
+| `tsconfig/next.json`    | The base, for a Next.js app                                                                                                                                                     | `@zigordev/dev/tsconfig/next.json`                |
+| `lefthook.yml`          | The git hooks                                                                                                                                                                   | `node_modules/@zigordev/dev/lefthook.yml`         |
+| `commitlint.js`         | The commit rules                                                                                                                                                                | `@zigordev/dev/commitlint`                        |
+| `semantic-release.js`   | The release settings, for a repo that publishes packages                                                                                                                        | `@zigordev/dev/semantic-release`                  |
 
 ## Why we have it
 
@@ -174,6 +174,16 @@ So the changes since 1280515 reach template/apps/template-mobile
 affected=true
 ```
 
+### The logo command
+
+`zigordev logo` makes every size of the product's logo from one shape, `logo/mark.svg`, as [record 0082](../../docs/adr/0082-every-app-shows-its-products-logo-made-from-one-shape.md) says. It puts the shape on a tile in the colours of the product's main button, read from `@zigordev/tokens`, and writes the files that each web app and each phone app of the repo needs. A web app is a folder under `apps/` whose `package.json` needs `next`, and a phone app one that needs `expo`. [Logos](../../docs/handbook/logos.md) holds the drawing rules and says where each file shows.
+
+It loads sharp and `@zigordev/tokens` from the repo's own `node_modules`, so the repo lists both among its dev dependencies. It records what it wrote in `logo/made.json`, and the files are committed. It ends with code 1, and says why, when the shape breaks a drawing rule or something is missing:
+
+```text
+zigordev logo: logo/mark.svg reaches from 2.0 to 42.0 across and 6.0 to 42.0 down. Keep it inside 6 to 42, so it fits every tile and Android's safe zone
+```
+
 ### The session rules
 
 Claude Code does the building in every repo, and `shared/.claude/` holds what it works under. `zigordev sync` links its rules and skills into each repo and copies its settings and hooks, so a session finds the same rules everywhere, in a cloud session too once it has installed.
@@ -297,9 +307,10 @@ pnpm exec zigordev release plan
 pnpm exec zigordev first-publish --dry-run @zigordev/dev
 pnpm exec zigordev contract
 pnpm exec zigordev affected --base origin/main template/apps/template-mobile
+pnpm exec zigordev logo
 ```
 
-The first line runs every rule. The second runs two of them. The third reads one file only. The fourth brings the shared files up to date. The fifth says which public packages npm lacks at the latest version, and it changes nothing. The sixth says what the first publish of a package would do, and changes nothing either. The seventh holds the product of the folder to the contract. It needs Docker running, and the product's images built. The eighth says whether the changes of this branch reach the template's mobile app.
+The first line runs every rule. The second runs two of them. The third reads one file only. The fourth brings the shared files up to date. The fifth says which public packages npm lacks at the latest version, and it changes nothing. The sixth says what the first publish of a package would do, and changes nothing either. The seventh holds the product of the folder to the contract. It needs Docker running, and the product's images built. The eighth says whether the changes of this branch reach the template's mobile app. The ninth makes every size of the product's logo from its shape.
 
 ## How to check that it works
 
@@ -318,6 +329,7 @@ The first line runs every rule. The second runs two of them. The third reads one
 | Run `pnpm exec zigordev release plan` in a repo with no version tag      | It says how many packages are public, and that no version is tagged yet                |
 | Run `pnpm exec zigordev first-publish --dry-run` with a package's name   | It says whether the name is new on npm, and prints the command that would tie it       |
 | Run `pnpm exec zigordev contract` in the template, with its images built | It prints six lines for each app, and ends with code 0 when each says `kept`           |
+| Run `pnpm exec zigordev logo` twice in a product with `logo/mark.svg`    | It lists the files it wrote, ends with code 0, and the second run changes no file      |
 | Make an app print a line of plain text, build it, and run it again       | Promise 4 of that app says `broken`, and quotes the line                               |
 | In a session, commit while the repo is set up to commit as someone else  | The commit is refused before git runs, and the session is told how to set the identity |
 | In a session, write a file that holds a comment                          | The file is written, and the session is told to remove the comment                     |

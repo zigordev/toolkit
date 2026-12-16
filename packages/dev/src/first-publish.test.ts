@@ -272,7 +272,7 @@ describe('the first publish', () => {
 });
 
 describe('the first-publish command', () => {
-  function command(args: readonly string[], tools: Tools): number {
+  function command(args: readonly string[], tools: Tools): number | Promise<number> {
     return main(args, {
       cwd: box.root,
       env: {},

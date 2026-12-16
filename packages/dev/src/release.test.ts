@@ -96,7 +96,11 @@ function start(world: World = {}): Run {
   };
 }
 
-function command(args: readonly string[], run: Run, env: Record<string, string> = {}): number {
+function command(
+  args: readonly string[],
+  run: Run,
+  env: Record<string, string> = {}
+): number | Promise<number> {
   return main(args, {
     cwd: box.root,
     env,
