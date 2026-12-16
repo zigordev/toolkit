@@ -20,6 +20,7 @@ vi.mock('../lib/auth.ts', () => ({ signedInUser: async () => request.user }));
 
 beforeEach(() => {
   vi.stubEnv('OTEL_SERVICE_NAME', 'template-web');
+  vi.stubEnv('APP_URL', 'http://template.localhost');
   vi.stubEnv('API_URL', 'http://template-api:3000');
 });
 
@@ -42,14 +43,17 @@ describe('the root layout', () => {
     const html = await layout('page');
 
     expect(html).toMatch(
-      /^<html lang="en" data-mode="system"><head><\/head><body><div class="ds-app-shell">/
+      /^<html lang="en" data-mode="system"><head><link rel="preload" as="image" href="\/icon.svg"\/><\/head><body><div class="ds-app-shell">/
     );
     expect(html).toContain(
       `<a class="ds-skip-link" href="#main">${asHtml(t('app.skipToContent'))}</a>`
     );
     expect(html).toContain('<header class="ds-top-bar">');
     expect(html).toContain(`aria-label="${asHtml(t('app.home'))}"`);
-    expect(html).toContain(`href="/">${asHtml(t('app.name'))}</a>`);
+    expect(html).toMatch(
+      /href="\/"><img class="[^"]+" src="\/icon.svg" alt="" width="24" height="24"\/>/
+    );
+    expect(html).toContain(`height="24"/>${asHtml(t('app.name'))}</a>`);
     expect(html).not.toContain('ds-command-palette');
     expect(html).not.toContain('aria-keyshortcuts');
     expect(html).not.toContain('role="dialog"');
@@ -72,7 +76,10 @@ describe('the root layout', () => {
     expect(html).toMatch(
       /<main id="main" tabindex="-1" class="ds-app-shell__main"><div class="[^"]+">page<\/div><\/main>/
     );
-    expect(await generateMetadata()).toEqual({ title: t('app.name') });
+    expect(await generateMetadata()).toEqual({
+      title: t('app.name'),
+      metadataBase: new URL('http://template.localhost'),
+    });
   });
 
   it('renders the same with browser monitoring on, which starts in the browser only', async () => {

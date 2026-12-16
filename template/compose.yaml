@@ -106,6 +106,7 @@ services:
       OTEL_SERVICE_NAME: template-web
       OTEL_SERVICE_VERSION: ${VERSION:-local}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      APP_URL: https://template.zigordev.com
       API_URL: http://template-api:3000
       RUM_URL: /rum
     tmpfs:

@@ -23,6 +23,7 @@
       ],
       "./plugins/allow-local-http.cjs",
       "expo-notifications",
+      "expo-splash-screen",
       "./plugins/google-services.cjs"
     ]
   }

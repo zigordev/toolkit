@@ -30,14 +30,24 @@ describe('the proxy', () => {
     expect(policyOf(response.headers, 'content-security-policy')).toContain("'unsafe-eval'");
   });
 
-  it('leaves out the API, the static files and the health route', () => {
+  it('leaves out the API, the static files, the logo and the health route', () => {
     const source = config.matcher[0]?.source ?? '';
     const covered = (path: string) => new RegExp(`^${source}$`).test(path);
 
     expect(covered('/')).toBe(true);
     expect(covered('/sign-in')).toBe(true);
+    expect(covered('/notes/icon.svg-ideas')).toBe(true);
     expect(covered('/api/auth/get-session')).toBe(false);
     expect(covered('/_next/static/chunks/a.js')).toBe(false);
     expect(covered('/health')).toBe(false);
+    for (const logo of [
+      '/favicon.ico',
+      '/icon.svg',
+      '/apple-icon.png',
+      '/opengraph-image.png',
+      '/logo/email.png',
+    ]) {
+      expect(covered(logo), logo).toBe(false);
+    }
   });
 });

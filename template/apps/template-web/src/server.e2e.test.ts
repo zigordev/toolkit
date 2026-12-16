@@ -116,6 +116,7 @@ async function start(env: Record<string, string>): Promise<Started> {
         OTEL_EXPORTER_OTLP_ENDPOINT: address(receiver),
         OTEL_EXPORTER_OTLP_PROTOCOL: 'http/json',
         OTEL_METRIC_EXPORT_INTERVAL: '500',
+        APP_URL: 'http://template.localhost',
         API_URL: address(api),
         ...env,
       },
@@ -247,12 +248,13 @@ describe('the web app as a process', () => {
   }, 60_000);
 
   it('stops at once with code 1, and says which settings are missing, when some are', async () => {
-    const server = await start({ API_URL: '' });
+    const server = await start({ APP_URL: '', API_URL: '' });
 
     const code = await server.exited;
 
     expect(code).toBe(1);
     expect(server.errors()).toContain('- OTEL_SERVICE_NAME: is missing');
+    expect(server.errors()).toContain('- APP_URL: is missing');
     expect(server.errors()).toContain('- API_URL: is missing');
     expect(jsonLines(server.output()).map((line) => line.event)).not.toContain('service.started');
   }, 60_000);

@@ -25,6 +25,7 @@ afterEach(async () => {
 });
 
 async function render(apiUrl: string): Promise<string> {
+  vi.stubEnv('APP_URL', 'http://template.localhost');
   vi.stubEnv('API_URL', apiUrl);
   const { default: Home } = await import('./page.tsx');
   return renderToStaticMarkup(await Home());

@@ -31,6 +31,7 @@ beforeEach(async () => {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   vi.stubEnv('OTEL_SERVICE_NAME', 'template-web');
   vi.stubEnv('LOG_LEVEL', 'error');
+  vi.stubEnv('APP_URL', 'http://template.localhost');
   vi.stubEnv('API_URL', `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
 });
 

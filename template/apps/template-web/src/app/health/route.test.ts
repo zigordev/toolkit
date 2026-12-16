@@ -21,6 +21,7 @@ afterEach(async () => {
 });
 
 async function health(apiUrl: string): Promise<{ status: number; body: unknown }> {
+  vi.stubEnv('APP_URL', 'http://template.localhost');
   vi.stubEnv('API_URL', apiUrl);
   const { GET } = await import('./route.ts');
   const response = await GET();
