@@ -10,13 +10,13 @@ These rules apply to every README and to everything under `docs/`.
 
 ## The five places
 
-| File                         | The question it answers                                                                        |
-| ---------------------------- | ---------------------------------------------------------------------------------------------- |
-| `README.md`                  | What is this, why does it exist, what is it built with, and how do I start it in five minutes? |
-| `docs/local-first-start.md`  | How do I run it on a clean laptop, step by step?                                               |
-| `docs/cloud-first-deploy.md` | How does it reach production, and how do I operate it there?                                   |
-| `docs/user-manual.md`        | What can a user do, flow by flow? For a library: how do I use it from my code?                 |
-| `docs/adr/`                  | Which decisions were taken, and why? One short record each                                     |
+| File                         | The question it answers                                                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `README.md`                  | What is this, why does it exist, what is it built with, and how do I start it in five minutes?                                         |
+| `docs/local-first-start.md`  | How do I run it on a clean laptop, step by step?                                                                                       |
+| `docs/cloud-first-deploy.md` | How does it reach production, and how do I operate it there?                                                                           |
+| `docs/user-manual.md`        | How does every part work, screen by screen and flow by flow, in full detail? For a library or a service: how do I use it from my code? |
+| `docs/adr/`                  | Which decisions were taken, and why? One short record each                                                                             |
 
 The `docs` rule of `zigordev check` fails when one of them is missing.
 
@@ -24,6 +24,7 @@ The `docs` rule of `zigordev check` fails when one of them is missing.
 
 - Write for a reader who has never seen the repo, and teach: say what a thing is, why it exists and how to use it.
 - A pull request that changes behaviour changes its docs too.
+- A product's user manual starts with the product, as the template's `docs/user-manual.md`, which describes every part a product gets. A pull request that changes what a person can see or do changes the manual too, so it always describes every part of the app as it works.
 - Update the page that exists. Do not add a summary, a report or notes that nobody asked for.
 - Dates are absolute, such as 2026-11-22, never "yesterday".
 - A diagram is a Mermaid code block, which GitHub draws.
