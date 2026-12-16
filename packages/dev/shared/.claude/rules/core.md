@@ -67,7 +67,7 @@ A change is done when all of this holds:
 
 1. `pnpm check` passes, and the change was tried for real when it can be observed.
 2. Tests cover the new behaviour: unit, API and browser tests, where each applies.
-3. The docs that describe the behaviour changed in the same pull request.
+3. The docs that describe the behaviour changed in the same pull request. When a person using a product could notice the change, its user manual, `docs/user-manual.md`, says how that part works now.
 4. The change can be seen when it runs: its logs, metrics and traces use the standard names, and a new failure a user would notice has an alert with a runbook.
 5. The pull request is a draft or is green, and nothing that waits for the owner was done without a yes.
 

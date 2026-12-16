@@ -7,7 +7,7 @@ description: Finish a change in a zigordev repo. Formats, runs the full check, c
 
 Run these steps in order. Stop at the first one that fails, and say why.
 
-1. **Tests and docs.** The change has the tests it needs, and the docs that describe the behaviour changed with it. A bug fix has a test that failed without the fix.
+1. **Tests and docs.** The change has the tests it needs, and the docs that describe the behaviour changed with it. When a person using the product could notice the change, `docs/user-manual.md` says how that part works now. A bug fix has a test that failed without the fix.
 2. **Format, stage, check.** Run `pnpm format`, then `git add` the files of this change, then `pnpm check`. The order matters, because the hooks read the working tree and not the staged files. The check must pass, and it prints how long it took.
 3. **Try it for real** when the change can be observed: run the app, send the request, open the page. Note what you did and what you saw.
 4. **Read your own diff.** `git diff --cached` shows one concern, no comment, no secret, and nothing you did not mean to change.
