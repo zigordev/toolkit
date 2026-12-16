@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ComponentPropsWithRef } from 'react';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { expect } from 'storybook/test';
 import { Button, LinkButton } from '../button/button.tsx';
+import { Card } from '../card/card.tsx';
 import { currentHref, isCurrentPlace, type Place } from '../places/places.ts';
 import { AppNav } from './app-nav.tsx';
 import { AppShell, TopBar } from './app-shell.tsx';
@@ -35,12 +36,43 @@ function Page() {
   );
 }
 
+const notes = Array.from({ length: 10 }, (_, index) => `Note ${index + 1}`);
+
+function Cards() {
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gap: 'var(--ds-space-3)',
+        padding: 'var(--ds-space-4)',
+      }}
+    >
+      {notes.map((note) => (
+        <Card
+          key={note}
+          label="Tomorrow, 20:45"
+          title={note}
+          end={
+            <Button size="sm" variant="outline" tone="neutral">
+              Open
+            </Button>
+          }
+        >
+          Plan the launch on 2026-12-04, write the release notes and book the venue.
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 function Demo({
   pathname,
   label = 'Main',
+  children = <Page />,
 }: {
   readonly pathname: string;
   readonly label?: string;
+  readonly children?: ReactNode;
 }) {
   return (
     <AppShell
@@ -61,7 +93,7 @@ function Demo({
       }
       nav={<AppNav label={label} places={places} pathname={pathname} renderLink={routerLink} />}
     >
-      <Page />
+      {children}
     </AppShell>
   );
 }
@@ -105,6 +137,27 @@ export const Phone: Story = {
     await expect(nav.top).toBeGreaterThanOrEqual(main.bottom - 1);
     await expect(nav.bottom).toBeCloseTo(window.innerHeight, 0);
     await expect(nav.width).toBeCloseTo(window.innerWidth, 0);
+  },
+};
+
+export const ContentUnderTheBar: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  render: () => (
+    <Demo pathname="/notes">
+      <Cards />
+    </Demo>
+  ),
+  play: async ({ canvasElement }) => {
+    const nav = canvasElement.querySelector('nav');
+    if (!nav) throw new Error('The shell lost its nav');
+    const box = nav.getBoundingClientRect();
+    const steps = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+    const covered = steps.flatMap((across) =>
+      steps.map((down) =>
+        document.elementFromPoint(box.left + box.width * across, box.top + box.height * down)
+      )
+    );
+    await expect(covered.filter((hit) => !nav.contains(hit))).toEqual([]);
   },
 };
 
