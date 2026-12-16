@@ -1,6 +1,6 @@
 # Tools
 
-Every tool of the platform is listed here once, 102 in all, each with what it is, exactly what we use it for, and where it runs. A tool that is not on this page is not part of the platform, and adding one waits for the owner.
+Every tool of the platform is listed here once, 103 in all, each with what it is, exactly what we use it for, and where it runs. A tool that is not on this page is not part of the platform, and adding one waits for the owner.
 
 The platform is built in eight phases, so many of these tools are not in use yet. The [reading order](README.md) of the handbook says which pieces exist.
 
@@ -79,7 +79,7 @@ Sixteen tools build a web app, the design system it wears and the product's logo
 
 ## Mobile apps
 
-Nine tools build the optional mobile app beside a product's web app and deliver its pushes, as [record 0045](../adr/0045-mobile-apps-are-built-with-expo-beside-the-web-app.md) says. No Expo account and no Expo service is used.
+Ten tools build the optional mobile app beside a product's web app and deliver its pushes, as [record 0045](../adr/0045-mobile-apps-are-built-with-expo-beside-the-web-app.md) says. No Expo account and no Expo service is used.
 
 | Tool                      | What it is                                              | Exactly what we use it for                                                                                                                                                                                                                                                                | Where it runs |
 | ------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -91,6 +91,7 @@ Nine tools build the optional mobile app beside a product's web app and deliver 
 | Better Auth's Expo client | The phone half of Better Auth, `@better-auth/expo`      | Signs the app in to the product's API, keeps the session and sends it with each sign-in request, as [record 0065](../adr/0065-the-mobile-app-signs-in-with-better-auths-expo-client.md) says                                                                                              | Phones        |
 | Expo SecureStore          | Encrypted storage on the phone, `expo-secure-store`     | Holds the sign-in session: in the Keychain on iOS, and encrypted by the Keystore on Android                                                                                                                                                                                               | Phones        |
 | expo-notifications        | Expo's module for notifications, `expo-notifications`   | Asks the person for permission, creates the notification channel and reads the phone's own push token, as [record 0070](../adr/0070-push-uses-expo-notifications-and-a-firebase-project-per-product.md) says. Expo's own push service is not used                                         | Phones        |
+| expo-splash-screen        | Expo's splash screen module, `expo-splash-screen`       | Shows the product's logo on its tile colour while the app starts, on iOS and on Android, from the files that `zigordev logo` makes, as [Logos](logos.md) says                                                                                                                             | Phones        |
 | Firebase Cloud Messaging  | Google's push service for Android, FCM                  | Delivers the notifications service's pushes to Android phones. One Firebase project per product that ships an app, and one shared project for testing, as [record 0070](../adr/0070-push-uses-expo-notifications-and-a-firebase-project-per-product.md) says. Free on both Firebase plans | Google        |
 
 ## Containers and the machine

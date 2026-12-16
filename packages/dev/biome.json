@@ -48,6 +48,16 @@
   },
   "overrides": [
     {
+      "includes": ["**/*.svg"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noSvgWithoutTitle": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["**/src/generated/**"],
       "formatter": {
         "enabled": false

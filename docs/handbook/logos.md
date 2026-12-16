@@ -55,6 +55,12 @@ Eleven files in four formats, each with its platform's rules, drift apart when t
 
 **The record.** `logo/made.json` holds the version of these rules, the hash of the shape, the product, the colours and the hash of each file. A check can read it without sharp and tell when a file is missing, changed by hand or older than the shape.
 
+**Where the apps show it.** The template's two apps show every file, and a product made from it keeps the same wiring:
+
+- The web app's top bar shows the tab icon before the product's name. The shared-link picture needs a full address, so the web app reads its own from `APP_URL`, such as `https://gpool.zigordev.com`, and does not start without it. Its proxy leaves the logo files out, and its image copies `public/`, which holds the email header.
+- The phone app's `app.config.cjs` reads `assets/logo/colours.json` and hands the files and the tile colour to Expo: the icon, Android's adaptive and themed layers, the notification icon and its colour, and the splash, through `expo-splash-screen`.
+- The emails do not show the header yet. Their layout in `@zigordev/email` gets it in a later pull request.
+
 **Where it runs.** The command runs on the laptop, when the shape or the colours change. The files it makes are committed, so the pipeline and the builds need no sharp. It loads sharp and `@zigordev/tokens` from the product's own `node_modules`, never from a copy elsewhere, so the product lists both among its dev dependencies.
 
 ## How to use it
@@ -100,5 +106,7 @@ Commit the shape, `logo/logo.json`, `logo/made.json` and the files together.
 | Move a point of the shape to 3, and run the command             | It refuses, and says how far the shape reaches                |
 | Add a `<text>` element to the shape, and run the command        | It refuses, and names the element                             |
 | Run the command in a repo without sharp in its dev dependencies | It says which package the folder lacks, and ends with code 1  |
+| Read the head of a page of the web app                          | It names the three icons, and a picture on the app's address  |
+| Build the phone app and start it                                | The splash and the home screen show the shape on its tile     |
 
 When the command refuses, its message names the rule that the shape breaks or the file that is missing. Fix the shape or the settings, and run it again. When the colours look wrong, check the product's name in `logo/logo.json` against the products of `@zigordev/tokens`.

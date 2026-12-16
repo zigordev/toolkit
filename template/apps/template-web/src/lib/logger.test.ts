@@ -13,6 +13,7 @@ describe('getLogger', () => {
     vi.stubEnv('OTEL_SERVICE_NAME', 'template-web');
     vi.stubEnv('OTEL_SERVICE_VERSION', '1f3a9c2');
     vi.stubEnv('LOG_LEVEL', 'warn');
+    vi.stubEnv('APP_URL', 'http://template.localhost');
     vi.stubEnv('API_URL', 'http://template-api:3000');
     const { getLogger } = await import('./logger.ts');
 
@@ -24,6 +25,7 @@ describe('getLogger', () => {
 
   it('makes one logger for the whole process, and hands out that one each time', async () => {
     vi.stubEnv('OTEL_SERVICE_NAME', 'template-web');
+    vi.stubEnv('APP_URL', 'http://template.localhost');
     vi.stubEnv('API_URL', 'http://template-api:3000');
     const first = (await import('./logger.ts')).getLogger();
     vi.resetModules();

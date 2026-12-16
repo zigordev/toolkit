@@ -179,6 +179,7 @@ beforeAll(async () => {
       NEXT_TELEMETRY_DISABLED: '1',
       OTEL_SERVICE_NAME: 'template-web',
       LOG_LEVEL: 'warn',
+      APP_URL: base,
       API_URL: `http://127.0.0.1:${(api.address() as AddressInfo).port}`,
       RUM_URL: '/rum',
       OTEL_RESOURCE_ATTRIBUTES: 'deployment.environment.name=test',
@@ -276,6 +277,54 @@ describe('the policy', () => {
 
       expect(await page.evaluate(() => window.ranWithoutNonce)).toBeUndefined();
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual(['script-src-elem inline']);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe('the logo', () => {
+  it('shows in the top bar, is named in the head, and every file of it is served', async () => {
+    const context = await watchedContext({ locale: 'en', colorScheme: 'light' });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+
+      const t = textsIn('en');
+      const logo = page.getByRole('link', { name: t('app.home') }).locator('img');
+      expect(
+        await logo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)
+      ).toBe(true);
+      expect(await logo.getAttribute('alt')).toBe('');
+      const head = await page.evaluate(() => ({
+        icons: [...document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')].map(
+          (link) => ({
+            rel: link.getAttribute('rel'),
+            type: link.getAttribute('type'),
+            sizes: link.getAttribute('sizes'),
+            href: link.getAttribute('href') ?? '',
+          })
+        ),
+        picture: document.querySelector('meta[property="og:image"]')?.getAttribute('content') ?? '',
+      }));
+      expect(head.icons.map(({ rel, type, sizes }) => `${rel} ${type} ${sizes}`)).toEqual([
+        'icon image/x-icon 48x48',
+        'icon image/svg+xml any',
+        'apple-touch-icon image/png 180x180',
+      ]);
+      expect(head.picture.startsWith(`${base}/opengraph-image.png?`)).toBe(true);
+      const files = [
+        ...head.icons.map(({ href, type }) => [href, type ?? ''] as const),
+        [head.picture, 'image/png'] as const,
+        ['/logo/email.png', 'image/png'] as const,
+      ];
+      for (const [href, type] of files) {
+        const response = await fetch(new URL(href, base));
+        expect(`${href} ${response.status} ${response.headers.get('content-type')}`).toBe(
+          `${href} 200 ${type}`
+        );
+      }
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
       await context.close();
     }

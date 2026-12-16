@@ -22,7 +22,7 @@ import { Rum } from './rum.client.tsx';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('app');
-  return { title: t('name') };
+  return { title: t('name'), metadataBase: new URL(getConfig().APP_URL) };
 }
 
 export default async function RootLayout({ children }: { readonly children: ReactNode }) {
@@ -66,6 +66,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
                     tone="neutral"
                     aria-label={app('home')}
                   >
+                    <img className={styles.logo} src="/icon.svg" alt="" width={24} height={24} />
                     {app('name')}
                   </LinkButton>
                 }

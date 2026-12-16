@@ -135,6 +135,10 @@ describe('the web image', () => {
     expect(dockerfile).toContain('COPY --from=build /build/.next ./.next');
   });
 
+  it("carries the public folder, which holds the logo of the product's emails", () => {
+    expect(dockerfile).toContain('COPY --from=build /out/public ./public');
+  });
+
   it('runs the build script there with Node.js itself, so that pnpm installs the copy only once', () => {
     expect(dockerfile).toContain('    && (cd /build && node --run build) \\\n');
     expect(dockerfile).not.toMatch(/pnpm[^\n]*--dir \/build/);
@@ -165,6 +169,14 @@ describe('the product', () => {
       expect(everywhere.services[app]?.build).toBeUndefined();
       expect(production.services[app]?.build).toBeUndefined();
     }
+  });
+
+  it('tells the web app the address people open it at, for the picture of a shared link', () => {
+    expect(everywhere.services['template-web']?.environment?.APP_URL).toBeUndefined();
+    expect(laptop.services['template-web']?.environment?.APP_URL).toBe('http://template.localhost');
+    expect(production.services['template-web']?.environment?.APP_URL).toBe(
+      'https://template.zigordev.com'
+    );
   });
 
   it('answers at its local address on the laptop, and at its own in production', () => {

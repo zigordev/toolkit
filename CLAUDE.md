@@ -48,6 +48,7 @@ The shared base of every zigordev repo: the packages published as `@zigordev/*`,
 - `pnpm --dir template/apps/template-api run db:generate --name <change>` writes the SQL of a change to the API's schema into its `drizzle/` folder. `run openapi` rewrites its `openapi.json`, and a test fails while the file and the code differ.
 - `pnpm --dir template/packages/template-api-client run generate` writes the client's types from the API's `openapi.json`. A test fails while they differ. The generator alone runs on TypeScript 5.9.3, as record 0036 says.
 - `pnpm --dir template run check:contract` builds the template's images and holds both apps to the platform contract. It needs Docker running, and the pipeline's Contract job runs the same.
+- `pnpm --dir template exec zigordev logo` makes the template's logo files again from `template/logo/mark.svg`, in the template's colours. Run it after a change to the shape or to the colours, and commit what it writes.
 - `pnpm exec zigordev check [rule...] [file...]` runs the rules a machine can check, all of them or the ones named.
 - `pnpm exec zigordev sync` links `.claude/rules` and `.claude/skills` to `packages/dev/shared`, and copies the other shared files from there to the root of this repo.
 - `pnpm exec zigordev release plan` says which public packages npm lacks at the latest tagged version. It changes nothing.

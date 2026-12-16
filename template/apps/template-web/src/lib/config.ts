@@ -5,6 +5,7 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   OTEL_SERVICE_NAME: z.string().min(1),
   OTEL_SERVICE_VERSION: z.string().min(1).optional(),
+  APP_URL: z.url({ protocol: /^https?$/ }),
   API_URL: z.url(),
   RUM_URL: z
     .string()

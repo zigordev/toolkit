@@ -21,7 +21,9 @@
     "@types/node": "catalog:",
     "@zigordev/dev": "workspace:*",
     "@zigordev/stack": "catalog:",
+    "@zigordev/tokens": "workspace:*",
     "playwright": "catalog:",
+    "sharp": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

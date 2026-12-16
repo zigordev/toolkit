@@ -10,17 +10,34 @@ afterEach(() => {
 });
 
 describe('readConfig', () => {
-  it('needs the name of the service and the address of the API', () => {
+  it('needs the name of the service, its own address and the address of the API', () => {
     expect(
-      readConfig({ OTEL_SERVICE_NAME: 'template-web', API_URL: 'http://template-api:3000' })
+      readConfig({
+        OTEL_SERVICE_NAME: 'template-web',
+        APP_URL: 'https://template.zigordev.com',
+        API_URL: 'http://template-api:3000',
+      })
     ).toEqual({
       LOG_LEVEL: 'info',
       OTEL_SERVICE_NAME: 'template-web',
+      APP_URL: 'https://template.zigordev.com',
       API_URL: 'http://template-api:3000',
     });
   });
 
-  it('refuses to start without them, and names both', () => {
+  it('takes its own address only as an http or https address', () => {
+    const base = { OTEL_SERVICE_NAME: 'template-web', API_URL: 'http://template-api:3000' };
+
+    expect(readConfig({ ...base, APP_URL: 'http://template.localhost' }).APP_URL).toBe(
+      'http://template.localhost'
+    );
+    expect(() => readConfig({ ...base, APP_URL: 'template.zigordev.com' })).toThrow(ConfigError);
+    expect(() => readConfig({ ...base, APP_URL: 'ftp://template.zigordev.com' })).toThrow(
+      ConfigError
+    );
+  });
+
+  it('refuses to start without them, and names all three', () => {
     let error: unknown;
     try {
       readConfig({});
@@ -31,6 +48,7 @@ describe('readConfig', () => {
     expect(error).toBeInstanceOf(ConfigError);
     expect((error as ConfigError).issues.map((issue) => issue.variable)).toEqual([
       'OTEL_SERVICE_NAME',
+      'APP_URL',
       'API_URL',
     ]);
   });
@@ -38,7 +56,11 @@ describe('readConfig', () => {
 
 describe('browser monitoring', () => {
   it("takes a path on the app's own address, and refuses another origin", () => {
-    const base = { OTEL_SERVICE_NAME: 'template-web', API_URL: 'http://template-api:3000' };
+    const base = {
+      OTEL_SERVICE_NAME: 'template-web',
+      APP_URL: 'http://template.localhost',
+      API_URL: 'http://template-api:3000',
+    };
 
     expect(readConfig({ ...base, RUM_URL: '/rum' }).RUM_URL).toBe('/rum');
     expect(() => readConfig({ ...base, RUM_URL: 'https://collector.example.com' })).toThrow(
@@ -58,7 +80,7 @@ describe('browser monitoring', () => {
 });
 
 describe('the settings of pnpm dev', () => {
-  it('pass the same check as in the container, and reach the API through the ingress', () => {
+  it('pass the same check as in the container, answer where the dev server listens, and reach the API through the ingress', () => {
     const development = parseEnv(
       readFileSync(new URL('../../.env.development', import.meta.url), 'utf8')
     );
@@ -67,6 +89,7 @@ describe('the settings of pnpm dev', () => {
       LOG_LEVEL: 'info',
       OTEL_SERVICE_NAME: 'template-web',
       OTEL_SERVICE_VERSION: 'dev',
+      APP_URL: 'http://localhost:3001',
       API_URL: 'http://template.localhost',
     });
   });
@@ -75,6 +98,7 @@ describe('the settings of pnpm dev', () => {
 describe('getConfig', () => {
   it('reads the environment of the process once', async () => {
     vi.stubEnv('OTEL_SERVICE_NAME', 'template-web');
+    vi.stubEnv('APP_URL', 'http://template.localhost');
     vi.stubEnv('API_URL', 'http://template-api:3000');
     const { getConfig } = await import('./config.ts');
 

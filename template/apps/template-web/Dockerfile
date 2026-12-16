@@ -22,6 +22,7 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 NEXT_OTEL_FETCH_DISABLED=1
 WORKDIR /app
 COPY --from=build /out/package.json /out/next.config.ts ./
 COPY --from=build /out/node_modules ./node_modules
+COPY --from=build /out/public ./public
 COPY --from=build /build/.next ./.next
 USER node
 EXPOSE 3000
