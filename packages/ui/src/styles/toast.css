@@ -1,0 +1,162 @@
+@layer ds.components {
+  .ds-toast-viewport {
+    position: fixed;
+    inset-inline: var(--ds-space-4);
+    inset-block-end: calc(env(safe-area-inset-bottom, 0px) + var(--ds-space-4));
+    z-index: 4;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--ds-space-2);
+    pointer-events: none;
+  }
+
+  @media (width < 37.5rem) {
+    :root:has(.ds-app-shell__nav) .ds-toast-viewport {
+      inset-block-end: calc(
+        var(--ds-size-nav-bar) +
+        var(--ds-border-width-hairline) +
+        env(safe-area-inset-bottom, 0px) +
+        var(--ds-space-4)
+      );
+    }
+  }
+
+  @media (width >= 37.5rem) {
+    .ds-toast-viewport {
+      inset-inline: auto var(--ds-space-6);
+      inset-block-end: var(--ds-space-6);
+      inline-size: var(--ds-size-overlay-dialog-sm);
+      max-inline-size: calc(100% - 2 * var(--ds-space-6));
+    }
+  }
+
+  .ds-toast {
+    box-sizing: border-box;
+    pointer-events: auto;
+    border-radius: var(--ds-radius-lg);
+    background-color: var(--ds-color-bg-inverse);
+    color: var(--ds-color-fg-inverse);
+    box-shadow: var(--ds-shadow-overlay);
+    font-family: var(--ds-font-family-sans);
+    font-size: var(--ds-font-size-md);
+    line-height: var(--ds-font-line-height-snug);
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+    translate: var(--toast-swipe-movement-x, 0) var(--toast-swipe-movement-y, 0);
+    transition:
+      translate var(--ds-duration-base) var(--ds-easing-emphasized),
+      opacity var(--ds-duration-base) var(--ds-easing-standard);
+  }
+
+  .ds-toast[data-starting-style] {
+    opacity: 0;
+    translate: 0 var(--ds-space-4);
+  }
+
+  .ds-toast[data-ending-style] {
+    opacity: 0;
+    transition-duration: var(--ds-duration-fast);
+    transition-timing-function: var(--ds-easing-exit);
+  }
+
+  .ds-toast[data-ending-style][data-swipe-direction="down"] {
+    translate: 0 calc(var(--toast-swipe-movement-y, 0px) + 100%);
+  }
+
+  .ds-toast[data-ending-style][data-swipe-direction="right"] {
+    translate: calc(var(--toast-swipe-movement-x, 0px) + 100%) 0;
+  }
+
+  .ds-toast[data-swiping] {
+    transition-duration: 0s;
+  }
+
+  .ds-toast[data-limited] {
+    display: none;
+  }
+
+  .ds-toast__content {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    min-block-size: var(--ds-size-control-lg);
+    padding-block: var(--ds-space-2);
+    padding-inline: var(--ds-space-4);
+  }
+
+  .ds-toast__content:has(.ds-toast__action) {
+    padding-inline-end: var(--ds-space-2);
+  }
+
+  .ds-toast__icon {
+    flex: none;
+    inline-size: var(--ds-size-icon-md);
+    block-size: var(--ds-size-icon-md);
+  }
+
+  .ds-toast__text {
+    display: grid;
+    flex: 1 1 auto;
+    gap: var(--ds-space-1);
+    min-inline-size: 0;
+  }
+
+  .ds-toast__message,
+  .ds-toast__description {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ds-toast__message {
+    font-weight: var(--ds-font-weight-semibold);
+  }
+
+  .ds-toast__description {
+    font-size: var(--ds-font-size-sm);
+  }
+
+  .ds-toast__action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-block-size: var(--ds-size-control-sm);
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--ds-space-3);
+    border: 0;
+    border-radius: var(--ds-radius-button);
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: var(--ds-font-weight-semibold);
+    cursor: pointer;
+  }
+
+  .ds-toast__action:hover {
+    text-decoration: underline;
+  }
+
+  .ds-toast__action:focus-visible {
+    outline-color: var(--ds-color-fg-inverse);
+  }
+
+  .ds-toast__action-icon {
+    flex: none;
+    inline-size: var(--ds-size-icon-sm);
+    block-size: var(--ds-size-icon-sm);
+  }
+
+  @media (pointer: coarse) {
+    .ds-toast__action {
+      min-block-size: var(--ds-size-control-md);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ds-toast {
+      border: var(--ds-border-width-hairline) solid CanvasText;
+    }
+  }
+}

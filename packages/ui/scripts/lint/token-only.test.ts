@@ -123,6 +123,7 @@ describe('the CSS sources', () => {
     ['header-nav.css', 'ds.components'],
     ['sheet.css', 'ds.components'],
     ['group-switcher.css', 'ds.components'],
+    ['toast.css', 'ds.components'],
   ];
 
   it.each(files)('%s uses tokens only and stays in %s', (file, layer) => {

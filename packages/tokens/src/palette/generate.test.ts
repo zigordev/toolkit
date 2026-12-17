@@ -57,6 +57,7 @@ const pairs: [string, string, number][] = [
   ['fg.default', 'bg.hover', text],
   ['fg.muted', 'bg.page', text],
   ['fg.muted', 'bg.raised', text],
+  ['fg.inverse', 'bg.inverse', text],
   ['accent.on', 'accent.solid', text],
   ['accent.on', 'accent.solid-hover', text],
   ['neutral.on', 'neutral.solid', text],
