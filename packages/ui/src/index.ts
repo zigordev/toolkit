@@ -71,6 +71,10 @@ export type { PillProps, PillTone } from './pill/pill.tsx';
 export { Pill } from './pill/pill.tsx';
 export type { PageLink, Place, PlaceGroup } from './places/places.ts';
 export { currentHref, isCurrentPlace } from './places/places.ts';
+export type { MeterProps } from './progress-bar/meter.tsx';
+export { Meter } from './progress-bar/meter.tsx';
+export type { ProgressBarProps } from './progress-bar/progress-bar.tsx';
+export { ProgressBar } from './progress-bar/progress-bar.tsx';
 export type {
   SegmentButtonProps,
   SegmentedControlProps,
