@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select and the number stepper, the alert, the toasts, the tiles, the description lists, the cards, the pills, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper and the switches, the alert, the toasts, the tiles, the description lists, the cards, the pills, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -14,6 +14,8 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `SelectOption`     | The type of one choice of `Select`: its value, its label, an optional `lead` shown before the label, and whether it is disabled                                                                                                                              |
 | `NumberStepper`    | A number between a minus and a plus button, for a small count such as goals, points or a share, which a person can also type                                                                                                                                 |
 | `Checkbox`         | A labelled checkbox, with an optional description                                                                                                                                                                                                            |
+| `Switch`           | An on and off control for a setting that takes effect at once: the browser's own checkbox, drawn as a switch. It takes its name from `aria-labelledby` or `aria-label`                                                                                       |
+| `SwitchRow`        | A row of a `List` with a switch at its end, such as Push notifications: its title names the switch, an optional detail describes it, and a tap anywhere on the row turns it on or off                                                                        |
 | `Alert`            | A message in a box, in four tones (`info`, `success`, `warning`, `danger`), with an optional title                                                                                                                                                           |
 | `ToastProvider`    | The place for toasts, around the whole app: short messages after an action, such as Note saved, at the bottom of the screen. They close by themselves, and some hold one button, such as Undo                                                                |
 | `useToast`         | Shows a toast from any part of the page with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                             |
@@ -231,6 +233,10 @@ Every other prop goes to the input or the text area: `name`, `type`, `autoComple
 
 `Checkbox` is the browser's own checkbox, coloured with the accent role, with its label beside it. It is not Base UI's checkbox, because that one renders its hidden input with an inline `style` attribute, and the strict content security policy of the web apps blocks inline styles. The browser's checkbox needs no script, works in a plain form, and keeps its own keyboard and forced-colours behaviour.
 
+`Switch` turns a setting on or off at once, such as push notifications or a reminder. A choice that waits for a Save button is a `Checkbox` instead. The switch is the browser's own checkbox with `role="switch"`, drawn as a track with a thumb, for the same reason as the checkbox: it needs no script, works in a plain form, and a server component can render it. Assistive technology reads it as a switch, on or off. Off, the track is sunken, with the field's border and a muted thumb at the start. On, the track takes the accent and the thumb moves to the end, so the state never rests on colour alone. It is 52 px wide and 32 px high, as high as a small button. `disabled` greys it out. In forced colours, it takes the system's colours, and the highlight colour when it is on.
+
+`SwitchRow` puts a switch at the end of a row of a `List`, as a page of settings shows it. The row is a `label`, so a tap anywhere on it turns the switch on or off, and it greys out with its switch. Its `title` names the switch, and its optional `detail` describes it, so assistive technology reads the title first and the detail after the state. Outside a list, a `Switch` takes its name from a visible title with `aria-labelledby`, such as a card's title, or from `aria-label`. To save a change at once, put the switches in a form and send it from `onChange` with `requestSubmit()`. Every other prop of both goes to the input: `name`, `value`, `checked` or `defaultChecked`, `onChange`, `disabled` and the rest, and `ref` reaches the input, so React Hook Form's `register` works on it.
+
 `Select` is a field that opens a list of choices, for a short list such as the room of a task or how often it comes back. It is Base UI's select inside the same Field, so its label, description and error work as the text field's do, and its button looks like a text field with a chevron at the end. The list opens under the field, at least as wide as it, inside the same landmark of the page. Each choice can show a `lead` before its label, such as an icon or a person's avatar, and the chosen one shows it in the field too. A long choice wraps in the list, and the field cuts the chosen one short with an ellipsis.
 
 | Prop                            | What it does                                                                                                                          |
@@ -294,7 +300,7 @@ Base UI's number field puts an inline `style` on its two buttons and on its hidd
 
 ### The content of a page
 
-Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Five components draw it. None of them holds state, so a server component can render each.
+Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Six components draw it. None of them holds state, so a server component can render each.
 
 | Component                               | What it draws                                                                                                                                                                                                                                                         |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -317,7 +323,7 @@ In a card, a `List` reaches the card's edges, and the start of each row lines up
 | A link           | `href`                                            | An `a` that opens from anywhere on the row                 |
 | Through `render` | A router's link, or a `button` that opens a sheet | That element, with the row's class and its parts inside    |
 
-A row that is a link or a button holds no other link or button, so actions go on a plain row. `current` says `aria-current="true"` and tints the row with the accent's soft fill, for the group open now or the person's own row in standings. Every row is at least 48 px high, enough for a finger. A long title or detail wraps onto more lines, so no word is cut, and a value of 0 still shows. Through `render`, the row clones the element it is given, so it needs no script in the browser.
+A row that is a link or a button holds no other link or button, so actions go on a plain row. A setting that takes effect at once is a `SwitchRow`, a row of the same look with a switch at its end, which [the fields](#the-fields) describe. `current` says `aria-current="true"` and tints the row with the accent's soft fill, for the group open now or the person's own row in standings. Every row is at least 48 px high, enough for a finger. A long title or detail wraps onto more lines, so no word is cut, and a value of 0 still shows. Through `render`, the row clones the element it is given, so it needs no script in the browser.
 
 A `DescriptionList` keeps short values, such as a date or a score, on the same line as their labels, at the end of the row. A value too long to sit beside its label moves under it and starts at the same edge, so a sentence reads from its start on a phone and on a computer. `total` marks a last row that adds up the rows above, such as the points of a match, with its label and value in semibold and the default text colour. In a card, the first row starts right under the title and the last row ends at the card's padding. It is a description list, so assistive technology reads each label with its value. It holds no script, so a server component can render it.
 
@@ -391,8 +397,10 @@ import {
   DescriptionItem,
   DescriptionList,
   LinkButton,
+  List,
   NumberStepper,
   Select,
+  SwitchRow,
   TextArea,
   TextField,
 } from '@zigordev/ui';
@@ -407,6 +415,9 @@ import {
 <TextField label="Title" error={errors.title?.message} {...register('title')} />
 <TextArea label="Body" rows={6} {...register('body')} />
 <Checkbox label="Done" {...register('done')} />
+<List>
+  <SwitchRow title="Push notifications" name="push" defaultChecked />
+</List>
 <Select label="Room" name="room" options={rooms} placeholder="Choose a room" />
 <NumberStepper
   label="Juegos to win"
