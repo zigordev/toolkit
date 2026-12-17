@@ -106,6 +106,7 @@ describe('the CSS sources', () => {
     ['alert.css', 'ds.components'],
     ['pill.css', 'ds.components'],
     ['tile.css', 'ds.components'],
+    ['description-list.css', 'ds.components'],
     ['card.css', 'ds.components'],
     ['list.css', 'ds.components'],
     ['avatar.css', 'ds.components'],

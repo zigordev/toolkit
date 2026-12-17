@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select and the number stepper, the alert, the toasts, the tiles, the cards, the pills, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select and the number stepper, the alert, the toasts, the tiles, the description lists, the cards, the pills, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -19,6 +19,8 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `useToast`         | Shows a toast from any part of the page with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                             |
 | `Tiles`            | A few key numbers side by side, in equal columns from 600 px wide, and one above the other on a phone                                                                                                                                                        |
 | `Tile`             | One key number: a small muted label over the number in bold, such as Points and 117                                                                                                                                                                          |
+| `DescriptionList`  | Short facts in rows, each a small muted label at the start and its value at the end, such as a round's deadline                                                                                                                                              |
+| `DescriptionItem`  | One fact of a `DescriptionList`: its label and its value. `total` marks a last row that adds up the rows above                                                                                                                                               |
 | `Card`             | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or one small button at the end, and any content below. A link in the title opens from anywhere on the card                                    |
 | `Pill`             | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`)                                                                                                                                                 |
 | `SegmentedControl` | Two or more options side by side on a sunken track, the chosen one raised, under one label                                                                                                                                                                   |
@@ -294,13 +296,14 @@ Base UI's number field puts an inline `style` on its two buttons and on its hidd
 
 Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Five components draw it. None of them holds state, so a server component can render each.
 
-| Component                        | What it draws                                                                                                                                                                                                                                                         |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Tiles` and `Tile`               | A few key numbers, each a small muted label over a bold number with figures of one width. Side by side in equal columns from 600 px wide, and one above the other on a phone. `Tiles` is a description list, so assistive technology reads each label with its number |
-| `Card`                           | One thing of a list, on a surface a step above the page with a hairline border: a muted label, then a row with the bold title at the start and a pill or one small button at its end. Other content goes below the row                                                |
-| `Pill`                           | A state, in words, in a small rounded label: the accent's soft fill by default, and `neutral`, `info`, `success`, `warning` or `danger` for the rest. Its text stays on one line and ends in an ellipsis when it runs out of room                                     |
-| `SegmentedControl` and `Segment` | Two or more options side by side on a sunken track, the chosen one raised with a hairline ring                                                                                                                                                                        |
-| `List` and `ListRow`             | Rows of one kind inside a card, with a hairline between them. A row holds an optional place number and lead, the title in semibold with an optional muted detail under it, an optional bold value, and an end such as a pill or a small button                        |
+| Component                               | What it draws                                                                                                                                                                                                                                                         |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Tiles` and `Tile`                      | A few key numbers, each a small muted label over a bold number with figures of one width. Side by side in equal columns from 600 px wide, and one above the other on a phone. `Tiles` is a description list, so assistive technology reads each label with its number |
+| `Card`                                  | One thing of a list, on a surface a step above the page with a hairline border: a muted label, then a row with the bold title at the start and a pill or one small button at its end. Other content goes below the row                                                |
+| `Pill`                                  | A state, in words, in a small rounded label: the accent's soft fill by default, and `neutral`, `info`, `success`, `warning` or `danger` for the rest. Its text stays on one line and ends in an ellipsis when it runs out of room                                     |
+| `SegmentedControl` and `Segment`        | Two or more options side by side on a sunken track, the chosen one raised with a hairline ring                                                                                                                                                                        |
+| `List` and `ListRow`                    | Rows of one kind inside a card, with a hairline between them. A row holds an optional place number and lead, the title in semibold with an optional muted detail under it, an optional bold value, and an end such as a pill or a small button                        |
+| `DescriptionList` and `DescriptionItem` | Short facts, such as a round's official close or a run's open position. Each is a row with its label, small and muted, at the start and its value at the end, and a hairline between rows                                                                             |
 
 None of them casts a shadow, because a shadow belongs to what floats over the page, such as a menu or a dialog. A number keeps the default text colour, and a pill beside it says the state, so the state never rests on colour alone.
 
@@ -315,6 +318,8 @@ In a card, a `List` reaches the card's edges, and the start of each row lines up
 | Through `render` | A router's link, or a `button` that opens a sheet | That element, with the row's class and its parts inside    |
 
 A row that is a link or a button holds no other link or button, so actions go on a plain row. `current` says `aria-current="true"` and tints the row with the accent's soft fill, for the group open now or the person's own row in standings. Every row is at least 48 px high, enough for a finger. A long title or detail wraps onto more lines, so no word is cut, and a value of 0 still shows. Through `render`, the row clones the element it is given, so it needs no script in the browser.
+
+A `DescriptionList` keeps short values, such as a date or a score, on the same line as their labels, at the end of the row. A value too long to sit beside its label moves under it and starts at the same edge, so a sentence reads from its start on a phone and on a computer. `total` marks a last row that adds up the rows above, such as the points of a match, with its label and value in semibold and the default text colour. In a card, the first row starts right under the title and the last row ends at the card's padding. It is a description list, so assistive technology reads each label with its value. It holds no script, so a server component can render it.
 
 `SegmentedControl` is a `fieldset` named by its label, so assistive technology reads the options as one group, and `disabled` on it turns every option off. A `Segment` is one of two things:
 
@@ -383,6 +388,8 @@ import {
   AvatarGroup,
   Button,
   Checkbox,
+  DescriptionItem,
+  DescriptionList,
   LinkButton,
   NumberStepper,
   Select,
@@ -410,6 +417,10 @@ import {
   min={1}
 />
 <Alert tone="danger">The note was not saved.</Alert>
+<DescriptionList>
+  <DescriptionItem label="Created" value="Wed 17 Dec, 09:40" />
+  <DescriptionItem label="Words" value="1,240" />
+</DescriptionList>
 <Avatar name="Ada Lovelace" src={photoUrl} />
 <AvatarGroup label="Ana and Ben">
   <Avatar name="Ana" />

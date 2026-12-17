@@ -35,6 +35,11 @@ export type {
 } from './command-palette/command-palette.tsx';
 export { CommandPalette } from './command-palette/command-palette.tsx';
 export type {
+  DescriptionItemProps,
+  DescriptionListProps,
+} from './description-list/description-list.tsx';
+export { DescriptionItem, DescriptionList } from './description-list/description-list.tsx';
+export type {
   GroupSwitcherProps,
   SwitcherGroup,
   SwitcherStatus,
