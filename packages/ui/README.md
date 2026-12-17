@@ -10,6 +10,8 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `LinkButton`       | A link that looks like the Button, for a move to another page. Its `render` prop hands it to a router's own link                                                                                                                                             |
 | `TextField`        | A labelled one-line input, of any text type, with an optional description and an error                                                                                                                                                                       |
 | `TextArea`         | The same field with a text area, for text of several lines                                                                                                                                                                                                   |
+| `Select`           | A labelled field that opens a list of choices, each with an optional icon or picture before it, with an optional description and an error                                                                                                                    |
+| `SelectOption`     | The type of one choice of `Select`: its value, its label, an optional `lead` shown before the label, and whether it is disabled                                                                                                                              |
 | `Checkbox`         | A labelled checkbox, with an optional description                                                                                                                                                                                                            |
 | `Alert`            | A message in a box, in four tones (`info`, `success`, `warning`, `danger`), with an optional title                                                                                                                                                           |
 | `Tiles`            | A few key numbers side by side, in equal columns from 600 px wide, and one above the other on a phone                                                                                                                                                        |
@@ -222,6 +224,21 @@ Every other prop goes to the input or the text area: `name`, `type`, `autoComple
 
 `Checkbox` is the browser's own checkbox, coloured with the accent role, with its label beside it. It is not Base UI's checkbox, because that one renders its hidden input with an inline `style` attribute, and the strict content security policy of the web apps blocks inline styles. The browser's checkbox needs no script, works in a plain form, and keeps its own keyboard and forced-colours behaviour.
 
+`Select` is a field that opens a list of choices, for a short list such as the room of a task or how often it comes back. It is Base UI's select inside the same Field, so its label, description and error work as the text field's do, and its button looks like a text field with a chevron at the end. The list opens under the field, at least as wide as it, inside the same landmark of the page. Each choice can show a `lead` before its label, such as an icon or a person's avatar, and the chosen one shows it in the field too. A long choice wraps in the list, and the field cuts the chosen one short with an ellipsis.
+
+| Prop                            | What it does                                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`, `description`, `error` | As in the text field                                                                                                                  |
+| `options`                       | The choices, in order. Each has a `value`, a `label`, an optional `lead` and an optional `disabled`                                   |
+| `value` and `onValueChange`     | The chosen value, when the app holds it. `onValueChange` receives the value a person chooses, or `null` when a form's reset clears it |
+| `defaultValue`                  | The first value, when the field holds its own                                                                                         |
+| `placeholder`                   | The text in the field while nothing is chosen                                                                                         |
+| `name`                          | The name of the value in the form's data                                                                                              |
+| `required`, `disabled`          | As for any field                                                                                                                      |
+| `ref`                           | Reaches the button that opens the list, to move the focus there                                                                       |
+
+Base UI's select renders a hidden input with an inline `style`, as its checkbox does, and the content security policy of the web apps would block it in the page the server sends. So the server sends a button that looks the same, and Base UI's select takes its place as soon as the page runs in the browser, where React sets that style through the browser's style object, which the policy allows. Until then a click does nothing, and a form sends no value for the field. With React Hook Form, wrap it in `Controller`, because its value does not come from an input that the person types in. A list long enough to need a search box needs a combobox, which the design system does not have yet.
+
 ### The alert
 
 `Alert` is a box for a message the person has to see: a form that failed, a step that worked. A `warning` or a `danger` alert has the role `alert`, so a screen reader reads it as soon as it appears. An `info` or a `success` alert has the role `status`, which waits for a pause. It holds no script, so a server component can render it.
@@ -293,7 +310,7 @@ import '@zigordev/ui/ui.css';
 Then use the components:
 
 ```tsx
-import { Alert, Button, Checkbox, LinkButton, TextArea, TextField } from '@zigordev/ui';
+import { Alert, Button, Checkbox, LinkButton, Select, TextArea, TextField } from '@zigordev/ui';
 
 <Button onClick={save} loading={saving}>Save note</Button>
 <Button variant="outline" tone="neutral" onClick={cancel}>Cancel</Button>
@@ -305,6 +322,7 @@ import { Alert, Button, Checkbox, LinkButton, TextArea, TextField } from '@zigor
 <TextField label="Title" error={errors.title?.message} {...register('title')} />
 <TextArea label="Body" rows={6} {...register('body')} />
 <Checkbox label="Done" {...register('done')} />
+<Select label="Room" name="room" options={rooms} placeholder="Choose a room" />
 <Alert tone="danger">The note was not saved.</Alert>
 ```
 
