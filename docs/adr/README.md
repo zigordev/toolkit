@@ -90,3 +90,4 @@ To add one, use the `write-decision-record` skill, or copy [its template](../../
 | [0081](0081-the-browser-job-downloads-the-chromium-of-the-repos-own-playwright.md)    | The Browser job downloads the Chromium of the repo's own Playwright      | 2026-12-14 | accepted                            |
 | [0082](0082-every-app-shows-its-products-logo-made-from-one-shape.md)                 | Every app shows its product's logo, made from one shape                  | 2026-12-16 | accepted                            |
 | [0083](0083-every-product-keeps-a-full-user-manual-started-from-the-templates.md)     | Every product keeps a full user manual, started from the template's      | 2026-12-16 | accepted                            |
+| [0084](0084-the-group-switcher-opens-a-sheet-on-a-phone-and-a-menu-on-a-computer.md)  | The group switcher opens a sheet on a phone and a menu on a computer     | 2026-12-16 | accepted                            |

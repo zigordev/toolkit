@@ -26,6 +26,12 @@ export type {
   CommandPaletteProps,
 } from './command-palette/command-palette.tsx';
 export { CommandPalette } from './command-palette/command-palette.tsx';
+export type {
+  GroupSwitcherProps,
+  SwitcherGroup,
+  SwitcherStatus,
+} from './group-switcher/group-switcher.tsx';
+export { GroupSwitcher } from './group-switcher/group-switcher.tsx';
 export type { HeaderNavProps } from './header-nav/header-nav.tsx';
 export { HeaderNav } from './header-nav/header-nav.tsx';
 export type { IconName, IconProps } from './icon/icon.tsx';

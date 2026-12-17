@@ -37,6 +37,8 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `LanguageSelector` | The language of the page, in the top bar: a button with the current language, which opens the app's languages, each named in its own language                                                                                                                |
 | `LanguageOption`   | The type of one language of `LanguageSelector`: its value, such as `es`, and its name in its own language, such as Español                                                                                                                                   |
 | `Sheet`            | A short task or a choice on top of the page: a panel that slides up from the bottom of a phone, and a dialog in the middle from 600 px. Its title, an optional label above it, a close button, content that scrolls by itself, and optional buttons below it |
+| `GroupSwitcher`    | The button in the top bar that moves a person between their groups, such as their teams, homes or pools. It names the current group, and opens the groups and actions such as joining with a code: in a sheet on a phone, in a menu from 600 px              |
+| `SwitcherGroup`    | The type of one group in `GroupSwitcher`: its address, its name, an optional detail such as 8 players, and an optional state shown as a pill, such as Live                                                                                                   |
 | `Command`          | The type of one entry of the palette: an id, a label, an optional icon, keywords and language, and what it does. `CommandGroup` holds entries under a label                                                                                                  |
 | `Icon`             | One of the design system's icons, from Lucide, by its name                                                                                                                                                                                                   |
 | `ui.css`           | One minified stylesheet: the tokens of [`@zigordev/tokens`](../tokens/README.md), a small reset, the base styles of the page, and each component's styles                                                                                                    |
@@ -170,6 +172,22 @@ The app passes the label in the page's language and its own languages, as many a
 On a phone the sheet fills the width, and its top stays at least 48 px below the top of the screen, so the page behind it still shows. From 600 px it is 32 rem wide, or 24 rem with `size="sm"` for a short confirmation, 48 px from the top. While it is open, the focus stays inside and the page behind it does not scroll. Escape, the close button or a tap on the dimmed page closes it, and so does a swipe down on a phone. The focus then goes back to the button that opened it. While its content scrolls, the content is a stop for the keyboard, so the arrow keys scroll it. On a phone, a sheet with fields stays above the keyboard, through Base UI's keyboard provider.
 
 The app opens it from a `trigger`, such as a Button, or holds it open itself through `open` and `onOpenChange`. Until it opens, it renders its trigger alone, which a server can render.
+
+### The group switcher
+
+`GroupSwitcher` moves a person between the groups they belong to: Kini's teams, Co-Live's homes, Mustache's groups and Gpool's pools. It sits in the top bar, right after the product's home link. Its button is an outline Button with the current group's name, cut short past 16 rem, and two small chevrons. The button's name is the label the app passes, then the group, such as "Switch group: The Thursday crew".
+
+| Part    | What it shows                                                                                                                                                                                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Title   | The name of the list, such as Your groups                                                                                                                                                                                                                          |
+| Groups  | One row per group, which links to the group's address: a tile with the group's initials, its name, an optional detail such as 8 players, and an optional state as a pill, such as Live. The current group's row is tinted, its tile is solid, and it wears a check |
+| Actions | Links such as Join with a code and Create a group, each with an icon                                                                                                                                                                                               |
+
+On a phone the button opens the sheet, with the groups edge to edge and the actions as buttons at the bottom. Choosing a group or an action closes the sheet, and so does everything that closes a sheet.
+
+From 600 px wide the button opens a menu under it instead, 20 rem wide and lined up with its start. The title heads the menu and names it, the groups follow, and a line divides them from the actions. The arrow keys move through the rows, a letter jumps to the group or action that starts with it, Enter follows the link, and Escape closes the menu and puts the focus back on the button. The switcher holds no field in either form: Join with a code leads to the app's own page for the code.
+
+Every group and every action is a link, through the router's own link when the app passes `renderLink`. So a group also opens in a new tab, and the app decides what its address does: show the group's pages, or remember the choice and go back. The link of the current group tells assistive technology that it is the current one. A group that is not in the list leaves the button with the title, such as Your groups.
 
 ### The icons
 
@@ -521,6 +539,36 @@ export function Account({ name, email, mode }: { name: string; email: string; mo
       renderLink={(place) => <Link href={place.href} />}
       signOutLabel="Sign out"
       onSignOut={signOut}
+    />
+  );
+}
+```
+
+The group switcher runs in the browser too. The app passes its texts, the person's groups with their addresses, and the address of the current one:
+
+```tsx
+'use client';
+
+import { GroupSwitcher } from '@zigordev/ui';
+import Link from 'next/link';
+
+export function Groups({ groups, current }: { groups: Group[]; current: string }) {
+  return (
+    <GroupSwitcher
+      label="Switch group"
+      title="Your groups"
+      closeLabel="Close"
+      groups={groups.map((group) => ({
+        href: `/groups/${group.id}`,
+        label: group.name,
+        detail: `${group.players} players`,
+      }))}
+      current={`/groups/${current}`}
+      actions={[
+        { href: '/groups/join', label: 'Join with a code', icon: 'log-in' },
+        { href: '/groups/new', label: 'Create a group', icon: 'plus' },
+      ]}
+      renderLink={(link) => <Link href={link.href} />}
     />
   );
 }
