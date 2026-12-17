@@ -34,7 +34,7 @@
     text-decoration: none;
   }
 
-  :is(a, button).ds-list-row {
+  :is(a, button, label).ds-list-row {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
@@ -60,11 +60,11 @@
     }
   }
 
-  :is(a, button).ds-list-row:hover {
+  :is(a, button, label).ds-list-row:hover {
     background-color: var(--ds-color-bg-hover);
   }
 
-  :is(a, button).ds-list-row[aria-current="true"]:hover {
+  :is(a, button, label).ds-list-row[aria-current="true"]:hover {
     background-color: var(--ds-color-accent-soft-hover);
   }
 
@@ -116,6 +116,26 @@
     gap: var(--ds-space-2);
     color: var(--ds-color-fg-muted);
     font-size: var(--ds-font-size-sm);
+  }
+
+  label.ds-list-row:has(:disabled) {
+    color: var(--ds-color-fg-disabled);
+    cursor: not-allowed;
+  }
+
+  label.ds-list-row:has(:disabled):hover {
+    background-color: transparent;
+  }
+
+  label.ds-list-row:has(:disabled) .ds-list-row__detail {
+    color: var(--ds-color-fg-disabled);
+  }
+
+  @media (forced-colors: active) {
+    label.ds-list-row:has(:disabled),
+    label.ds-list-row:has(:disabled) .ds-list-row__detail {
+      color: GrayText;
+    }
   }
 
   .ds-card__body > .ds-list {
