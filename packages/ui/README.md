@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select and the number stepper, the alert, the tiles, the cards, the pills, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select and the number stepper, the alert, the toasts, the tiles, the cards, the pills, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -15,6 +15,8 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `NumberStepper`    | A number between a minus and a plus button, for a small count such as goals, points or a share, which a person can also type                                                                                                                                 |
 | `Checkbox`         | A labelled checkbox, with an optional description                                                                                                                                                                                                            |
 | `Alert`            | A message in a box, in four tones (`info`, `success`, `warning`, `danger`), with an optional title                                                                                                                                                           |
+| `ToastProvider`    | The place for toasts, around the whole app: short messages after an action, such as Note saved, at the bottom of the screen. They close by themselves, and some hold one button, such as Undo                                                                |
+| `useToast`         | Shows a toast from any part of the page with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                             |
 | `Tiles`            | A few key numbers side by side, in equal columns from 600 px wide, and one above the other on a phone                                                                                                                                                        |
 | `Tile`             | One key number: a small muted label over the number in bold, such as Points and 117                                                                                                                                                                          |
 | `Card`             | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or one small button at the end, and any content below. A link in the title opens from anywhere on the card                                    |
@@ -268,6 +270,26 @@ Base UI's number field puts an inline `style` on its two buttons and on its hidd
 
 `Alert` is a box for a message the person has to see: a form that failed, a step that worked. A `warning` or a `danger` alert has the role `alert`, so a screen reader reads it as soon as it appears. An `info` or a `success` alert has the role `status`, which waits for a pause. It holds no script, so a server component can render it.
 
+### The toast
+
+`ToastProvider` and `useToast` show a short message after an action, such as Note saved, or +28 points with an Undo button. It is Base UI's toast. The message sits on the inverse surface, dark on a light page and light on a dark one, as Co-Live's mockups draw it, so it stands out from the page and from the cards. A check marks a `success` and an alert icon a `danger`.
+
+- **Where it shows.** On a phone, the toasts fill the width at the bottom of the screen, 1 rem from its edges, and above the bottom bar when the app shell has one. From 600 px they sit 24 rem wide in the bottom corner where lines end, which is the right in English and Spanish, 1.5 rem from the edges. A new toast comes in below the others. At most three show at once, and a fourth hides the oldest.
+- **How long it stays.** A toast closes by itself, after 5 seconds unless the app says otherwise. It waits while the pointer is over it, while the focus is inside it and while the window is in the background. A swipe down or to the side closes it on a touch screen, and Escape closes the one that has the focus. A click on its button runs the action and closes it. A toast has no close button, so a timeout of 0 or less throws an error: a message that has to stay belongs in an `Alert` on the page.
+- **What assistive technology hears.** The toasts sit in a region named by `label`, in the page's language, such as Notifications, because Base UI's own name for it is English. A screen reader reads each new toast politely, once it finishes what it is saying. Base UI can read an urgent toast at once, but it then hides the toast from screen readers while the keyboard can still reach it, which axe rightly refuses. So `danger` changes the icon, not how it is read.
+- **The keyboard.** A new toast leaves the focus where it was. F6 takes the focus to the toasts, and Tab then moves through them and their buttons.
+- **The server.** The server sends nothing of it, because the toasts live in the browser alone. So the content security policy holds.
+
+| Option        | What it does                                                                                   |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| `message`     | What happened, in a few words, such as Note saved. It names the toast for assistive technology |
+| `description` | An optional second line, in a smaller size                                                     |
+| `tone`        | `neutral` by default, `success` with a check, or `danger` with an alert icon                   |
+| `action`      | One button, such as Undo: its `label`, an optional `icon` and its `onClick`                    |
+| `timeout`     | How long this toast stays, in milliseconds, in place of the provider's                         |
+
+`show` returns the toast's id, which `close` takes to close it early. `ToastProvider` takes `label`, `timeout`, 5,000 milliseconds by default, and `limit`, 3 by default.
+
 ### The content of a page
 
 Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Five components draw it. None of them holds state, so a server component can render each.
@@ -393,6 +415,21 @@ import {
   <Avatar name="Ana" />
   <Avatar name="Ben" />
 </AvatarGroup>
+```
+
+Put `ToastProvider` once around the whole app, with the name of its region in the page's language. Any part of the page can then show a toast:
+
+```tsx
+<ToastProvider label="Notifications">
+  <AppShell skipLinkLabel="Skip to content">{children}</AppShell>
+</ToastProvider>;
+
+const toast = useToast();
+toast.show({
+  message: 'Note deleted',
+  tone: 'success',
+  action: { label: 'Undo', icon: 'rotate-ccw', onClick: restore },
+});
 ```
 
 With Next.js, `LinkButton` hands its look to Next's own link:
