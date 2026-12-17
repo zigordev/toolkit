@@ -101,6 +101,7 @@ describe('the CSS sources', () => {
     ['button.css', 'ds.components'],
     ['text-field.css', 'ds.components'],
     ['select.css', 'ds.components'],
+    ['number-stepper.css', 'ds.components'],
     ['checkbox.css', 'ds.components'],
     ['alert.css', 'ds.components'],
     ['pill.css', 'ds.components'],

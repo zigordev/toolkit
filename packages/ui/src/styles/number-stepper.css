@@ -1,0 +1,93 @@
+@layer ds.components {
+  .ds-number-stepper {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    vertical-align: middle;
+  }
+
+  .ds-number-stepper__group {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .ds-number-stepper__input {
+    inline-size: var(--ds-size-control-lg);
+    min-block-size: var(--ds-size-control-md);
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--ds-space-1);
+    border: 0;
+    border-radius: var(--ds-radius-md);
+    background-color: transparent;
+    color: var(--ds-color-fg-default);
+    font-family: var(--ds-font-family-sans);
+    font-size: var(--ds-font-size-xl);
+    font-weight: var(--ds-font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--ds-font-line-height-tight);
+    text-align: center;
+    transition-property: background-color;
+    transition-duration: var(--ds-duration-fast);
+    transition-timing-function: var(--ds-easing-standard);
+  }
+
+  @supports (field-sizing: content) {
+    .ds-number-stepper__input {
+      field-sizing: content;
+      inline-size: auto;
+      min-inline-size: var(--ds-size-control-lg);
+    }
+  }
+
+  .ds-number-stepper__input::placeholder {
+    color: var(--ds-color-fg-muted);
+    opacity: 1;
+  }
+
+  .ds-number-stepper__input:focus-visible {
+    outline: var(--ds-focus-width) solid var(--ds-color-focus-ring);
+    outline-offset: var(--ds-focus-offset);
+  }
+
+  .ds-number-stepper__input:disabled {
+    color: var(--ds-color-fg-disabled);
+  }
+
+  .ds-number-stepper__input:read-write:hover {
+    background-color: var(--ds-color-bg-hover);
+  }
+
+  .ds-number-stepper[data-size="sm"] .ds-number-stepper__input {
+    min-block-size: var(--ds-size-control-sm);
+    font-size: var(--ds-font-size-field);
+    font-weight: var(--ds-font-weight-semibold);
+  }
+
+  @media (pointer: coarse) {
+    .ds-number-stepper .ds-number-stepper__button {
+      min-block-size: var(--ds-size-control-lg);
+      min-inline-size: var(--ds-size-control-lg);
+    }
+
+    .ds-number-stepper[data-size="sm"] .ds-number-stepper__button {
+      min-block-size: var(--ds-size-control-md);
+      min-inline-size: var(--ds-size-control-md);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ds-number-stepper__input:focus-visible {
+      outline-color: Highlight;
+    }
+
+    .ds-number-stepper__input:disabled {
+      color: GrayText;
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields, the alert, the tiles, the cards, the pills, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select and the number stepper, the alert, the tiles, the cards, the pills, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -12,6 +12,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `TextArea`         | The same field with a text area, for text of several lines                                                                                                                                                                                                   |
 | `Select`           | A labelled field that opens a list of choices, each with an optional icon or picture before it, with an optional description and an error                                                                                                                    |
 | `SelectOption`     | The type of one choice of `Select`: its value, its label, an optional `lead` shown before the label, and whether it is disabled                                                                                                                              |
+| `NumberStepper`    | A number between a minus and a plus button, for a small count such as goals, points or a share, which a person can also type                                                                                                                                 |
 | `Checkbox`         | A labelled checkbox, with an optional description                                                                                                                                                                                                            |
 | `Alert`            | A message in a box, in four tones (`info`, `success`, `warning`, `danger`), with an optional title                                                                                                                                                           |
 | `Tiles`            | A few key numbers side by side, in equal columns from 600 px wide, and one above the other on a phone                                                                                                                                                        |
@@ -239,6 +240,28 @@ Every other prop goes to the input or the text area: `name`, `type`, `autoComple
 
 Base UI's select renders a hidden input with an inline `style`, as its checkbox does, and the content security policy of the web apps would block it in the page the server sends. So the server sends a button that looks the same, and Base UI's select takes its place as soon as the page runs in the browser, where React sets that style through the browser's style object, which the policy allows. Until then a click does nothing, and a form sends no value for the field. With React Hook Form, wrap it in `Controller`, because its value does not come from an input that the person types in. A list long enough to need a search box needs a combobox, which the design system does not have yet.
 
+`NumberStepper` is a number between a minus and a plus button, for a small count: the goals of a pick, the juegos to win, a share of the housework. It is Base UI's number field. The two buttons are outline buttons in the neutral tone, and the number between them is bold, with figures of one width. The number is an input too: a person can type it, and the arrow keys step it, Shift with an arrow key ten steps at a time, and Home and End go to the ends of the range. The buttons are not stops of the Tab key, because the arrow keys do their work, as Base UI has it.
+
+The stepper shows no label of its own. The app shows the text that names it beside it, such as a card's title or a row's title, and `label` gives assistive technology that name, or a longer one that holds it, such as Scotland goals beside Scotland.
+
+| Prop                               | What it does                                                                                                                                                                                                                                                                                        |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`                            | The name a screen reader reads for the number and for the pair of buttons. It is not shown                                                                                                                                                                                                          |
+| `decrementLabel`, `incrementLabel` | The names of the two buttons, such as One goal less and One goal more                                                                                                                                                                                                                               |
+| `value` and `onValueChange`        | The number, when the app holds it. `onValueChange` receives each new number, or `null` when the person empties the field                                                                                                                                                                            |
+| `defaultValue`                     | The first number, when the stepper holds its own. `null` leaves it empty                                                                                                                                                                                                                            |
+| `onValueCommitted`                 | Receives the number once the person is done: when they let go of a button, or leave the field after typing. A good moment to save                                                                                                                                                                   |
+| `min`, `max`                       | The range. A button turns off at its end of the range, and a typed number outside it comes back inside when the person leaves the field                                                                                                                                                             |
+| `step`                             | How much a button or an arrow key adds or takes away, 1 by default                                                                                                                                                                                                                                  |
+| `format` and `locale`              | How the number is written, through `Intl.NumberFormat`, such as `{ style: 'unit', unit: 'percent' }` for 40%. With a whole step and no format, the stepper keeps whole numbers, and a typed 2.6 becomes 3. Pass the page's language as `locale`, or the number is written in the browser's language |
+| `placeholder`                      | What the field shows while it is empty, in the muted colour, such as a dash for a pick not made yet. From empty, the first step of either button sets 0, or the number of the range nearest to 0                                                                                                    |
+| `size`                             | `md`, the default, with 40 px buttons and a large number, or `sm`, with 32 px buttons and the number at the size of a field's text, for a row. On a touch screen each grows one step, to 48 px and 40 px                                                                                            |
+| `name`                             | The name of the number in the form's data                                                                                                                                                                                                                                                           |
+| `required`, `disabled`, `readOnly` | As for any field. A read-only stepper keeps its number and turns its buttons off                                                                                                                                                                                                                    |
+| `ref`                              | Reaches the input of the number, to move the focus there                                                                                                                                                                                                                                            |
+
+Base UI's number field puts an inline `style` on its two buttons and on its hidden input, so the stepper is built as the select is: the server sends a stepper that looks the same, and Base UI's number field takes its place as soon as the page runs in the browser. Until then the buttons do nothing, the number cannot be typed, and a form sends no value for it. Base UI also tells screen readers, in English, that the input is a number field. The stepper leaves those words out, so a screen reader reads the input's label and its number in the page's language. With React Hook Form, wrap it in `Controller`, as the select.
+
 ### The alert
 
 `Alert` is a box for a message the person has to see: a form that failed, a step that worked. A `warning` or a `danger` alert has the role `alert`, so a screen reader reads it as soon as it appears. An `info` or a `success` alert has the role `status`, which waits for a pause. It holds no script, so a server component can render it.
@@ -310,7 +333,16 @@ import '@zigordev/ui/ui.css';
 Then use the components:
 
 ```tsx
-import { Alert, Button, Checkbox, LinkButton, Select, TextArea, TextField } from '@zigordev/ui';
+import {
+  Alert,
+  Button,
+  Checkbox,
+  LinkButton,
+  NumberStepper,
+  Select,
+  TextArea,
+  TextField,
+} from '@zigordev/ui';
 
 <Button onClick={save} loading={saving}>Save note</Button>
 <Button variant="outline" tone="neutral" onClick={cancel}>Cancel</Button>
@@ -323,6 +355,14 @@ import { Alert, Button, Checkbox, LinkButton, Select, TextArea, TextField } from
 <TextArea label="Body" rows={6} {...register('body')} />
 <Checkbox label="Done" {...register('done')} />
 <Select label="Room" name="room" options={rooms} placeholder="Choose a room" />
+<NumberStepper
+  label="Juegos to win"
+  decrementLabel="One juego fewer"
+  incrementLabel="One juego more"
+  name="juegos"
+  defaultValue={3}
+  min={1}
+/>
 <Alert tone="danger">The note was not saved.</Alert>
 ```
 
