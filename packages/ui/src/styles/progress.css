@@ -1,0 +1,64 @@
+@layer ds.components {
+  .ds-progress {
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    block-size: var(--ds-space-2);
+  }
+
+  .ds-progress__native {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+  }
+
+  .ds-progress__track {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: var(--ds-radius-full);
+    background-color: var(--ds-color-bg-sunken);
+  }
+
+  .ds-progress__value {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    block-size: 100%;
+    border-radius: inherit;
+    background-color: var(--ds-color-chart-highlight);
+    transition: inline-size var(--ds-duration-slow) var(--ds-easing-standard);
+  }
+
+  .ds-progress__target {
+    position: absolute;
+    inset-block-start: calc(-1 * var(--ds-space-1));
+    inset-inline-start: calc(var(--ds-border-width-thick) / 2);
+    block-size: calc(100% + 2 * var(--ds-space-1));
+    border-inline-end: var(--ds-border-width-thick) solid var(--ds-color-fg-default);
+    transition: inline-size var(--ds-duration-slow) var(--ds-easing-standard);
+  }
+
+  @media (forced-colors: active) {
+    .ds-progress {
+      forced-color-adjust: none;
+    }
+
+    .ds-progress__track {
+      border: var(--ds-border-width-hairline) solid CanvasText;
+      background-color: Canvas;
+    }
+
+    .ds-progress__value {
+      background-color: Highlight;
+    }
+
+    .ds-progress__target {
+      border-inline-end-color: CanvasText;
+    }
+  }
+}

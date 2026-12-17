@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper and the switches, the alert, the toasts, the tiles, the description lists, the cards, the pills, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper and the switches, the alert, the toasts, the tiles, the description lists, the cards, the pills, the progress bars and meters, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -25,6 +25,8 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `DescriptionItem`  | One fact of a `DescriptionList`: its label and its value. `total` marks a last row that adds up the rows above                                                                                                                                               |
 | `Card`             | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or one small button at the end, and any content below. A link in the title opens from anywhere on the card                                    |
 | `Pill`             | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`)                                                                                                                                                 |
+| `ProgressBar`      | How far a job has run, such as a backtest or a download: the browser's own `progress`, drawn as a bar that fills with the product's accent                                                                                                                   |
+| `Meter`            | An amount out of a known whole, such as a person's points this week or a household goal: the browser's own `meter`, drawn as the same bar, with an optional mark at a `target`, such as their share                                                          |
 | `SegmentedControl` | Two or more options side by side on a sunken track, the chosen one raised, under one label                                                                                                                                                                   |
 | `Segment`          | One option of `SegmentedControl`: a button for a choice on the page, or, through `render`, a link for a choice with its own address                                                                                                                          |
 | `List`             | Rows of one kind inside a card, such as standings, members or settings, with a hairline between them. In a card, the rows reach its edges                                                                                                                    |
@@ -300,7 +302,7 @@ Base UI's number field puts an inline `style` on its two buttons and on its hidd
 
 ### The content of a page
 
-Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Six components draw it. None of them holds state, so a server component can render each.
+Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Seven components draw it. None of them holds state, so a server component can render each.
 
 | Component                               | What it draws                                                                                                                                                                                                                                                         |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -310,6 +312,7 @@ Inside the navigation, every product's pages follow one look, as [record 0068](.
 | `SegmentedControl` and `Segment`        | Two or more options side by side on a sunken track, the chosen one raised with a hairline ring                                                                                                                                                                        |
 | `List` and `ListRow`                    | Rows of one kind inside a card, with a hairline between them. A row holds an optional place number and lead, the title in semibold with an optional muted detail under it, an optional bold value, and an end such as a pill or a small button                        |
 | `DescriptionList` and `DescriptionItem` | Short facts, such as a round's official close or a run's open position. Each is a row with its label, small and muted, at the start and its value at the end, and a hairline between rows                                                                             |
+| `ProgressBar` and `Meter`               | How far along something is: a bar 8 px high on a sunken track, filled with the accent from its start. `ProgressBar` is for a job that runs, and `Meter` for an amount out of a known whole, with an optional mark at a target, such as a person's share               |
 
 None of them casts a shadow, because a shadow belongs to what floats over the page, such as a menu or a dialog. A number keeps the default text colour, and a pill beside it says the state, so the state never rests on colour alone.
 
@@ -326,6 +329,12 @@ In a card, a `List` reaches the card's edges, and the start of each row lines up
 A row that is a link or a button holds no other link or button, so actions go on a plain row. A setting that takes effect at once is a `SwitchRow`, a row of the same look with a switch at its end, which [the fields](#the-fields) describe. `current` says `aria-current="true"` and tints the row with the accent's soft fill, for the group open now or the person's own row in standings. Every row is at least 48 px high, enough for a finger. A long title or detail wraps onto more lines, so no word is cut, and a value of 0 still shows. Through `render`, the row clones the element it is given, so it needs no script in the browser.
 
 A `DescriptionList` keeps short values, such as a date or a score, on the same line as their labels, at the end of the row. A value too long to sit beside its label moves under it and starts at the same edge, so a sentence reads from its start on a phone and on a computer. `total` marks a last row that adds up the rows above, such as the points of a match, with its label and value in semibold and the default text colour. In a card, the first row starts right under the title and the last row ends at the card's padding. It is a description list, so assistive technology reads each label with its value. It holds no script, so a server component can render it.
+
+A `ProgressBar` shows how far a job has run, such as a backtest or the download of a year of prices. A `Meter` shows an amount out of a known whole, such as a person's points this week out of 60, or the points a home has toward its goal. Assistive technology reads the first as a progress bar and the second as a meter, so pick by what the number is, not by how it looks. Both take `value` and `max`, which is 100 unless said, and keep the value between 0 and `max`. Each needs a name, from `aria-label`, or from `aria-labelledby` and a heading or title on the page. When the number is not a percentage, such as 30 points, `aria-valuetext` says it in words.
+
+`target` adds a mark to a meter, such as at a person's share of the week: a line in the default text colour that reaches 4 px above and below the bar. The mark is only drawn, so say the target in words too, such as in a hint that `aria-describedby` names. The bar takes the width of the place it is in: the whole width of a card, or the room a row leaves it beside a label such as 42 %. The fill takes `chart-highlight`, the product's accent as charts draw it, because a drawing that carries a value needs 3:1 against what is around it. The buttons' solid accent falls below that against the track in four of the eight colour sets: the template's, Gpool's and the CV's light colours, and the trading bot's dark ones. When the value changes, the fill slides to it, unless the person asked for less motion. In forced colours, the track is outlined, the fill takes the highlight colour and the mark the text colour.
+
+Neither holds state or script, so a server component can render each. The browser's own `progress` or `meter` element carries the value for assistive technology, invisible in the same place as the bar. The fill and the mark are empty `svg` elements, sized by their `width` attribute. An inline `style` attribute would be simpler, but the strict content security policy of the web apps blocks it in the server's markup, and a `width` attribute is not a style.
 
 `SegmentedControl` is a `fieldset` named by its label, so assistive technology reads the options as one group, and `disabled` on it turns every option off. A `Segment` is one of two things:
 
@@ -398,7 +407,9 @@ import {
   DescriptionList,
   LinkButton,
   List,
+  Meter,
   NumberStepper,
+  ProgressBar,
   Select,
   SwitchRow,
   TextArea,
@@ -432,6 +443,8 @@ import {
   <DescriptionItem label="Created" value="Wed 17 Dec, 09:40" />
   <DescriptionItem label="Words" value="1,240" />
 </DescriptionList>
+<ProgressBar value={62} aria-label="Filling in history" />
+<Meter value={30} max={60} target={40} aria-label="Your points this week" aria-valuetext="30 points" />
 <Avatar name="Ada Lovelace" src={photoUrl} />
 <AvatarGroup label="Ana and Ben">
   <Avatar name="Ana" />
