@@ -1,0 +1,87 @@
+@layer ds.components {
+  .ds-avatar {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    overflow: hidden;
+    inline-size: var(--ds-size-control-sm);
+    block-size: var(--ds-size-control-sm);
+    border-radius: var(--ds-radius-full);
+    background-color: var(--ds-color-accent-soft);
+    color: var(--ds-color-accent-text);
+    font-family: var(--ds-font-family-sans);
+    font-size: var(--ds-font-size-xs);
+    font-weight: var(--ds-font-weight-semibold);
+    line-height: var(--ds-font-line-height-tight);
+    vertical-align: middle;
+    user-select: none;
+  }
+
+  .ds-avatar[data-size="sm"] {
+    inline-size: var(--ds-size-icon-lg);
+    block-size: var(--ds-size-icon-lg);
+  }
+
+  .ds-avatar[data-size="lg"] {
+    inline-size: var(--ds-size-control-lg);
+    block-size: var(--ds-size-control-lg);
+    font-size: var(--ds-font-size-lg);
+  }
+
+  .ds-avatar[data-shape="square"] {
+    border-radius: var(--ds-radius-md);
+  }
+
+  .ds-avatar__initials,
+  .ds-avatar__photo {
+    grid-area: 1 / 1;
+  }
+
+  .ds-avatar__initials::before {
+    content: attr(data-initials);
+  }
+
+  .ds-avatar__photo {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .ds-avatar__photo[data-loading],
+  .ds-avatar__photo[data-error] {
+    visibility: hidden;
+  }
+
+  .ds-avatar-group {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    vertical-align: middle;
+  }
+
+  .ds-avatar-group > .ds-avatar {
+    box-shadow: 0 0 0 var(--ds-border-width-thick) var(--ds-color-bg-raised);
+  }
+
+  .ds-avatar-group[data-surface="page"] > .ds-avatar {
+    box-shadow: 0 0 0 var(--ds-border-width-thick) var(--ds-color-bg-page);
+  }
+
+  .ds-avatar-group > .ds-avatar + .ds-avatar {
+    margin-inline-start: calc(-1 * var(--ds-space-2));
+  }
+
+  .ds-avatar-group > .ds-avatar[data-size="sm"] + .ds-avatar[data-size="sm"] {
+    margin-inline-start: calc(-1 * var(--ds-space-1));
+  }
+
+  .ds-avatar-group > .ds-avatar[data-size="lg"] + .ds-avatar[data-size="lg"] {
+    margin-inline-start: calc(-1 * var(--ds-space-3));
+  }
+
+  @media (forced-colors: active) {
+    .ds-avatar {
+      border: var(--ds-border-width-hairline) solid CanvasText;
+    }
+  }
+}
