@@ -63,6 +63,8 @@ export type {
   SegmentProps,
 } from './segmented-control/segmented-control.tsx';
 export { Segment, SegmentedControl } from './segmented-control/segmented-control.tsx';
+export type { SelectOption, SelectProps } from './select/select.tsx';
+export { Select } from './select/select.tsx';
 export type { SheetProps, SheetSize } from './sheet/sheet.tsx';
 export { Sheet } from './sheet/sheet.tsx';
 export type { SideNavProps } from './side-nav/side-nav.tsx';
