@@ -18,6 +18,8 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `Pill`             | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`)                                                                                                                                                 |
 | `SegmentedControl` | Two or more options side by side on a sunken track, the chosen one raised, under one label                                                                                                                                                                   |
 | `Segment`          | One option of `SegmentedControl`: a button for a choice on the page, or, through `render`, a link for a choice with its own address                                                                                                                          |
+| `List`             | Rows of one kind inside a card, such as standings, members or settings, with a hairline between them. In a card, the rows reach its edges                                                                                                                    |
+| `ListRow`          | One row of a `List`: an optional place number and lead, the title with an optional detail under it, an optional bold value and an end, such as a pill. A link with `href`, a router's link or a button through `render`                                      |
 | `AppShell`         | The frame of every page: a skip link first, the top bar, the app's main places and one `main`                                                                                                                                                                |
 | `TopBar`           | The bar at the top of a page: the product's name at the start, the main links in its `nav` slot, and actions such as the language selector and the account menu at the end                                                                                   |
 | `HeaderNav`        | The main links of a site with a few pages, in the middle of the top bar from 600 px wide. When they do not fit, and on a phone, they fold into a menu button, which opens the menu sheet                                                                     |
@@ -226,7 +228,7 @@ Every other prop goes to the input or the text area: `name`, `type`, `autoComple
 
 ### The content of a page
 
-Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Four components draw it. None of them holds state, so a server component can render each.
+Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Five components draw it. None of them holds state, so a server component can render each.
 
 | Component                        | What it draws                                                                                                                                                                                                                                                         |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -234,10 +236,21 @@ Inside the navigation, every product's pages follow one look, as [record 0068](.
 | `Card`                           | One thing of a list, on a surface a step above the page with a hairline border: a muted label, then a row with the bold title at the start and a pill or one small button at its end. Other content goes below the row                                                |
 | `Pill`                           | A state, in words, in a small rounded label: the accent's soft fill by default, and `neutral`, `info`, `success`, `warning` or `danger` for the rest. Its text stays on one line and ends in an ellipsis when it runs out of room                                     |
 | `SegmentedControl` and `Segment` | Two or more options side by side on a sunken track, the chosen one raised with a hairline ring                                                                                                                                                                        |
+| `List` and `ListRow`             | Rows of one kind inside a card, with a hairline between them. A row holds an optional place number and lead, the title in semibold with an optional muted detail under it, an optional bold value, and an end such as a pill or a small button                        |
 
 None of them casts a shadow, because a shadow belongs to what floats over the page, such as a menu or a dialog. A number keeps the default text colour, and a pill beside it says the state, so the state never rests on colour alone.
 
 A link in a card's title opens from anywhere on the card: the link stretches over it, and its focus ring goes around the whole card. The end of the row and the content below stay above the link, so a button there still works. A card holds one such link.
+
+In a card, a `List` reaches the card's edges, and the start of each row lines up with the card's title. A hairline separates the rows from the title. At the top of a card without a title, the first row's corners follow the card's. A `ListRow` is one of three kinds:
+
+| Kind             | How                                               | What it is                                                 |
+| ---------------- | ------------------------------------------------- | ---------------------------------------------------------- |
+| Plain            | Neither `href` nor `render`                       | A row that only shows. A pill or a small button can end it |
+| A link           | `href`                                            | An `a` that opens from anywhere on the row                 |
+| Through `render` | A router's link, or a `button` that opens a sheet | That element, with the row's class and its parts inside    |
+
+A row that is a link or a button holds no other link or button, so actions go on a plain row. `current` says `aria-current="true"` and tints the row with the accent's soft fill, for the group open now or the person's own row in standings. Every row is at least 48 px high, enough for a finger. A long title or detail wraps onto more lines, so no word is cut, and a value of 0 still shows. Through `render`, the row clones the element it is given, so it needs no script in the browser.
 
 `SegmentedControl` is a `fieldset` named by its label, so assistive technology reads the options as one group, and `disabled` on it turns every option off. A `Segment` is one of two things:
 
@@ -638,6 +651,30 @@ import Link from 'next/link';
     />
   </li>
 </ul>
+```
+
+Standings in a card, where each row opens the person's page through the router's link:
+
+```tsx
+import { Card, List, ListRow, Pill } from '@zigordev/ui';
+import Link from 'next/link';
+
+<Card label="Matchday 12" title="Standings">
+  <List>
+    {standings.map((row) => (
+      <ListRow
+        key={row.id}
+        render={<Link href={`/members/${row.id}`} />}
+        position={row.position}
+        title={row.name}
+        detail={t('right', { count: row.right })}
+        value={row.points}
+        end={row.leader ? <Pill tone="success">{t('leader')}</Pill> : null}
+        current={row.id === me}
+      />
+    ))}
+  </List>
+</Card>;
 ```
 
 A filter with its own address hands each option to the router's link. A choice in a form posts its value:
