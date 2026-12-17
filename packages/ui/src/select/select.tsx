@@ -2,9 +2,10 @@
 
 import { Field } from '@base-ui/react/field';
 import { Select as Base } from '@base-ui/react/select';
-import { type ReactNode, type Ref, useId, useRef, useSyncExternalStore } from 'react';
+import { type ReactNode, type Ref, useId, useRef } from 'react';
 import { Icon } from '../icon/icon.tsx';
 import { classNames } from '../internal/class-names.ts';
+import { useInTheBrowser } from '../internal/use-in-the-browser.ts';
 
 export interface SelectOption<Value extends string = string> {
   readonly value: Value;
@@ -27,18 +28,6 @@ export interface SelectProps<Value extends string = string> {
   readonly disabled?: boolean;
   readonly className?: string;
   readonly ref?: Ref<HTMLButtonElement>;
-}
-
-function unchanging() {
-  return () => {};
-}
-
-function inTheBrowser() {
-  return true;
-}
-
-function onTheServer() {
-  return false;
 }
 
 function filled(node: ReactNode): boolean {
@@ -78,7 +67,7 @@ export function Select<Value extends string = string>({
   className,
   ref,
 }: SelectProps<Value>) {
-  const live = useSyncExternalStore(unchanging, inTheBrowser, onTheServer);
+  const live = useInTheBrowser();
   const holder = useRef<HTMLSpanElement>(null);
   const id = useId();
   const labelId = `${id}label`;

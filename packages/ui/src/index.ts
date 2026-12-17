@@ -50,6 +50,8 @@ export type {
 export { List, ListRow } from './list/list.tsx';
 export type { NavDrawerProps } from './nav-drawer/nav-drawer.tsx';
 export { NavDrawer } from './nav-drawer/nav-drawer.tsx';
+export type { NumberStepperProps, NumberStepperSize } from './number-stepper/number-stepper.tsx';
+export { NumberStepper } from './number-stepper/number-stepper.tsx';
 export type { PageTabsProps } from './page-tabs/page-tabs.tsx';
 export { PageTabs } from './page-tabs/page-tabs.tsx';
 export type { PillProps, PillTone } from './pill/pill.tsx';
