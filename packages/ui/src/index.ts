@@ -6,6 +6,14 @@ export type { AppNavProps } from './app-shell/app-nav.tsx';
 export { AppNav } from './app-shell/app-nav.tsx';
 export type { AppShellProps, SkipLinkProps, TopBarProps } from './app-shell/app-shell.tsx';
 export { AppShell, SkipLink, TopBar } from './app-shell/app-shell.tsx';
+export type {
+  AvatarGroupProps,
+  AvatarGroupSurface,
+  AvatarProps,
+  AvatarShape,
+  AvatarSize,
+} from './avatar/avatar.tsx';
+export { Avatar, AvatarGroup } from './avatar/avatar.tsx';
 export type { BreadcrumbsProps } from './breadcrumbs/breadcrumbs.tsx';
 export { Breadcrumbs } from './breadcrumbs/breadcrumbs.tsx';
 export type {

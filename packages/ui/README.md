@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select and the number stepper, the alert, the tiles, the cards, the pills, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select and the number stepper, the alert, the tiles, the cards, the pills, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -23,6 +23,8 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `Segment`          | One option of `SegmentedControl`: a button for a choice on the page, or, through `render`, a link for a choice with its own address                                                                                                                          |
 | `List`             | Rows of one kind inside a card, such as standings, members or settings, with a hairline between them. In a card, the rows reach its edges                                                                                                                    |
 | `ListRow`          | One row of a `List`: an optional place number and lead, the title with an optional detail under it, an optional bold value and an end, such as a pill. A link with `href`, a router's link or a button through `render`                                      |
+| `Avatar`           | A person's initials or photo in a circle, in one colour for everyone: the product's soft accent. In three sizes, and square for a group such as a team                                                                                                       |
+| `AvatarGroup`      | Two or more avatars that overlap, such as a pair, which assistive technology reads as one picture with one name                                                                                                                                              |
 | `AppShell`         | The frame of every page: a skip link first, the top bar, the app's main places and one `main`                                                                                                                                                                |
 | `TopBar`           | The bar at the top of a page: the product's name at the start, the main links in its `nav` slot, and actions such as the language selector and the account menu at the end                                                                                   |
 | `HeaderNav`        | The main links of a site with a few pages, in the middle of the top bar from 600 px wide. When they do not fit, and on a phone, they fold into a menu button, which opens the menu sheet                                                                     |
@@ -301,6 +303,26 @@ A row that is a link or a button holds no other link or button, so actions go on
 
 The control is not Base UI's toggle group or radio group. The toggle group does nothing before the page's script runs, and the radio renders its hidden input with an inline `style` attribute, which the strict content security policy of the web apps blocks. A plain button in a form and a plain link work before any script loads. Each option is a stop of the Tab key. An option is 24 px high in a track of 32 px, and 40 px in a track of 48 px on a touch screen. The track is as wide as its options, also in a column that stretches what it holds, and when the options do not fit, it scrolls sideways.
 
+### The avatar
+
+`Avatar` shows a person: the initials of their name, or their photo, in a circle. Every avatar has the same colour, the product's accent text on its soft accent, as on the account menu's button, so nobody picks a colour, as [record 0085](../../docs/adr/0085-every-avatar-has-one-colour-and-nobody-picks-one.md) says. The initials come from the name the way the account menu makes them: the first letters of the first and the last word, so "Ada Lovelace" gives AL and "Ana" gives A. The stylesheet draws them from a data attribute.
+
+It is Base UI's avatar. With `src`, the photo loads in place over the initials, which show while it loads and stay when it fails. The photo is part of the page the server sends, so it starts loading before the page's script runs, and the avatar needs no inline style, so the content security policy holds.
+
+An avatar usually sits beside the person's name, in a row or in a select, so assistive technology skips it and reads the name once. An avatar that stands alone takes a `label`, which assistive technology reads.
+
+| Prop       | What it does                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`     | The person's or the group's name, which gives the initials                                                                            |
+| `initials` | Initials by hand, in place of the ones from the name, such as only the first letter                                                   |
+| `label`    | The name that assistive technology reads, for an avatar that stands alone. Without it, the avatar is hidden from assistive technology |
+| `src`      | The address of a photo. The initials show while it loads and when it fails                                                            |
+| `size`     | `md`, 32 px, by default; `sm`, 24 px, such as in a select; `lg`, 48 px                                                                |
+| `shape`    | `round` by default, or `square` with small rounded corners, for a group such as a team or a pool                                      |
+| `ref`      | The avatar's element                                                                                                                  |
+
+`AvatarGroup` overlaps two or more avatars of one size, such as a pair at the Mus table. Each avatar has a ring in the colour of the surface under it, so the overlap shows: a card's colour by default, and the page's with `surface="page"`. Assistive technology reads the group as one picture, named by its `label`, such as "Ana and Ben", so the avatars inside take no label.
+
 ### The stories, which are the tests
 
 Each component has a `*.stories.tsx` beside it. A story is one state of the component, and its `play` function is a test: it clicks, types and checks, as a person would.
@@ -335,6 +357,8 @@ Then use the components:
 ```tsx
 import {
   Alert,
+  Avatar,
+  AvatarGroup,
   Button,
   Checkbox,
   LinkButton,
@@ -364,6 +388,11 @@ import {
   min={1}
 />
 <Alert tone="danger">The note was not saved.</Alert>
+<Avatar name="Ada Lovelace" src={photoUrl} />
+<AvatarGroup label="Ana and Ben">
+  <Avatar name="Ana" />
+  <Avatar name="Ben" />
+</AvatarGroup>
 ```
 
 With Next.js, `LinkButton` hands its look to Next's own link:
