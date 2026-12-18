@@ -131,6 +131,10 @@
     block-size: var(--ds-size-icon-sm);
   }
 
+  .ds-button__icon {
+    position: relative;
+  }
+
   .ds-button__icon > svg {
     inline-size: 100%;
     block-size: 100%;

@@ -36,12 +36,14 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `ListRow`          | One row of a `List`: an optional place number and lead, the title with an optional detail under it, an optional bold value and an end, such as a pill. A link with `href`, a router's link or a button through `render`                                      |
 | `Avatar`           | A person's initials or photo in a circle, in one colour for everyone: the product's soft accent. In three sizes, and square for a group such as a team                                                                                                       |
 | `AvatarGroup`      | Two or more avatars that overlap, such as a pair, which assistive technology reads as one picture with one name                                                                                                                                              |
+| `Badge`            | A count, such as 3 picks missing, or a dot for something new, on a main place or on an icon button                                                                                                                                                           |
 | `AppShell`         | The frame of every page: a skip link first, the top bar, the app's main places and one `main`                                                                                                                                                                |
 | `TopBar`           | The bar at the top of a page: the product's name at the start, the main links in its `nav` slot, and actions such as the language selector and the account menu at the end                                                                                   |
 | `HeaderNav`        | The main links of a site with a few pages, in the middle of the top bar from 600 px wide. When they do not fit, and on a phone, they fold into a menu button, which opens the menu sheet                                                                     |
 | `AppNav`           | The app's main places: a bar at the bottom of a phone, and a rail beside the content from 600 px wide. It marks the current place                                                                                                                            |
 | `SkipLink`         | A link to the main content, hidden until a keyboard reaches it. `AppShell` puts one first                                                                                                                                                                    |
-| `Place`            | The type of one main place: an address, a label and an icon name                                                                                                                                                                                             |
+| `Place`            | The type of one main place: an address, a label, an icon name and an optional `badge`                                                                                                                                                                        |
+| `PlaceBadge`       | The type of a place's badge: an optional `count`, a dot without one, and the words that assistive technology reads for it                                                                                                                                    |
 | `SideNav`          | The side navigation of a tool with many sections: the app's places in groups, as a rail from 600 px wide, and from 840 px as a sidebar that closes to the rail and remembers the choice                                                                      |
 | `NavDrawer`        | The menu button for the top bar of a phone, and the drawer it opens, with the same groups as `SideNav`                                                                                                                                                       |
 | `PlaceGroup`       | The type of a group of places, under an optional label                                                                                                                                                                                                       |
@@ -96,7 +98,7 @@ Every app frames its pages the same way, as [record 0060](../../docs/adr/0060-ev
 
 The width is Material Design's line between compact and medium windows. `AppNav` takes the app's places, the address of the page shown, and an optional `renderLink`, which hands each place to a router's own link, as `LinkButton`'s `render` does. A place is current on its own address and on every address under it, so Notes is current on `/notes/42`, and the start page only on `/`. The current place says `aria-current="page"` and wears the accent's soft fill. Each place shows its icon and its label, so a tap target is never an icon alone, and a label too long for its slot ends in an ellipsis while its full text stays readable to assistive technology.
 
-The links are plain links, so the navigation works before any script loads. `AppShell`, `TopBar`, `SkipLink` and `Breadcrumbs` hold no state, and a server component can render them. `AppNav` runs in the browser too, so it can follow the address. When two places match the address, the longer one is current, so on `/notes/shared/7` a place at `/notes/shared` wins over one at `/notes`.
+The links are plain links, so the navigation works before any script loads. `AppShell`, `TopBar`, `SkipLink` and `Breadcrumbs` hold no state, and a server component can render them. `AppNav` runs in the browser too, so it can follow the address. When two places match the address, the longer one is current, so on `/notes/shared/7` a place at `/notes/shared` wins over one at `/notes`. A place can carry a count or a dot, which [the badge](#the-badge) describes.
 
 ### The side navigation, for tools with many sections
 
@@ -391,6 +393,21 @@ An avatar usually sits beside the person's name, in a row or in a select, so ass
 
 `AvatarGroup` overlaps two or more avatars of one size, such as a pair at the Mus table. Each avatar has a ring in the colour of the surface under it, so the overlap shows: a card's colour by default, and the page's with `surface="page"`. Assistive technology reads the group as one picture, named by its `label`, such as "Ana and Ben", so the avatars inside take no label.
 
+### The badge
+
+`Badge` marks something new or waiting for the person: a count, such as 3 picks still missing, or a dot with no number, such as a round whose matches are not set. It is a small round label in the danger role's text colour, with the page's colour inside, as Material Design draws its badges in its error colour. A count is 20 px high and grows with its figures, which all have one width. A dot is 8 px across. Above `max`, 99 unless said, a count shows as 99+. A count of 0 or less shows nothing, so the app can pass the number it has.
+
+The badge is only drawn, and assistive technology skips it. Its meaning goes into words, in one of two ways:
+
+| Where                                         | How                                                                                                                               | What assistive technology reads                                                                                   |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| A place of `AppNav`, `SideNav` or `NavDrawer` | The place's `badge`: its `count`, or no count for a dot, and its `label`, the words, such as "3 shared with you"                  | The place's label as the link's name, then the words as its description, such as "Notes, link, 3 shared with you" |
+| An icon button                                | A `Badge` after the `Icon` inside the `Button`, and the words in the button's `aria-label`, such as "Account, 2 requests to join" | The button's name, which holds the number the badge shows. For 99+, write "more than 99"                          |
+
+A place's name stays its visible label, so speech input finds the link by what it shows, and a test that finds the link by its name still finds it when the count changes. The words sit in the link, hidden, and the link points to them with `aria-describedby`. axe holds a name set with `aria-label` to the text on the screen, in the same order. An icon button shows no other text, so its name holds the badge's number.
+
+In the bottom bar and the rail, the badge sits on the icon's top corner at the end of the line: a count starts at the icon's middle and 4 px above its top, and a dot sits inside the corner. In the sidebar and the drawer, it sits at the end of the row, 12 px from its edge, and a long label ends in an ellipsis before it. On an icon button, a count starts at the icon's middle and 8 px above it. In forced colours, the badge takes the text colour, with the page's colour inside. It holds no state, no script and no inline style, so a server component can render it.
+
 ### The stories, which are the tests
 
 Each component has a `*.stories.tsx` beside it. A story is one state of the component, and its `play` function is a test: it clicks, types and checks, as a person would.
@@ -545,6 +562,35 @@ export function Navigation({ label, places }: { label: string; places: readonly 
 >
   {children}
 </AppShell>;
+```
+
+A place takes a badge from numbers the app already has, with the words in the page's language. A place without one, or with a count of 0, shows none:
+
+```tsx
+const places: Place[] = [
+  { href: '/', label: t('home'), icon: 'house' },
+  {
+    href: '/notes',
+    label: t('notes'),
+    icon: 'notebook-pen',
+    badge: { count: shared, label: t('sharedWithYou', { count: shared }) },
+  },
+  {
+    href: '/account',
+    label: t('account'),
+    icon: 'circle-user',
+    badge: verified ? undefined : { label: t('emailNotVerified') },
+  },
+];
+```
+
+On an icon button, the badge follows the icon, and the button's name says the number:
+
+```tsx
+<Button iconOnly variant="ghost" tone="neutral" aria-label={t('requests', { count })}>
+  <Icon name="circle-user" />
+  <Badge count={count} />
+</Button>;
 ```
 
 The palette runs in the browser, with the router of the app, so it sits in a small client component too. The app passes the texts in its own language:

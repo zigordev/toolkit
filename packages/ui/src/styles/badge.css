@@ -1,0 +1,45 @@
+@layer ds.components {
+  .ds-badge {
+    box-sizing: border-box;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    min-inline-size: var(--ds-size-icon-md);
+    block-size: var(--ds-size-icon-md);
+    padding-inline: var(--ds-space-1);
+    border-radius: var(--ds-radius-full);
+    background-color: var(--ds-color-danger-text);
+    color: var(--ds-color-bg-page);
+    font-size: var(--ds-font-size-xs);
+    font-weight: var(--ds-font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--ds-font-line-height-tight);
+    white-space: nowrap;
+  }
+
+  .ds-badge[data-kind="dot"] {
+    min-inline-size: 0;
+    inline-size: var(--ds-space-2);
+    block-size: var(--ds-space-2);
+    padding-inline: 0;
+  }
+
+  .ds-button__icon > .ds-badge {
+    position: absolute;
+    inset-block-start: calc(-1 * var(--ds-space-2));
+    inset-inline-start: 50%;
+  }
+
+  .ds-button__icon > .ds-badge[data-kind="dot"] {
+    inset-block-start: calc(-1 * var(--ds-space-1));
+    inset-inline-start: calc(100% - var(--ds-space-1));
+  }
+
+  @media (forced-colors: active) {
+    .ds-badge {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+      color: Canvas;
+    }
+  }
+}

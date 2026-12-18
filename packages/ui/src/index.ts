@@ -14,6 +14,8 @@ export type {
   AvatarSize,
 } from './avatar/avatar.tsx';
 export { Avatar, AvatarGroup } from './avatar/avatar.tsx';
+export type { BadgeProps } from './badge/badge.tsx';
+export { Badge } from './badge/badge.tsx';
 export type { BreadcrumbsProps } from './breadcrumbs/breadcrumbs.tsx';
 export { Breadcrumbs } from './breadcrumbs/breadcrumbs.tsx';
 export type {
@@ -76,7 +78,7 @@ export type { PageTabsProps } from './page-tabs/page-tabs.tsx';
 export { PageTabs } from './page-tabs/page-tabs.tsx';
 export type { PillProps, PillTone } from './pill/pill.tsx';
 export { Pill } from './pill/pill.tsx';
-export type { PageLink, Place, PlaceGroup } from './places/places.ts';
+export type { PageLink, Place, PlaceBadge, PlaceGroup } from './places/places.ts';
 export { currentHref, isCurrentPlace } from './places/places.ts';
 export type { MeterProps } from './progress-bar/meter.tsx';
 export { Meter } from './progress-bar/meter.tsx';
