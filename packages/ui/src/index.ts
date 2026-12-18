@@ -65,6 +65,8 @@ export type {
 export { GroupSwitcher } from './group-switcher/group-switcher.tsx';
 export type { HeaderNavProps } from './header-nav/header-nav.tsx';
 export { HeaderNav } from './header-nav/header-nav.tsx';
+export type { HeroProps } from './hero/hero.tsx';
+export { Hero } from './hero/hero.tsx';
 export type { IconName, IconProps } from './icon/icon.tsx';
 export { Icon, iconNames } from './icon/icon.tsx';
 export type {

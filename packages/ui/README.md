@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the page headers and section titles, the tiles, the description lists, the activity lists, the tables, the cards, the pills, the progress bars and meters, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the page headers and section titles, the tiles, the description lists, the activity lists, the tables, the cards, the pills, the progress bars and meters, the avatars, the segmented control, the hero for a site's first page and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -41,6 +41,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `TableCell`        | One cell. `numeric` holds a number, `rowHeader` makes it the header of its row, and `label` names it when the row stacks                                                                                                                                     |
 | `Card`             | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or one small button at the end, and any content below. A link in the title opens from anywhere on the card                                    |
 | `Pill`             | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`)                                                                                                                                                 |
+| `Hero`             | The top of a site's first page: a muted label, a statement in display type as the page's one `h1`, a muted line, the call to action, and an optional picture beside them on a computer                                                                       |
 | `ProgressBar`      | How far a job has run, such as a backtest or a download: the browser's own `progress`, drawn as a bar that fills with the product's accent                                                                                                                   |
 | `Meter`            | An amount out of a known whole, such as a person's points this week or a household goal: the browser's own `meter`, drawn as the same bar, with an optional mark at a `target`, such as their share                                                          |
 | `SegmentedControl` | Two or more options side by side on a sunken track, the chosen one raised, under one label                                                                                                                                                                   |
@@ -438,6 +439,10 @@ Neither holds state or script, so a server component can render each. The browse
 
 The control is not Base UI's toggle group or radio group. The toggle group does nothing before the page's script runs, and the radio renders its hidden input with an inline `style` attribute, which the strict content security policy of the web apps blocks. A plain button in a form and a plain link work before any script loads. Each option is a stop of the Tab key. An option is 24 px high in a track of 32 px, and 40 px in a track of 48 px on a touch screen. The track is as wide as its options, also in a column that stretches what it holds, and when the options do not fit, it scrolls sideways.
 
+### The hero
+
+The first page of a site, such as the page Kini or Mustache shows to someone who has not signed in, starts with a `Hero`. Its `title` is the page's one `h1`: a statement in display type, bold and tight, that balances its lines. It is 36 px high on a phone and 46 px from 600 px wide, halfway between the two display sizes. A `label` above it, muted, says who the product is for, and a `description` under it, large and muted, says what it does. `actions` hold one solid call to action and, at most, a soft second one. `lead` puts something above the label, such as the product's logo. `media` puts a picture beside the text from 840 px wide, such as a sample of the product, and under the text on a narrower screen. The text keeps within the measure, 42 rem, so the statement never runs across a wide screen. The hero holds no state, so a server component can render it.
+
 ### The avatar
 
 `Avatar` shows a person: the initials of their name, or their photo, in a circle. Every avatar has the same colour, the product's accent text on its soft accent, as on the account menu's button, so nobody picks a colour, as [record 0085](../../docs/adr/0085-every-avatar-has-one-colour-and-nobody-picks-one.md) says. The initials come from the name the way the account menu makes them: the first letters of the first and the last word, so "Ada Lovelace" gives AL and "Ana" gives A. The stylesheet draws them from a data attribute.
@@ -519,6 +524,7 @@ import {
   DescriptionItem,
   DescriptionList,
   Disclosure,
+  Hero,
   Icon,
   LinkButton,
   List,
@@ -614,6 +620,13 @@ import {
   <Avatar name="Ana" />
   <Avatar name="Ben" />
 </AvatarGroup>
+<Hero
+  label="For peñas and groups of friends"
+  title="La Quiniela, as a team."
+  description="Each member sets the matches they own this round."
+  actions={<LinkButton href="/start" size="lg">Start a team</LinkButton>}
+  media={<RoundSample />}
+/>
 ```
 
 Put `ToastProvider` once around the whole app, with the name of its region in the page's language. Any part of the page can then show a toast:
