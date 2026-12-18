@@ -103,6 +103,7 @@ describe('the CSS sources', () => {
     ['select.css', 'ds.components'],
     ['number-stepper.css', 'ds.components'],
     ['checkbox.css', 'ds.components'],
+    ['radio-group.css', 'ds.components'],
     ['switch.css', 'ds.components'],
     ['chip.css', 'ds.components'],
     ['alert.css', 'ds.components'],

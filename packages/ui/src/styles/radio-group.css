@@ -1,0 +1,155 @@
+@layer ds.components {
+  .ds-radio-group {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .ds-radio-group__label {
+    margin-block-end: var(--ds-space-1);
+    padding: 0;
+    color: var(--ds-color-fg-default);
+    font-size: var(--ds-font-size-sm);
+    font-weight: var(--ds-font-weight-medium);
+    line-height: var(--ds-font-line-height-snug);
+  }
+
+  .ds-radio-group__options {
+    display: grid;
+    gap: var(--ds-space-2);
+    min-inline-size: 0;
+  }
+
+  .ds-radio-group__options[data-columns="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ds-radio-card {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-inline-size: 0;
+    min-block-size: var(--ds-size-control-lg);
+    padding-block: var(--ds-space-2);
+    padding-inline: var(--ds-space-3);
+    color: var(--ds-color-fg-default);
+    line-height: var(--ds-font-line-height-snug);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ds-radio-card__box {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);
+    border-radius: var(--ds-radius-card);
+    background-color: var(--ds-color-bg-raised);
+    pointer-events: none;
+    transition-property: background-color, border-color;
+    transition-duration: var(--ds-duration-fast);
+    transition-timing-function: var(--ds-easing-standard);
+  }
+
+  .ds-radio-card__input,
+  .ds-radio-row__input {
+    flex: none;
+    inline-size: var(--ds-size-icon-md);
+    block-size: var(--ds-size-icon-md);
+    margin: 0;
+    accent-color: var(--ds-color-accent-solid);
+    cursor: pointer;
+  }
+
+  .ds-radio-card__input {
+    order: 1;
+  }
+
+  .ds-radio-card__lead {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .ds-radio-card__title {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    font-weight: var(--ds-font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  .ds-radio-row__input:focus-visible {
+    outline: var(--ds-focus-width) solid var(--ds-color-focus-ring);
+    outline-offset: var(--ds-focus-offset);
+  }
+
+  .ds-radio-card__input:focus-visible {
+    outline: none;
+  }
+
+  .ds-radio-card__input:focus-visible ~ .ds-radio-card__box {
+    outline: var(--ds-focus-width) solid var(--ds-color-focus-ring);
+    outline-offset: var(--ds-focus-offset);
+  }
+
+  .ds-radio-card__input:checked ~ .ds-radio-card__box {
+    border-color: var(--ds-color-accent-border-strong);
+    background-color: var(--ds-color-accent-soft);
+  }
+
+  .ds-radio-card__input:checked ~ .ds-radio-card__lead,
+  .ds-radio-card__input:checked ~ .ds-radio-card__title {
+    color: var(--ds-color-accent-text);
+  }
+
+  .ds-radio-card__input:disabled,
+  .ds-radio-row__input:disabled {
+    cursor: not-allowed;
+  }
+
+  .ds-radio-card__input:disabled ~ .ds-radio-card__box {
+    border-color: var(--ds-color-border-subtle);
+    background-color: var(--ds-color-bg-disabled);
+  }
+
+  .ds-radio-card__input:disabled ~ .ds-radio-card__lead,
+  .ds-radio-card__input:disabled ~ .ds-radio-card__title {
+    color: var(--ds-color-fg-disabled);
+    cursor: not-allowed;
+  }
+
+  .ds-radio-card:hover > .ds-radio-card__input:enabled ~ .ds-radio-card__box {
+    background-color: var(--ds-color-bg-hover);
+  }
+
+  .ds-radio-card:hover > .ds-radio-card__input:checked:enabled ~ .ds-radio-card__box {
+    background-color: var(--ds-color-accent-soft-hover);
+  }
+
+  @media (forced-colors: active) {
+    .ds-radio-card__box {
+      border-color: CanvasText;
+    }
+
+    .ds-radio-row__input:focus-visible,
+    .ds-radio-card__input:focus-visible ~ .ds-radio-card__box {
+      outline-color: Highlight;
+    }
+
+    .ds-radio-card__input:checked ~ .ds-radio-card__box {
+      border-color: Highlight;
+    }
+
+    .ds-radio-card__input:disabled ~ .ds-radio-card__box {
+      border-color: GrayText;
+    }
+
+    .ds-radio-card__input:disabled ~ .ds-radio-card__lead,
+    .ds-radio-card__input:disabled ~ .ds-radio-card__title {
+      color: GrayText;
+    }
+  }
+}
