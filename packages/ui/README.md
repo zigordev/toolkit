@@ -10,6 +10,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `LinkButton`       | A link that looks like the Button, for a move to another page. Its `render` prop hands it to a router's own link                                                                                                                                             |
 | `TextField`        | A labelled one-line input, of any text type, with an optional description and an error                                                                                                                                                                       |
 | `TextArea`         | The same field with a text area, for text of several lines                                                                                                                                                                                                   |
+| `CodeInput`        | A labelled field for a one-time code, such as the six digits from a sign-in email: one input drawn as six boxes, with an optional description and an error                                                                                                   |
 | `Select`           | A labelled field that opens a list of choices, each with an optional icon or picture before it, with an optional description and an error                                                                                                                    |
 | `SelectOption`     | The type of one choice of `Select`: its value, its label, an optional `lead` shown before the label, and whether it is disabled                                                                                                                              |
 | `NumberStepper`    | A number between a minus and a plus button, for a small count such as goals, points or a share, which a person can also type                                                                                                                                 |
@@ -285,6 +286,8 @@ Its focus ring follows the tokens, its spinner slows to a third of its speed whe
 
 Every other prop goes to the input or the text area: `name`, `type`, `autoComplete`, `required`, `disabled`, `rows` and the rest.
 
+`CodeInput` asks for a six-digit code, such as the one an email sends to check an address or to reset a password. It is one input drawn as six boxes, not six inputs. So a pasted code, a code that the phone or a password manager fills in through `autoComplete="one-time-code"`, and undo all work as in any text field, and a screen reader reads one field with the whole code. The digits are in the mono font, each centred in its box. While the field has focus, every box takes the focus colour, and the caret shows the next box. It is Base UI's Field, as the text field is, so `label`, `description` and `error` work the same way. A page whose title already says what to type names the field with `aria-labelledby` instead of a `label`. The field takes six characters at most and opens the phone's number pad. Add `required`, so an empty code does not submit; the browser refuses a code shorter than six digits. Every other prop goes to the input: `name`, `defaultValue`, `onChange`, `disabled`, `autoFocus` and the rest, and `ref` reaches it, so React Hook Form's `register` works on it. Where the field is narrower than six boxes of 48 px, the boxes shrink to 40 px.
+
 `Checkbox` is the browser's own checkbox, coloured with the accent role, with its label beside it. It is not Base UI's checkbox, because that one renders its hidden input with an inline `style` attribute, and the strict content security policy of the web apps blocks inline styles. The browser's checkbox needs no script, works in a plain form, and keeps its own keyboard and forced-colours behaviour.
 
 `CheckboxGroup` gathers the checkboxes that answer one question, such as the strategies the trading bot may use. It is the browser's own `fieldset`, and its `label` is the `legend`, so assistive technology reads the question when the focus enters the group, and the group needs no script. A page whose heading already asks the question names the group with `aria-labelledby` instead, and `aria-label` works too. The checkboxes stack in one column, 16 px apart. `columns={2}` puts them in two columns while each column can be at least 16 rem wide, and back in one column on a narrower screen, such as a phone. `description` adds a hint below the checkboxes, and `error` adds a message in the danger colour, such as "Choose at least one strategy." Both are read with the group's name. `disabled` turns off every checkbox in the group. Each checkbox keeps its own `name` and `value`, so a form sends every chosen value under that name, and React Hook Form's `register` with one name gives an array. Every other prop goes to the `fieldset`.
@@ -531,6 +534,7 @@ import {
   CheckboxGroup,
   Chip,
   ChipGroup,
+  CodeInput,
   DescriptionItem,
   DescriptionList,
   Disclosure,
@@ -579,6 +583,7 @@ import {
 
 <TextField label="Title" error={errors.title?.message} {...register('title')} />
 <TextArea label="Body" rows={6} {...register('body')} />
+<CodeInput label="Code" required {...register('code')} />
 <Checkbox label="Done" {...register('done')} />
 <CheckboxGroup label="Strategies it may use" columns={2}>
   <Checkbox label="EMA 20/50" value="ema-20-50" {...register('strategies')} />
