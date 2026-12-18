@@ -31,6 +31,7 @@ function Screens() {
       <Stack.Screen name="notes/index" options={{ title: t('notes.title') }} />
       <Stack.Screen name="notes/new" options={{ title: t('notes.newTitle') }} />
       <Stack.Screen name="notes/[noteId]" options={{ title: '' }} />
+      <Stack.Screen name="parts" options={{ headerShown: false }} />
     </Stack>
   );
 }

@@ -1,0 +1,41 @@
+appId: com.zigordev.template
+---
+- stopApp
+- openLink: template://parts?mode=${MODE}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: Open in .*|Parts
+          timeout: 30000
+      - runFlow:
+          when:
+            visible: Open in .*
+          commands:
+            - tapOn: Open
+- extendedWaitUntil:
+    visible:
+      id: parts-${MODE}
+    timeout: 30000
+- copyTextFrom:
+    id: parts-count
+- evalScript: ${output.parts = parseInt(maestro.copiedText, 10); output.part = 1}
+- repeat:
+    while:
+      true: ${output.part <= output.parts}
+    commands:
+      - copyTextFrom:
+          id: part-${output.part}-title
+      - evalScript: ${output.picture = 'parts-' + MODE + '-' + ('0' + output.part).slice(-2) + '-' + maestro.copiedText.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase()).replace(/^-/, '')}
+      - takeScreenshot:
+          path: ${output.picture}
+          cropOn:
+            id: part-${output.part}
+      - runFlow:
+          when:
+            true: ${output.part < output.parts}
+          commands:
+            - tapOn:
+                id: next-part
+      - evalScript: ${output.part = output.part + 1}
