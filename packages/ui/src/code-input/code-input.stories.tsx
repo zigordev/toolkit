@@ -76,10 +76,17 @@ async function settled() {
 
 function advanceOf(control: HTMLElement): number {
   const style = getComputedStyle(control);
-  const context = document.createElement('canvas').getContext('2d');
-  if (!context) throw new Error('No canvas');
-  context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  return context.measureText('0').width;
+  const probe = document.createElement('span');
+  probe.textContent = '0'.repeat(10);
+  for (const property of ['font-family', 'font-size', 'font-weight', 'text-rendering']) {
+    probe.style.setProperty(property, style.getPropertyValue(property));
+  }
+  probe.style.setProperty('position', 'absolute');
+  probe.style.setProperty('white-space', 'pre');
+  document.body.append(probe);
+  const width = box(probe).width;
+  probe.remove();
+  return width / 10;
 }
 
 async function expectGeometry(control: HTMLElement, size: number, gap: number, digit: number) {
@@ -102,6 +109,7 @@ async function expectGeometry(control: HTMLElement, size: number, gap: number, d
   const style = getComputedStyle(control);
   await expect(style.fontFamily).toBe(tokenValue('font-family', '--ds-font-family-mono'));
   await expect(style.fontSize).toBe(`${digit}px`);
+  await expect(style.textRendering).toBe('geometricprecision');
   const advance = advanceOf(control);
   await expect(advance).toBeCloseTo(digit * 0.6, 1);
   await expect(advance + Number.parseFloat(style.letterSpacing)).toBeCloseTo(size + gap, 1);
