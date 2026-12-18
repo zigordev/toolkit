@@ -44,6 +44,8 @@ export type {
   ToggleChipType,
 } from './chip/chip.tsx';
 export { Chip, ChipGroup, ToggleChip } from './chip/chip.tsx';
+export type { CodeInputProps } from './code-input/code-input.tsx';
+export { CodeInput } from './code-input/code-input.tsx';
 export type {
   Command,
   CommandGroup,
