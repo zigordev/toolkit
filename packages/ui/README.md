@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper and the switches, the alert, the toasts, the tiles, the description lists, the cards, the pills, the progress bars and meters, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the tiles, the description lists, the cards, the pills, the progress bars and meters, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -16,6 +16,9 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `Checkbox`         | A labelled checkbox, with an optional description                                                                                                                                                                                                            |
 | `Switch`           | An on and off control for a setting that takes effect at once: the browser's own checkbox, drawn as a switch. It takes its name from `aria-labelledby` or `aria-label`                                                                                       |
 | `SwitchRow`        | A row of a `List` with a switch at its end, such as Push notifications: its title names the switch, an optional detail describes it, and a tap anywhere on the row turns it on or off                                                                        |
+| `ChipGroup`        | A few chips under one label, such as the rooms of a home, side by side, wrapping onto more lines when they do not fit                                                                                                                                        |
+| `ToggleChip`       | A chip a person turns on or off, such as one room of a home: the browser's own checkbox, drawn as a chip, with a check while it is on. With `type="radio"`, one choice of a set                                                                              |
+| `Chip`             | A chip that does something at once, such as Add a room: a button drawn as a chip                                                                                                                                                                             |
 | `Alert`            | A message in a box, in four tones (`info`, `success`, `warning`, `danger`), with an optional title                                                                                                                                                           |
 | `ToastProvider`    | The place for toasts, around the whole app: short messages after an action, such as Note saved, at the bottom of the screen. They close by themselves, and some hold one button, such as Undo                                                                |
 | `useToast`         | Shows a toast from any part of the page with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                             |
@@ -276,6 +279,25 @@ The stepper shows no label of its own. The app shows the text that names it besi
 
 Base UI's number field puts an inline `style` on its two buttons and on its hidden input, so the stepper is built as the select is: the server sends a stepper that looks the same, and Base UI's number field takes its place as soon as the page runs in the browser. Until then the buttons do nothing, the number cannot be typed, and a form sends no value for it. Base UI also tells screen readers, in English, that the input is a number field. The stepper leaves those words out, so a screen reader reads the input's label and its number in the page's language. With React Hook Form, wrap it in `Controller`, as the select.
 
+### The chips
+
+Chips are small rounded controls side by side, for a short set of choices or actions that wraps onto more lines when it does not fit. A `ToggleChip` is a choice a person turns on or off, such as the rooms of a new home in Co-Live. A `Chip` does something at once, such as Add a room, or Mustache's Play the same four again, which fills in the four players.
+
+| Part     | What it shows                                                                                                                                                                                                               |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chip     | 40 px high and round at the ends, with a hairline border, the label in small semibold type, and an optional `lead` before it: an icon, an avatar or a pair of avatars. A label too long for its row ends in an ellipsis     |
+| Chosen   | A toggle chip that is on takes the accent's soft fill, its strong border and its text colour, and a check takes the place of its lead, or comes before the label when it has none, so the state never rests on colour alone |
+| Group    | `ChipGroup`'s label above the chips, as a field's label, and the chips 8 px apart                                                                                                                                           |
+| Disabled | The border, the lead and the label greyed out, and a pointer that says the chip cannot be used                                                                                                                              |
+
+A toggle chip is the browser's own checkbox inside a `label`, for the same reason as `Checkbox` and `Switch`: it needs no script, works in a plain form, and a server component can render it within the strict content security policy of the web apps. A tap anywhere on the chip turns it on or off, and so does Space when it has the focus. Every prop goes to the input: `name`, `value`, `checked` or `defaultChecked`, `onChange`, `disabled` and `ref`, so React Hook Form's `register` works on it. Assistive technology reads it as a checkbox named by its label. The lead and the check are hidden from it.
+
+With `type="radio"` and one `name`, a set of toggle chips is a single choice, such as Mustache's quick values beside the stepper of a juego's points. The set is one stop of the Tab key, and the arrow keys move through it and choose. A set where nothing is chosen is allowed, such as when the stepper holds a number that no chip offers.
+
+An action chip is a button, a `type="button"` unless it is told otherwise, and holds no state: a chip that stays chosen is a toggle chip. Assistive technology reads it as a button named by its label.
+
+`ChipGroup` is a `fieldset`, so assistive technology reads its chips as one group under its name, and `disabled` on it turns every chip inside off. `label` shows the name above the chips. A group whose name is already on the page, such as a card's label, takes `aria-labelledby` instead, and a group whose name shows nowhere takes `aria-label`. In forced colours, the borders take the system's text colour, a chosen chip's border takes the highlight colour, and the check still shows which chips are on.
+
 ### The alert
 
 `Alert` is a box for a message the person has to see: a form that failed, a step that worked. A `warning` or a `danger` alert has the role `alert`, so a screen reader reads it as soon as it appears. An `info` or a `success` alert has the role `status`, which waits for a pause. It holds no script, so a server component can render it.
@@ -403,8 +425,11 @@ import {
   AvatarGroup,
   Button,
   Checkbox,
+  Chip,
+  ChipGroup,
   DescriptionItem,
   DescriptionList,
+  Icon,
   LinkButton,
   List,
   Meter,
@@ -414,6 +439,7 @@ import {
   SwitchRow,
   TextArea,
   TextField,
+  ToggleChip,
 } from '@zigordev/ui';
 
 <Button onClick={save} loading={saving}>Save note</Button>
@@ -430,6 +456,11 @@ import {
   <SwitchRow title="Push notifications" name="push" defaultChecked />
 </List>
 <Select label="Room" name="room" options={rooms} placeholder="Choose a room" />
+<ChipGroup label="Rooms">
+  <ToggleChip name="rooms" value="kitchen" defaultChecked>Kitchen</ToggleChip>
+  <ToggleChip name="rooms" value="balcony">Balcony</ToggleChip>
+  <Chip lead={<Icon name="plus" />} onClick={addRoom}>Add a room</Chip>
+</ChipGroup>
 <NumberStepper
   label="Juegos to win"
   decrementLabel="One juego fewer"
