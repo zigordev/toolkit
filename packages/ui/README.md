@@ -15,6 +15,9 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `NumberStepper`    | A number between a minus and a plus button, for a small count such as goals, points or a share, which a person can also type                                                                                                                                 |
 | `Checkbox`         | A labelled checkbox, with an optional description                                                                                                                                                                                                            |
 | `CheckboxGroup`    | A labelled set of checkboxes that answer one question, in one column or two, with an optional description and error                                                                                                                                          |
+| `RadioGroup`       | One choice out of a few, all in view, under one label: a `fieldset` of radio buttons, drawn as cards or as rows                                                                                                                                              |
+| `RadioCard`        | One choice of a `RadioGroup` drawn as a card, such as a kind of home: an optional icon, the bold title, and the browser's own radio button at its end                                                                                                        |
+| `RadioRow`         | One choice of a `RadioGroup` drawn as a row of a `List`, such as a person: the browser's own radio button at its start, an optional avatar, and the title                                                                                                    |
 | `Switch`           | An on and off control for a setting that takes effect at once: the browser's own checkbox, drawn as a switch. It takes its name from `aria-labelledby` or `aria-label`                                                                                       |
 | `SwitchRow`        | A row of a `List` with a switch at its end, such as Push notifications: its title names the switch, an optional detail describes it, and a tap anywhere on the row turns it on or off                                                                        |
 | `ChipGroup`        | A few chips under one label, such as the rooms of a home, side by side, wrapping onto more lines when they do not fit                                                                                                                                        |
@@ -287,6 +290,12 @@ Every other prop goes to the input or the text area: `name`, `type`, `autoComple
 
 `SwitchRow` puts a switch at the end of a row of a `List`, as a page of settings shows it. The row is a `label`, so a tap anywhere on it turns the switch on or off, and it greys out with its switch. Its `title` names the switch, and its optional `detail` describes it, so assistive technology reads the title first and the detail after the state. Outside a list, a `Switch` takes its name from a visible title with `aria-labelledby`, such as a card's title, or from `aria-label`. To save a change at once, put the switches in a form and send it from `onChange` with `requestSubmit()`. Every other prop of both goes to the input: `name`, `value`, `checked` or `defaultChecked`, `onChange`, `disabled` and the rest, and `ref` reaches the input, so React Hook Form's `register` works on it.
 
+`RadioGroup` asks for one choice out of a few, all in view, such as the kind of a new home or the person who takes a hand-over. A long list of choices is a `Select`, and a setting that is on or off is a `Switch` or a `Checkbox`. The group is a `fieldset`, named by its `label`, which is its legend, or by `aria-label` or `aria-labelledby` when the page shows the name elsewhere. Each choice is the browser's own radio button inside a `label`, coloured with the accent role, for the same reason as the checkbox: it needs no script, works in a plain form, and a server component can render it. Tab enters the group at the chosen choice, and the arrow keys move to the next one and choose it. Give every choice of a group the same `name`, and put `disabled` on the group to grey out every choice.
+
+`RadioCard` draws a choice as a card on the raised surface: an optional `lead` such as an icon, the bold title, and the radio button at the end. A card is at least 48 px high, enough for a finger, and a tap anywhere on it chooses it. The chosen card takes the accent's soft fill, its strong border and its text colour, and its radio button fills, so the choice never rests on colour alone. The focus ring goes around the whole card. `columns={2}` sets the cards in two equal columns, as a phone shows short choices such as the kinds of home, and the default is one column. A long title wraps onto more lines, and the cards of a line grow together.
+
+`RadioRow` draws a choice as a row of a `List`, such as a person: the radio button at the start, an optional `lead` such as their avatar, and the `title`. The row is a `label`, so a tap anywhere on it chooses it, and it greys out with its radio button. Put the list in a `Card` inside the group, so the group names the rows and the list reaches the card's edges. Every other prop of both goes to the input: `name`, `value`, `checked` or `defaultChecked`, `onChange`, `required`, `disabled` and the rest, and `ref` reaches the input, so React Hook Form's `register` works on it. In forced colours, the cards take the system's colours, and the highlight colour when chosen.
+
 `Select` is a field that opens a list of choices, for a short list such as the room of a task or how often it comes back. It is Base UI's select inside the same Field, so its label, description and error work as the text field's do, and its button looks like a text field with a chevron at the end. The list opens under the field, at least as wide as it, inside the same landmark of the page. Each choice can show a `lead` before its label, such as an icon or a person's avatar, and the chosen one shows it in the field too. A long choice wraps in the list, and the field cuts the chosen one short with an ellipsis.
 
 | Prop                            | What it does                                                                                                                          |
@@ -505,6 +514,7 @@ import {
   Avatar,
   AvatarGroup,
   Button,
+  Card,
   Checkbox,
   CheckboxGroup,
   Chip,
@@ -520,6 +530,9 @@ import {
   PageHeader,
   PageSection,
   ProgressBar,
+  RadioCard,
+  RadioGroup,
+  RadioRow,
   Select,
   SwitchRow,
   Table,
@@ -558,6 +571,18 @@ import {
   <Checkbox label="EMA 20/50" value="ema-20-50" {...register('strategies')} />
   <Checkbox label="EMA 9/21" value="ema-9-21" {...register('strategies')} />
 </CheckboxGroup>
+<RadioGroup label="What kind of home?" columns={2}>
+  <RadioCard name="kind" value="couple">Couple</RadioCard>
+  <RadioCard name="kind" value="share" defaultChecked>Flat share</RadioCard>
+</RadioGroup>
+<RadioGroup aria-label="To">
+  <Card>
+    <List>
+      <RadioRow name="to" value="ben" title="Ben" lead={<Avatar name="Ben" />} defaultChecked />
+      <RadioRow name="to" value="lucia" title="Lucía" lead={<Avatar name="Lucía" />} />
+    </List>
+  </Card>
+</RadioGroup>
 <Select label="Room" name="room" options={rooms} placeholder="Choose a room" />
 <ChipGroup label="Rooms">
   <ToggleChip name="rooms" value="kitchen" defaultChecked>Kitchen</ToggleChip>

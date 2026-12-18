@@ -94,6 +94,13 @@ export { Meter } from './progress-bar/meter.tsx';
 export type { ProgressBarProps } from './progress-bar/progress-bar.tsx';
 export { ProgressBar } from './progress-bar/progress-bar.tsx';
 export type {
+  RadioCardProps,
+  RadioGroupColumns,
+  RadioGroupProps,
+  RadioRowProps,
+} from './radio-group/radio-group.tsx';
+export { RadioCard, RadioGroup, RadioRow } from './radio-group/radio-group.tsx';
+export type {
   SegmentButtonProps,
   SegmentedControlProps,
   SegmentLinkProps,
