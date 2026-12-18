@@ -5,19 +5,19 @@ import { expect, fn, waitFor } from 'storybook/test';
 import { Avatar } from '../avatar/avatar.tsx';
 import { Button } from '../button/button.tsx';
 import { Card } from '../card/card.tsx';
-import { Icon } from '../icon/icon.tsx';
+import { Icon, type IconName } from '../icon/icon.tsx';
 import { List } from '../list/list.tsx';
 import { RadioCard, RadioGroup, RadioRow } from './radio-group.tsx';
 
 const submitted = fn();
 const handedOver = fn();
 
-const kinds = [
-  { value: 'couple', label: 'Couple' },
-  { value: 'share', label: 'Flat share' },
-  { value: 'family', label: 'Family' },
-  { value: 'coliving', label: 'Co-living' },
-  { value: 'other', label: 'Other' },
+const kinds: { value: string; label: string; icon: IconName }[] = [
+  { value: 'couple', label: 'Couple', icon: 'heart' },
+  { value: 'share', label: 'Flat share', icon: 'building' },
+  { value: 'family', label: 'Family', icon: 'users' },
+  { value: 'coliving', label: 'Co-living', icon: 'hotel' },
+  { value: 'other', label: 'Other', icon: 'house-plus' },
 ];
 
 const stack: CSSProperties = {
@@ -47,7 +47,7 @@ const meta = {
             name="kind"
             value={kind.value}
             defaultChecked={kind.value === 'share'}
-            lead={<Icon name="house" />}
+            lead={<Icon name={kind.icon} />}
           >
             {kind.label}
           </RadioCard>
@@ -294,10 +294,10 @@ export const Disabled: Story = {
   render: () => (
     <div style={stack}>
       <RadioGroup label="What kind of home?" columns={2} disabled>
-        <RadioCard name="kind" value="couple" lead={<Icon name="house" />}>
+        <RadioCard name="kind" value="couple" lead={<Icon name="heart" />}>
           Couple
         </RadioCard>
-        <RadioCard name="kind" value="share" defaultChecked lead={<Icon name="house" />}>
+        <RadioCard name="kind" value="share" defaultChecked lead={<Icon name="building" />}>
           Flat share
         </RadioCard>
       </RadioGroup>
@@ -359,12 +359,12 @@ export const Disabled: Story = {
   },
 };
 
-const tipos = [
-  { value: 'couple', label: 'Pareja' },
-  { value: 'share', label: 'Piso compartido' },
-  { value: 'family', label: 'Familia' },
-  { value: 'coliving', label: 'Co-living' },
-  { value: 'other', label: 'Otra' },
+const tipos: { value: string; label: string; icon: IconName }[] = [
+  { value: 'couple', label: 'Pareja', icon: 'heart' },
+  { value: 'share', label: 'Piso compartido', icon: 'building' },
+  { value: 'family', label: 'Familia', icon: 'users' },
+  { value: 'coliving', label: 'Co-living', icon: 'hotel' },
+  { value: 'other', label: 'Otra', icon: 'house-plus' },
 ];
 
 export const InSpanish: Story = {
@@ -372,7 +372,12 @@ export const InSpanish: Story = {
     <div style={stack}>
       <RadioGroup label="¿Qué tipo de hogar?" columns={2}>
         {tipos.map((tipo) => (
-          <RadioCard key={tipo.value} name="tipo" value={tipo.value} lead={<Icon name="house" />}>
+          <RadioCard
+            key={tipo.value}
+            name="tipo"
+            value={tipo.value}
+            lead={<Icon name={tipo.icon} />}
+          >
             {tipo.label}
           </RadioCard>
         ))}
@@ -424,11 +429,11 @@ export const InSpanish: Story = {
 export const ServerMarkup: Story = {
   render: () => <p>The play function renders radio groups on the server.</p>,
   play: async () => {
-    const house = renderToStaticMarkup(<Icon name="house" />);
+    const building = renderToStaticMarkup(<Icon name="building" />);
     const user = renderToStaticMarkup(<Icon name="circle-user" />);
     const cards = renderToStaticMarkup(
       <RadioGroup label="What kind of home?" columns={2} className="mine">
-        <RadioCard name="kind" value="share" defaultChecked lead={<Icon name="house" />}>
+        <RadioCard name="kind" value="share" defaultChecked lead={<Icon name="building" />}>
           Flat share
         </RadioCard>
         <RadioCard name="kind" value="other" className="mine" lead={false}>
@@ -438,7 +443,7 @@ export const ServerMarkup: Story = {
     );
     await expect(cards).not.toContain('style=');
     await expect(cards).toBe(
-      `<fieldset class="ds-radio-group mine"><legend class="ds-radio-group__label">What kind of home?</legend><div class="ds-radio-group__options" data-columns="2"><label class="ds-radio-card"><input type="radio" class="ds-radio-card__input" name="kind" checked="" value="share"/><span class="ds-radio-card__box"></span><span class="ds-radio-card__lead" aria-hidden="true">${house}</span><span class="ds-radio-card__title">Flat share</span></label><label class="ds-radio-card mine"><input type="radio" class="ds-radio-card__input" name="kind" value="other"/><span class="ds-radio-card__box"></span><span class="ds-radio-card__title">Other</span></label></div></fieldset>`
+      `<fieldset class="ds-radio-group mine"><legend class="ds-radio-group__label">What kind of home?</legend><div class="ds-radio-group__options" data-columns="2"><label class="ds-radio-card"><input type="radio" class="ds-radio-card__input" name="kind" checked="" value="share"/><span class="ds-radio-card__box"></span><span class="ds-radio-card__lead" aria-hidden="true">${building}</span><span class="ds-radio-card__title">Flat share</span></label><label class="ds-radio-card mine"><input type="radio" class="ds-radio-card__input" name="kind" value="other"/><span class="ds-radio-card__box"></span><span class="ds-radio-card__title">Other</span></label></div></fieldset>`
     );
     const rows = renderToStaticMarkup(
       <RadioGroup aria-label="To">
