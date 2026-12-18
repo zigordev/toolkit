@@ -29,6 +29,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `Tile`             | One key number: a small muted label over the number in bold, such as Points and 117                                                                                                                                                                          |
 | `DescriptionList`  | Short facts in rows, each a small muted label at the start and its value at the end, such as a round's deadline                                                                                                                                              |
 | `DescriptionItem`  | One fact of a `DescriptionList`: its label and its value. `total` marks a last row that adds up the rows above                                                                                                                                               |
+| `Disclosure`       | A card whose title row opens and closes what it holds, such as a group of settings: the title, an optional muted end such as 3 of 4 on, and a chevron                                                                                                        |
 | `Table`            | Rows of data under column headers, such as a run's orders or a pool's standings, named by its caption. It scrolls sideways in its frame, or stacks each row on a phone                                                                                       |
 | `TableHead`        | The header rows of a `Table`                                                                                                                                                                                                                                 |
 | `TableBody`        | The rows of data of a `Table`                                                                                                                                                                                                                                |
@@ -379,6 +380,7 @@ Inside the navigation, every product's pages follow one look, as [record 0068](.
 | `SegmentedControl` and `Segment`        | Two or more options side by side on a sunken track, the chosen one raised with a hairline ring                                                                                                                                                                                          |
 | `List` and `ListRow`                    | Rows of one kind inside a card, with a hairline between them. A row holds an optional place number and lead, the title in semibold with an optional muted detail under it, an optional bold value, and an end such as a pill or a small button                                          |
 | `DescriptionList` and `DescriptionItem` | Short facts, such as a round's official close or a run's open position. Each is a row with its label, small and muted, at the start and its value at the end, and a hairline between rows                                                                                               |
+| `Disclosure`                            | A card that opens and closes: a row with the title in semibold, an optional muted end, such as a count, and a chevron that turns when it opens                                                                                                                                          |
 | `Table` and its parts                   | Rows of data under column headers, such as a run's orders or a pool's standings. Headers small, muted and semibold, numbers with figures of one width at the end, and a hairline between rows                                                                                           |
 | `ProgressBar` and `Meter`               | How far along something is: a bar 8 px high on a sunken track, filled with the accent from its start. `ProgressBar` is for a job that runs, and `Meter` for an amount out of a known whole, with an optional mark at a target, such as a person's share                                 |
 
@@ -409,6 +411,8 @@ In a card, a `List` reaches the card's edges, and the start of each row lines up
 A row that is a link or a button holds no other link or button, so actions go on a plain row. A setting that takes effect at once is a `SwitchRow`, a row of the same look with a switch at its end, which [the fields](#the-fields) describe. `current` says `aria-current="true"` and tints the row with the accent's soft fill, for the group open now or the person's own row in standings. Every row is at least 48 px high, enough for a finger. A long title or detail wraps onto more lines, so no word is cut, and a value of 0 still shows. Through `render`, the row clones the element it is given, so it needs no script in the browser.
 
 A `DescriptionList` keeps short values, such as a date or a score, on the same line as their labels, at the end of the row. A value too long to sit beside its label moves under it and starts at the same edge, so a sentence reads from its start on a phone and on a computer. `total` marks a last row that adds up the rows above, such as the points of a match, with its label and value in semibold and the default text colour. In a card, the first row starts right under the title and the last row ends at the card's padding. It is a description list, so assistive technology reads each label with its value. It holds no script, so a server component can render it.
+
+A `Disclosure` keeps part of a page closed until it is needed, such as the groups of a pool's points for player actions. It is the browser's own `details` element, and its `summary` is the title row: a tap or a click anywhere on the row opens or closes it, and so do Enter and Space when the row has the focus. Assistive technology reads the row's text and whether it is open. It needs no script, so it works before the page's script runs, and a server component can render it. That is why it is not Base UI's collapsible, whose button does nothing until the script runs. `title` is the row's text, in semibold. `end` adds muted text before the chevron, such as how many settings of the group are on. `open` opens it at first, and `onToggle` runs each time it opens or closes. Inside, the content sits 12 px from the frame at the top and bottom and 16 px at the sides, under a hairline. A `List` reaches the frame's edges instead, as in a card, and the start of each row lines up with the title. The chevron turns when it opens, at once when the system asks for reduced motion. In forced colours, the row takes the browser's own colours for a summary, and its focus ring the highlight colour.
 
 A `Table` shows rows of data under column headers, such as a run's orders or a pool's standings. Its `caption` names it. The caption is hidden on screen, because a card's title or the page's heading already says it, and assistive technology reads it as the table's name. Headers are small, muted and semibold. `numeric` on a header and on the cells below it gives figures of one width, aligned at the end. `rowHeader` makes a cell the header of its row, such as a member's name, in semibold. `current` on a row says `aria-current="true"` and tints it with the accent's soft fill, such as the person's own row in standings. A row in `TableFoot` adds up the rows above, in semibold under a stronger line. A link in a cell is semibold, in the text's colour, and underlined under the pointer. On its own, the table sits in a frame with a hairline border and a card's corners. In a card, it reaches the card's edges like a `List`, and its first column lines up with the card's title. In forced colours, the current row takes an outline in the system's highlight colour.
 
@@ -507,6 +511,7 @@ import {
   ChipGroup,
   DescriptionItem,
   DescriptionList,
+  Disclosure,
   Icon,
   LinkButton,
   List,
@@ -572,6 +577,12 @@ import {
   <DescriptionItem label="Created" value="Wed 17 Dec, 09:40" />
   <DescriptionItem label="Words" value="1,240" />
 </DescriptionList>
+<Disclosure title="Attack" end="3 of 4 on" open>
+  <List>
+    <SwitchRow title="Goal" name="goal" defaultChecked />
+    <SwitchRow title="Penalty goal" name="penalty" />
+  </List>
+</Disclosure>
 <Table caption="Latest orders">
   <TableHead>
     <TableRow>

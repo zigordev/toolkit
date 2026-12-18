@@ -53,6 +53,8 @@ export type {
   DescriptionListProps,
 } from './description-list/description-list.tsx';
 export { DescriptionItem, DescriptionList } from './description-list/description-list.tsx';
+export type { DisclosureProps } from './disclosure/disclosure.tsx';
+export { Disclosure } from './disclosure/disclosure.tsx';
 export type {
   GroupSwitcherProps,
   SwitcherGroup,
