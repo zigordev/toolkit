@@ -14,6 +14,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `SelectOption`     | The type of one choice of `Select`: its value, its label, an optional `lead` shown before the label, and whether it is disabled                                                                                                                              |
 | `NumberStepper`    | A number between a minus and a plus button, for a small count such as goals, points or a share, which a person can also type                                                                                                                                 |
 | `Checkbox`         | A labelled checkbox, with an optional description                                                                                                                                                                                                            |
+| `CheckboxGroup`    | A labelled set of checkboxes that answer one question, in one column or two, with an optional description and error                                                                                                                                          |
 | `Switch`           | An on and off control for a setting that takes effect at once: the browser's own checkbox, drawn as a switch. It takes its name from `aria-labelledby` or `aria-label`                                                                                       |
 | `SwitchRow`        | A row of a `List` with a switch at its end, such as Push notifications: its title names the switch, an optional detail describes it, and a tap anywhere on the row turns it on or off                                                                        |
 | `ChipGroup`        | A few chips under one label, such as the rooms of a home, side by side, wrapping onto more lines when they do not fit                                                                                                                                        |
@@ -268,6 +269,8 @@ Every other prop goes to the input or the text area: `name`, `type`, `autoComple
 
 `Checkbox` is the browser's own checkbox, coloured with the accent role, with its label beside it. It is not Base UI's checkbox, because that one renders its hidden input with an inline `style` attribute, and the strict content security policy of the web apps blocks inline styles. The browser's checkbox needs no script, works in a plain form, and keeps its own keyboard and forced-colours behaviour.
 
+`CheckboxGroup` gathers the checkboxes that answer one question, such as the strategies the trading bot may use. It is the browser's own `fieldset`, and its `label` is the `legend`, so assistive technology reads the question when the focus enters the group, and the group needs no script. A page whose heading already asks the question names the group with `aria-labelledby` instead, and `aria-label` works too. The checkboxes stack in one column, 16 px apart. `columns={2}` puts them in two columns while each column can be at least 16 rem wide, and back in one column on a narrower screen, such as a phone. `description` adds a hint below the checkboxes, and `error` adds a message in the danger colour, such as "Choose at least one strategy." Both are read with the group's name. `disabled` turns off every checkbox in the group. Each checkbox keeps its own `name` and `value`, so a form sends every chosen value under that name, and React Hook Form's `register` with one name gives an array. Every other prop goes to the `fieldset`.
+
 `Switch` turns a setting on or off at once, such as push notifications or a reminder. A choice that waits for a Save button is a `Checkbox` instead. The switch is the browser's own checkbox with `role="switch"`, drawn as a track with a thumb, for the same reason as the checkbox: it needs no script, works in a plain form, and a server component can render it. Assistive technology reads it as a switch, on or off. Off, the track is sunken, with the field's border and a muted thumb at the start. On, the track takes the accent and the thumb moves to the end, so the state never rests on colour alone. It is 52 px wide and 32 px high, as high as a small button. `disabled` greys it out. In forced colours, it takes the system's colours, and the highlight colour when it is on.
 
 `SwitchRow` puts a switch at the end of a row of a `List`, as a page of settings shows it. The row is a `label`, so a tap anywhere on it turns the switch on or off, and it greys out with its switch. Its `title` names the switch, and its optional `detail` describes it, so assistive technology reads the title first and the detail after the state. Outside a list, a `Switch` takes its name from a visible title with `aria-labelledby`, such as a card's title, or from `aria-label`. To save a change at once, put the switches in a form and send it from `onChange` with `requestSubmit()`. Every other prop of both goes to the input: `name`, `value`, `checked` or `defaultChecked`, `onChange`, `disabled` and the rest, and `ref` reaches the input, so React Hook Form's `register` works on it.
@@ -483,6 +486,7 @@ import {
   AvatarGroup,
   Button,
   Checkbox,
+  CheckboxGroup,
   Chip,
   ChipGroup,
   DescriptionItem,
@@ -516,6 +520,10 @@ import {
 <TextField label="Title" error={errors.title?.message} {...register('title')} />
 <TextArea label="Body" rows={6} {...register('body')} />
 <Checkbox label="Done" {...register('done')} />
+<CheckboxGroup label="Strategies it may use" columns={2}>
+  <Checkbox label="EMA 20/50" value="ema-20-50" {...register('strategies')} />
+  <Checkbox label="EMA 9/21" value="ema-9-21" {...register('strategies')} />
+</CheckboxGroup>
 <List>
   <SwitchRow title="Push notifications" name="push" defaultChecked />
 </List>
