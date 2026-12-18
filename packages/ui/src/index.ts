@@ -123,7 +123,7 @@ export {
 } from './table/table.tsx';
 export type { TextAreaProps, TextFieldProps } from './text-field/text-field.tsx';
 export { TextArea, TextField } from './text-field/text-field.tsx';
-export type { TileProps, TilesProps } from './tile/tile.tsx';
+export type { TileProps, TilesLayout, TilesProps } from './tile/tile.tsx';
 export { Tile, Tiles } from './tile/tile.tsx';
 export type {
   ToastAction,

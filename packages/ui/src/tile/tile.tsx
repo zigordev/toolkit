@@ -1,7 +1,10 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { classNames } from '../internal/class-names.ts';
 
+export type TilesLayout = 'stack' | 'pairs' | 'row';
+
 export type TilesProps = Omit<ComponentPropsWithRef<'dl'>, 'className' | 'children'> & {
+  layout?: TilesLayout;
   className?: string;
   children: ReactNode;
 };
@@ -12,9 +15,13 @@ export type TileProps = Omit<ComponentPropsWithRef<'div'>, 'className' | 'childr
   className?: string;
 };
 
-export function Tiles({ className, children, ...props }: TilesProps) {
+export function Tiles({ layout = 'stack', className, children, ...props }: TilesProps) {
   return (
-    <dl {...props} className={classNames('ds-tiles', className)}>
+    <dl
+      {...props}
+      className={classNames('ds-tiles', className)}
+      data-layout={layout === 'stack' ? undefined : layout}
+    >
       {children}
     </dl>
   );

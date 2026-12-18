@@ -5,6 +5,11 @@
     margin: 0;
   }
 
+  .ds-tiles[data-layout="row"] {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
   @media (width >= 37.5rem) {
     .ds-tiles {
       grid-auto-columns: minmax(0, 1fr);
@@ -38,5 +43,15 @@
     font-variant-numeric: tabular-nums;
     line-height: var(--ds-font-line-height-tight);
     overflow-wrap: anywhere;
+  }
+
+  @media (width < 37.5rem) {
+    .ds-tiles[data-layout="pairs"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ds-tiles[data-layout="pairs"] > .ds-tile:nth-child(odd):last-child {
+      grid-column: 1 / -1;
+    }
   }
 }
