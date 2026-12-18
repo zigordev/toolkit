@@ -525,17 +525,48 @@ describe('the screen tests of a mobile app', () => {
     expect(steps).not.toContain('openurl');
   });
 
-  it("keep only the screenshots of a failed flow, for seven days, and never Maestro's logs, which keep the test passwords", () => {
+  it("keep only the screenshots of a failed flow and the pictures of the parts, for seven days, and never Maestro's logs, which keep the test passwords", () => {
     for (const name of screens) {
       const steps = job(workflow, name);
       const kept = [...steps.matchAll(/^ {10}path: (.+)$/gm)].map((match) => match[1]);
 
-      expect(kept).toEqual(['~/.maestro/tests/**/*.png']);
+      expect(kept).toEqual(['~/.maestro/tests/**/*.png', '~/.maestro/tests/**/parts-*.png']);
       expect(steps).toMatch(
         / {6}- name: Keep the screenshots of a failed flow\n {8}if: failure\(\)\n {8}uses: actions\/upload-artifact@[0-9a-f]{40} # v\d+\.\d+\.\d+\n/
       );
-      expect(steps).toContain('          retention-days: 7\n');
+      expect(steps.split('          retention-days: 7\n')).toHaveLength(3);
     }
+  });
+
+  it('keep the pictures of the parts on every run that is not cancelled, as parts-ios and parts-android', () => {
+    for (const name of screens) {
+      const steps = job(workflow, name);
+      const step = steps.slice(steps.indexOf('      - name: Keep the pictures of the parts\n'));
+
+      expect(step).toMatch(
+        /^ {6}- name: Keep the pictures of the parts\n {8}if: \$\{\{ !cancelled\(\) \}\}\n {8}uses: actions\/upload-artifact@[0-9a-f]{40} # v\d+\.\d+\.\d+\n {8}with:\n/
+      );
+      expect(step).toContain(
+        `          name: ${name.replace('screens', 'parts')}\n          path: ~/.maestro/tests/**/parts-*.png\n`
+      );
+    }
+  });
+
+  it('build both phone apps with the parts screen switched on, in their build steps alone', () => {
+    const builds = {
+      'screens-ios': '      - name: Build the app and put it on the simulator\n',
+      'screens-android': '      - name: Build the app and put it on the emulator\n',
+    };
+    for (const [name, title] of Object.entries(builds)) {
+      const steps = job(workflow, name);
+      const named = steps.indexOf(title);
+      const flag = steps.indexOf('          EXPO_PUBLIC_PARTS_SCREEN: "1"\n');
+
+      expect(named).toBeGreaterThan(-1);
+      expect(flag).toBeGreaterThan(named);
+      expect(steps.indexOf('      - name: ', named + 1)).toBeGreaterThan(flag);
+    }
+    expect(workflow.split('EXPO_PUBLIC_PARTS_SCREEN')).toHaveLength(3);
   });
 
   it("show the phone's last screen and the app's log in the job's own log when a flow fails", () => {
