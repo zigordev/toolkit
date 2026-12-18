@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the tiles, the description lists, the cards, the pills, the progress bars and meters, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the tiles, the description lists, the tables, the cards, the pills, the progress bars and meters, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -26,6 +26,13 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `Tile`             | One key number: a small muted label over the number in bold, such as Points and 117                                                                                                                                                                          |
 | `DescriptionList`  | Short facts in rows, each a small muted label at the start and its value at the end, such as a round's deadline                                                                                                                                              |
 | `DescriptionItem`  | One fact of a `DescriptionList`: its label and its value. `total` marks a last row that adds up the rows above                                                                                                                                               |
+| `Table`            | Rows of data under column headers, such as a run's orders or a pool's standings, named by its caption. It scrolls sideways in its frame, or stacks each row on a phone                                                                                       |
+| `TableHead`        | The header rows of a `Table`                                                                                                                                                                                                                                 |
+| `TableBody`        | The rows of data of a `Table`                                                                                                                                                                                                                                |
+| `TableFoot`        | An optional last row that adds up the rows above, in semibold                                                                                                                                                                                                |
+| `TableRow`         | One row. `current` marks the person's own row, such as theirs in standings                                                                                                                                                                                   |
+| `TableHeaderCell`  | The header of a column. `numeric` aligns it with a column of numbers                                                                                                                                                                                         |
+| `TableCell`        | One cell. `numeric` holds a number, `rowHeader` makes it the header of its row, and `label` names it when the row stacks                                                                                                                                     |
 | `Card`             | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or one small button at the end, and any content below. A link in the title opens from anywhere on the card                                    |
 | `Pill`             | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`)                                                                                                                                                 |
 | `ProgressBar`      | How far a job has run, such as a backtest or a download: the browser's own `progress`, drawn as a bar that fills with the product's accent                                                                                                                   |
@@ -330,7 +337,7 @@ An action chip is a button, a `type="button"` unless it is told otherwise, and h
 
 ### The content of a page
 
-Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Seven components draw it. None of them holds state, so a server component can render each.
+Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Eight components draw it. None of them holds state, so a server component can render each.
 
 | Component                               | What it draws                                                                                                                                                                                                                                                         |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -340,6 +347,7 @@ Inside the navigation, every product's pages follow one look, as [record 0068](.
 | `SegmentedControl` and `Segment`        | Two or more options side by side on a sunken track, the chosen one raised with a hairline ring                                                                                                                                                                        |
 | `List` and `ListRow`                    | Rows of one kind inside a card, with a hairline between them. A row holds an optional place number and lead, the title in semibold with an optional muted detail under it, an optional bold value, and an end such as a pill or a small button                        |
 | `DescriptionList` and `DescriptionItem` | Short facts, such as a round's official close or a run's open position. Each is a row with its label, small and muted, at the start and its value at the end, and a hairline between rows                                                                             |
+| `Table` and its parts                   | Rows of data under column headers, such as a run's orders or a pool's standings. Headers small, muted and semibold, numbers with figures of one width at the end, and a hairline between rows                                                                         |
 | `ProgressBar` and `Meter`               | How far along something is: a bar 8 px high on a sunken track, filled with the accent from its start. `ProgressBar` is for a job that runs, and `Meter` for an amount out of a known whole, with an optional mark at a target, such as a person's share               |
 
 None of them casts a shadow, because a shadow belongs to what floats over the page, such as a menu or a dialog. A number keeps the default text colour, and a pill beside it says the state, so the state never rests on colour alone.
@@ -357,6 +365,10 @@ In a card, a `List` reaches the card's edges, and the start of each row lines up
 A row that is a link or a button holds no other link or button, so actions go on a plain row. A setting that takes effect at once is a `SwitchRow`, a row of the same look with a switch at its end, which [the fields](#the-fields) describe. `current` says `aria-current="true"` and tints the row with the accent's soft fill, for the group open now or the person's own row in standings. Every row is at least 48 px high, enough for a finger. A long title or detail wraps onto more lines, so no word is cut, and a value of 0 still shows. Through `render`, the row clones the element it is given, so it needs no script in the browser.
 
 A `DescriptionList` keeps short values, such as a date or a score, on the same line as their labels, at the end of the row. A value too long to sit beside its label moves under it and starts at the same edge, so a sentence reads from its start on a phone and on a computer. `total` marks a last row that adds up the rows above, such as the points of a match, with its label and value in semibold and the default text colour. In a card, the first row starts right under the title and the last row ends at the card's padding. It is a description list, so assistive technology reads each label with its value. It holds no script, so a server component can render it.
+
+A `Table` shows rows of data under column headers, such as a run's orders or a pool's standings. Its `caption` names it. The caption is hidden on screen, because a card's title or the page's heading already says it, and assistive technology reads it as the table's name. Headers are small, muted and semibold. `numeric` on a header and on the cells below it gives figures of one width, aligned at the end. `rowHeader` makes a cell the header of its row, such as a member's name, in semibold. `current` on a row says `aria-current="true"` and tints it with the accent's soft fill, such as the person's own row in standings. A row in `TableFoot` adds up the rows above, in semibold under a stronger line. A link in a cell is semibold, in the text's colour, and underlined under the pointer. On its own, the table sits in a frame with a hairline border and a card's corners. In a card, it reaches the card's edges like a `List`, and its first column lines up with the card's title. In forced colours, the current row takes an outline in the system's highlight colour.
+
+A table has two layouts. `scroll`, the default, keeps each row on one line. When the table is wider than the page, it scrolls sideways inside its frame, and the page itself never does. `stack` lets long text wrap, and below 600 px it turns each row into a block, as the trading bot's runs show on a phone: the row's header on top as its title, then one line for each cell, with its `label`, small and muted, at the start and its value at the end. In both, the frame is a region named by the caption, and it takes the keyboard's focus, so the arrow keys scroll a table that is wider than the page.
 
 A `ProgressBar` shows how far a job has run, such as a backtest or the download of a year of prices. A `Meter` shows an amount out of a known whole, such as a person's points this week out of 60, or the points a home has toward its goal. Assistive technology reads the first as a progress bar and the second as a meter, so pick by what the number is, not by how it looks. Both take `value` and `max`, which is 100 unless said, and keep the value between 0 and `max`. Each needs a name, from `aria-label`, or from `aria-labelledby` and a heading or title on the page. When the number is not a percentage, such as 30 points, `aria-valuetext` says it in words.
 
@@ -458,6 +470,12 @@ import {
   ProgressBar,
   Select,
   SwitchRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
   TextArea,
   TextField,
   ToggleChip,
@@ -495,6 +513,20 @@ import {
   <DescriptionItem label="Created" value="Wed 17 Dec, 09:40" />
   <DescriptionItem label="Words" value="1,240" />
 </DescriptionList>
+<Table caption="Latest orders">
+  <TableHead>
+    <TableRow>
+      <TableHeaderCell>Time</TableHeaderCell>
+      <TableHeaderCell numeric>Price</TableHeaderCell>
+    </TableRow>
+  </TableHead>
+  <TableBody>
+    <TableRow>
+      <TableCell rowHeader>14:02</TableCell>
+      <TableCell numeric>61,840.20</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
 <ProgressBar value={62} aria-label="Filling in history" />
 <Meter value={30} max={60} target={40} aria-label="Your points this week" aria-valuetext="30 points" />
 <Avatar name="Ada Lovelace" src={photoUrl} />

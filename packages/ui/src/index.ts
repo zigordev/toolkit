@@ -102,6 +102,25 @@ export type { SwitchProps } from './switch/switch.tsx';
 export { Switch } from './switch/switch.tsx';
 export type { SwitchRowProps } from './switch/switch-row.tsx';
 export { SwitchRow } from './switch/switch-row.tsx';
+export type {
+  TableBodyProps,
+  TableCellProps,
+  TableFootProps,
+  TableHeaderCellProps,
+  TableHeadProps,
+  TableLayout,
+  TableProps,
+  TableRowProps,
+} from './table/table.tsx';
+export {
+  Table,
+  TableBody,
+  TableCell,
+  TableFoot,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from './table/table.tsx';
 export type { TextAreaProps, TextFieldProps } from './text-field/text-field.tsx';
 export { TextArea, TextField } from './text-field/text-field.tsx';
 export type { TileProps, TilesProps } from './tile/tile.tsx';
