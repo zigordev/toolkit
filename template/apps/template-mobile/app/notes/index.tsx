@@ -137,6 +137,8 @@ function NotesList() {
     </View>
   );
 
+  const filtered = isFiltered(filter);
+
   const empty = showsFailure(notes) ? (
     <View style={{ gap: tokens['space-4'] }}>
       <Alert tone="danger" testID="notes-failed">
@@ -152,7 +154,18 @@ function NotesList() {
       </Button>
     </View>
   ) : notes.isPending ? undefined : (
-    <Body testID="notes-empty">{isFiltered(filter) ? t('notes.noMatch') : t('notes.empty')}</Body>
+    <View style={{ gap: tokens['space-2'] }}>
+      <Body testID="notes-empty">{filtered ? t('notes.noMatch') : t('notes.emptyTitle')}</Body>
+      <Text
+        style={{
+          color: tokens['color-fg-muted'],
+          fontSize: tokens['font-size-md'],
+          lineHeight: lineHeight(tokens['font-size-md'], tokens['font-line-height-normal']),
+        }}
+      >
+        {filtered ? t('notes.noMatchText') : t('notes.emptyText')}
+      </Text>
+    </View>
   );
 
   const footer = notes.hasNextPage ? (

@@ -1,4 +1,4 @@
-import { LinkButton } from '@zigordev/ui';
+import { LinkButton, PageHeader } from '@zigordev/ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -21,7 +21,7 @@ export default async function SignIn({ searchParams }: SignInProps) {
   const t = await getTranslations('signIn');
   return (
     <>
-      <h1>{t('title')}</h1>
+      <PageHeader title={t('title')} />
       <SignInForm next={next} />
       <p className={styles.actions}>
         {t('noAccount')}

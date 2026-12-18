@@ -106,7 +106,7 @@ describe('the notes list', () => {
   it("lists the person's notes from the API, with the person's cookie, and the way to a new one", async () => {
     const html = await list();
 
-    expect(html).toContain(`<h1>${asHtml(t('notes.title'))}</h1>`);
+    expect(html).toContain(`<h1 class="ds-page-header__title">${asHtml(t('notes.title'))}</h1>`);
     expect(html).toContain(
       `<div class="ds-card__title"><a href="/notes/${note.id}">Buy milk</a></div>`
     );
@@ -116,7 +116,7 @@ describe('the notes list', () => {
     expect(html).toContain(
       `<span class="ds-pill" data-tone="accent">${asHtml(t('notes.open'))}</span>`
     );
-    expect(html).toContain('href="/notes/new"');
+    expect(html).toMatch(/<div class="ds-page-header__end"><a [^>]*href="\/notes\/new"/);
     expect(seen.find((call) => call.path === '/api/v1/notes')).toEqual({
       path: '/api/v1/notes',
       cookie: 'template.session_token=abc',
@@ -185,8 +185,23 @@ describe('the notes list', () => {
   it('says when there is no note yet, and when none matches', async () => {
     answerNotes = (_url, response) => json(response, 200, { items: [] });
 
-    expect(await list()).toContain(asHtml(t('notes.empty')));
-    expect(await list({ q: 'tea' })).toContain(asHtml(t('notes.noMatch')));
+    const empty = await list();
+    expect(empty).toContain(
+      `<div class="ds-empty-state__title">${asHtml(t('notes.emptyTitle'))}</div>`
+    );
+    expect(empty).toContain(
+      `<p class="ds-empty-state__description">${asHtml(t('notes.emptyText'))}</p>`
+    );
+    const searches: Record<string, string>[] = [{ q: 'tea' }, { status: 'done' }];
+    for (const search of searches) {
+      const none = await list(search);
+      expect(none).toContain(
+        `<div class="ds-empty-state__title">${asHtml(t('notes.noMatch'))}</div>`
+      );
+      expect(none).toContain(
+        `<p class="ds-empty-state__description">${asHtml(t('notes.noMatchText'))}</p>`
+      );
+    }
   });
 
   it('offers the next page when the API has one', async () => {
@@ -223,7 +238,7 @@ describe('one note', () => {
 
     const html = render(await one(note.id));
 
-    expect(html).toContain('<h1>Buy milk</h1>');
+    expect(html).toContain('<h1 class="ds-page-header__title">Buy milk</h1>');
     expect(html).toContain('value="Buy milk"');
     expect(html).toContain('Two litres</textarea>');
     expect(html).toContain(`>${asHtml(t('notes.delete'))}</button>`);
@@ -260,7 +275,7 @@ describe('a new note', () => {
 
     const html = render(await NewNote());
 
-    expect(html).toContain(`<h1>${asHtml(t('notes.newTitle'))}</h1>`);
+    expect(html).toContain(`<h1 class="ds-page-header__title">${asHtml(t('notes.newTitle'))}</h1>`);
     expect(html).toContain(
       `<span class="ds-breadcrumbs__current" aria-current="page">${asHtml(t('notes.newTitle'))}</span>`
     );

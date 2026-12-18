@@ -14,8 +14,10 @@ describe('the pages for a missing page and a failure', () => {
 
     const html = renderToStaticMarkup(await NotFound());
 
-    expect(html).toContain(`<h1>${asHtml(t('notFound.title'))}</h1>`);
-    expect(html).toContain(`<p>${asHtml(t('notFound.text'))}</p>`);
+    expect(html).toContain(`<h1 class="ds-page-header__title">${asHtml(t('notFound.title'))}</h1>`);
+    expect(html).toContain(
+      `<p class="ds-page-header__description">${asHtml(t('notFound.text'))}</p>`
+    );
     expect(html).toMatch(/href="\/"/);
   });
 
@@ -28,7 +30,10 @@ describe('the pages for a missing page and a failure', () => {
       </NextIntlClientProvider>
     );
 
-    expect(html).toContain(`<h1>${asHtml(t('failure.title'))}</h1>`);
+    expect(html).toContain(`<h1 class="ds-page-header__title">${asHtml(t('failure.title'))}</h1>`);
+    expect(html).toContain(
+      `<p class="ds-page-header__description">${asHtml(t('failure.text'))}</p>`
+    );
     expect(html).toContain(`>${asHtml(t('failure.retry'))}</button>`);
   });
 });

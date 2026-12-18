@@ -30,6 +30,8 @@ Every pull request that changes what a person can see or do changes this page to
 
 Someone who tries to sign up with an address that already has an account gets no error on the page. The owner of the address gets an email instead, at most once in ten minutes.
 
+On `/notes`, "New note" sits at the end of the page's title. Before the first note, the page says that there are no notes yet where the list would be. A search or a filter that finds nothing says that no note matches, and suggests another search or all the notes.
+
 ### On the phone app
 
 The phone app is for iOS and Android. Until its first release it runs on the laptop's iOS simulator and Android emulator. It talks to the API, in the phone's language and its light or dark setting, and gives a person with an account their notes. An account is made on the web.
@@ -45,6 +47,8 @@ The phone app is for iOS and Android. Until its first release it runs on the lap
 | Turn on notifications | "Turn on notifications" on the account | The phone asks for permission, and the API keeps the phone, so that it can send it a notification. A build without a Firebase project says that it cannot receive notifications |
 | Send a test           | "Send a test notification"             | A notification reaches each of the person's phones within a few seconds, at most once a minute. On Android its small icon is the logo                                           |
 | Sign out              | "Sign out" on the account              | Signs out, forgets the person's notes on the phone, and goes back to the start screen                                                                                           |
+
+In "Your notes", before the first note, the list says that there are no notes yet and suggests writing the first one. A search or a filter that finds nothing says that no note matches, and suggests another search or all the notes.
 
 ## A caller of the API
 

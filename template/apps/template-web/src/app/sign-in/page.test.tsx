@@ -70,7 +70,7 @@ describe('the sign-in page', () => {
 
     const html = render(await SignIn({ searchParams: Promise.resolve({}) }));
 
-    expect(html).toContain(`<h1>${text(t('signIn.title'))}</h1>`);
+    expect(html).toContain(`<h1 class="ds-page-header__title">${text(t('signIn.title'))}</h1>`);
     expect(html).toContain('name="email"');
     expect(html).toContain(text(t('signIn.google')));
     expect(html).toContain(text(t('signIn.passkey')));

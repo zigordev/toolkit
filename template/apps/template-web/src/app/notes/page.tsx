@@ -2,7 +2,10 @@ import {
   Alert,
   Button,
   Card,
+  EmptyState,
+  Icon,
   LinkButton,
+  PageHeader,
   Pill,
   Segment,
   SegmentedControl,
@@ -52,6 +55,7 @@ export default async function Notes({ searchParams }: NotesProps) {
   const t = await getTranslations('notes');
   const format = await getFormatter();
   const [page, counts] = await Promise.all([pageOf(queryOf(view)), countsOf()]);
+  const filtered = view.q !== undefined || view.status !== undefined;
   const filters = [
     { status: undefined, label: t('allNotes') },
     { status: 'open' as const, label: t('openNotes') },
@@ -60,7 +64,10 @@ export default async function Notes({ searchParams }: NotesProps) {
   return (
     <>
       <LiveNotes />
-      <h1>{t('title')}</h1>
+      <PageHeader
+        title={t('title')}
+        end={<LinkButton render={<Link href="/notes/new" />}>{t('new')}</LinkButton>}
+      />
       {counts === undefined ? null : (
         <Tiles>
           <Tile label={t('countAll')} value={format.number(counts.open + counts.done)} />
@@ -68,9 +75,6 @@ export default async function Notes({ searchParams }: NotesProps) {
           <Tile label={t('countDone')} value={format.number(counts.done)} />
         </Tiles>
       )}
-      <div className={styles.actions}>
-        <LinkButton render={<Link href="/notes/new" />}>{t('new')}</LinkButton>
-      </div>
       <search>
         <form className={notes.search} action="/notes">
           <TextField
@@ -102,7 +106,11 @@ export default async function Notes({ searchParams }: NotesProps) {
       {page === undefined ? (
         <Alert tone="danger">{t('loadFailed')}</Alert>
       ) : page.items.length === 0 ? (
-        <p>{view.q === undefined && view.status === undefined ? t('empty') : t('noMatch')}</p>
+        <EmptyState
+          icon={<Icon name={filtered ? 'search' : 'notebook-pen'} />}
+          title={filtered ? t('noMatch') : t('emptyTitle')}
+          description={filtered ? t('noMatchText') : t('emptyText')}
+        />
       ) : (
         <ul className={notes.list}>
           {page.items.map((note) => (

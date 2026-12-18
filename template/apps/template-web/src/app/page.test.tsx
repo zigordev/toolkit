@@ -36,7 +36,9 @@ describe('the home page', () => {
     const html = await render(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
 
     const en = textsIn('en');
-    expect(html).toContain(`<h1>${asHtml(en('home.title'))}</h1><p>Hello from the stand-in</p>`);
+    expect(html).toContain(
+      `<h1 class="ds-page-header__title">${asHtml(en('home.title'))}</h1></div></header><p>Hello from the stand-in</p>`
+    );
     expect(html).toMatch(/href="\/account"[^>]*>/);
     expect(html).toContain(`>${asHtml(en('home.account'))}</a>`);
   });

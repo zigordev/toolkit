@@ -1,4 +1,4 @@
-import { LinkButton } from '@zigordev/ui';
+import { LinkButton, PageHeader } from '@zigordev/ui';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import styles from '../layout.module.css';
@@ -8,7 +8,7 @@ export default async function SignUp() {
   const t = await getTranslations('signUp');
   return (
     <>
-      <h1>{t('title')}</h1>
+      <PageHeader title={t('title')} />
       <SignUpForm />
       <p className={styles.actions}>
         {t('haveAccount')}

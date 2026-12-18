@@ -13,18 +13,6 @@
   padding-inline: var(--ds-space-4);
 }
 
-.page h1 {
-  margin: 0;
-  font-size: var(--ds-font-size-2xl);
-  line-height: var(--ds-font-line-height-tight);
-}
-
-.page h2 {
-  margin: 0;
-  font-size: var(--ds-font-size-lg);
-  line-height: var(--ds-font-line-height-snug);
-}
-
 .page p {
   margin: 0;
 }
