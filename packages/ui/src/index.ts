@@ -57,6 +57,8 @@ export type {
 export { DescriptionItem, DescriptionList } from './description-list/description-list.tsx';
 export type { DisclosureProps } from './disclosure/disclosure.tsx';
 export { Disclosure } from './disclosure/disclosure.tsx';
+export type { EmptyStateProps } from './empty-state/empty-state.tsx';
+export { EmptyState } from './empty-state/empty-state.tsx';
 export type {
   GroupSwitcherProps,
   SwitcherGroup,

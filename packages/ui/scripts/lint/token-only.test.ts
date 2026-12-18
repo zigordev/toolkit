@@ -115,6 +115,7 @@ describe('the CSS sources', () => {
     ['description-list.css', 'ds.components'],
     ['activity-list.css', 'ds.components'],
     ['table.css', 'ds.components'],
+    ['empty-state.css', 'ds.components'],
     ['card.css', 'ds.components'],
     ['list.css', 'ds.components'],
     ['disclosure.css', 'ds.components'],
