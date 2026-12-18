@@ -9,7 +9,8 @@ name: Sign in, write a note, stay signed in after a restart, and sign out
     env:
       EMAIL: ${MAESTRO_EMAIL}
       PASSWORD: ${MAESTRO_PASSWORD}
-- assertVisible: No notes yet. Write the first one.
+- assertVisible:
+    id: notes-empty
 - tapOn:
     id: new-note
 - tapOn:

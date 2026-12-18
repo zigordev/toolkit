@@ -153,6 +153,8 @@ To add a text:
 3. Read it in the page: `const t = await getTranslations('account')` on the server, or `const t = useTranslations('account')` in the browser, then `t('newName')`.
 4. Run `pnpm exec zigordev check texts`. It names any text missing, empty, short of a variable or unused, with its file and line.
 
+To rename or remove a text, change both files and run `pnpm check`. Its type check names every page and every phone screen that still asks for the old name, because the phone app reads the same files with the same types.
+
 To test a form, write its test beside it, as `sign-up-form.client.test.tsx` does: render the form, fill it in through `userEvent`, and check what the person sees, through roles and texts from `textsIn`, and what reached the mocked edge. Run it with `pnpm --dir apps/<app> exec vitest run --config vitest.browser.config.ts`.
 
 Copy is short and in sentence case, with no emoji and no exclamation mark, and a button is a verb, as the web rules say. A test that checks a page reads the text with `textsIn('en')('account.title')`, and never writes it out.

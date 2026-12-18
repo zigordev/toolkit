@@ -336,7 +336,7 @@ Sign up at `http://template.localhost/sign-up`, or at `http://localhost:3001/sig
 Every text of the web app exists in English and in Spanish, in `apps/template-web/messages/en.json` and `messages/es.json`, under the same names. [Web apps](../docs/handbook/web-apps.md) explains the whole of it: how a page reads its texts, how a request picks its language, and the check.
 
 - **The language:** the one the person chose with the language selector in the top bar of every page, kept in the cookie `template.locale`. Without a choice, the browser's `Accept-Language`, and then English. The address stays the same in both languages.
-- **The texts in a page:** `getTranslations('signIn')` in a server component, `useTranslations('signIn')` in a component that runs in the browser. The names are typed from `en.json`.
+- **The texts in a page:** `getTranslations('signIn')` in a server component, `useTranslations('signIn')` in a component that runs in the browser. The names are typed from `en.json`, here and in the phone app's `src/messages.ts`, so `pnpm check` fails on a page or a phone screen that asks for a name with no text.
 - **The sign-in pages' problems:** the functions in `src/lib/sign-in.ts` answer with a code, such as `wrong-credentials`, and the page puts it into words in the person's language. Better Auth's own messages are in English, so they never reach the page.
 - **The check:** `pnpm exec zigordev check texts` runs `inlang check` on `apps/template-web/project.inlang`, and fails on a text missing or empty in one language, short of a variable, or used by no code.
 

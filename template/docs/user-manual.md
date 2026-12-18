@@ -48,6 +48,8 @@ The phone app is for iOS and Android. Until its first release it runs on the lap
 | Send a test           | "Send a test notification"             | A notification reaches each of the person's phones within a few seconds, at most once a minute. On Android its small icon is the logo                                           |
 | Sign out              | "Sign out" on the account              | Signs out, forgets the person's notes on the phone, and goes back to the start screen                                                                                           |
 
+In "Your notes", before the first note, the list says that there are no notes yet and suggests writing the first one. A search or a filter that finds nothing says that no note matches, and suggests another search or all the notes.
+
 ## A caller of the API
 
 A caller signs in with an API key in `Authorization: Bearer <key>`. Each key has scopes: `notes:read` to read, and `notes:write` to change. In production the keys' digests live in the secret `TEMPLATE_API_KEYS`, which the owner sets. A person who is signed in reaches the same routes with the session's cookie, and only their own notes.
