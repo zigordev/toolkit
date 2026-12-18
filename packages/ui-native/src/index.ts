@@ -50,6 +50,15 @@ export type {
   CheckboxStyles,
 } from './checkbox/style.ts';
 export { checkboxGroupStyles, checkboxStyles } from './checkbox/style.ts';
+export type {
+  ChipGroupProps,
+  ChipProps,
+  ToggleChipProps,
+  ToggleChipType,
+} from './chip/chip.native.tsx';
+export { Chip, ChipGroup, ToggleChip } from './chip/chip.native.tsx';
+export type { ChipGroupStyles, ChipLook, ChipStyles } from './chip/style.ts';
+export { chipGroupStyles, chipStyles } from './chip/style.ts';
 export type { CodeInputProps } from './code-input/code-input.native.tsx';
 export { CodeInput } from './code-input/code-input.native.tsx';
 export type { CodeInputLook, CodeInputStyles } from './code-input/style.ts';
@@ -75,6 +84,14 @@ export type { ListProps, ListRowProps } from './list/list.native.tsx';
 export { List, ListRow } from './list/list.native.tsx';
 export type { ListRowLook, ListRowStyles, ListStyles } from './list/style.ts';
 export { listRowStyles, listStyles } from './list/style.ts';
+export type { NumberStepperProps } from './number-stepper/number-stepper.native.tsx';
+export { NumberStepper } from './number-stepper/number-stepper.native.tsx';
+export type {
+  NumberStepperLook,
+  NumberStepperSize,
+  NumberStepperStyles,
+} from './number-stepper/style.ts';
+export { numberStepperStyles } from './number-stepper/style.ts';
 export type { PageTabsProps } from './page-tabs/page-tabs.native.tsx';
 export { PageTabs } from './page-tabs/page-tabs.native.tsx';
 export type { PageTabLook, PageTabsStyles } from './page-tabs/style.ts';
@@ -85,6 +102,22 @@ export type { PillStyles, PillTone } from './pill/style.ts';
 export { pillStyles } from './pill/style.ts';
 export type { PageLink, Place, PlaceBadge } from './places/places.ts';
 export { currentHref, isCurrentPlace } from './places/places.ts';
+export type {
+  RadioCardProps,
+  RadioGroupProps,
+  RadioRowProps,
+} from './radio-group/radio-group.native.tsx';
+export { RadioCard, RadioGroup, RadioRow } from './radio-group/radio-group.native.tsx';
+export type {
+  RadioCardLook,
+  RadioCardStyles,
+  RadioGroupColumns,
+  RadioGroupLook,
+  RadioGroupStyles,
+  RadioLook,
+  RadioStyles,
+} from './radio-group/style.ts';
+export { radioCardStyles, radioGroupStyles, radioStyles } from './radio-group/style.ts';
 export type {
   SegmentedControlProps,
   SegmentProps,

@@ -27,10 +27,11 @@ export function TextField({
     multiline: input.multiline === true,
   });
   return (
-    <View style={styles.field}>
+    <View style={[styles.field, styles.room]}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
+        hitSlop={{ top: styles.inputHitSlop, bottom: styles.inputHitSlop }}
         placeholderTextColor={styles.placeholder}
         editable={editable}
         {...input}

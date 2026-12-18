@@ -39,4 +39,20 @@ describe('fieldStyles', () => {
     expect(area.input.textAlignVertical).toBe('top');
     expect(Number(area.input.minHeight)).toBeGreaterThan(tokens['size-control-md']);
   });
+
+  it('reaches 48 points through hitSlop above and below, with room for it inside the field', () => {
+    const { field, room, input, inputHitSlop } = fieldStyles(tokens, base);
+
+    expect(Number(input.minHeight) + 2 * inputHitSlop).toBe(48);
+    expect(inputHitSlop).toBeLessThanOrEqual(Number(field.gap));
+    expect(room).toEqual({ paddingBottom: inputHitSlop, marginBottom: -inputHitSlop });
+  });
+
+  it('gives a text area no hitSlop, as it is taller than 48 points', () => {
+    const { room, input, inputHitSlop } = fieldStyles(tokens, { ...base, multiline: true });
+
+    expect(Number(input.minHeight)).toBeGreaterThan(48);
+    expect(inputHitSlop).toBe(0);
+    expect(room).toEqual({});
+  });
 });
