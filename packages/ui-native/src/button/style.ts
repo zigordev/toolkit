@@ -18,6 +18,8 @@ export interface ButtonLook {
 export interface ButtonStyles {
   readonly container: ViewStyle;
   readonly label: TextStyle & { readonly color: string };
+  readonly icon: ViewStyle;
+  readonly hitSlop: number;
 }
 
 interface Palette {
@@ -110,5 +112,7 @@ export function buttonStyles(tokens: NativeTokens, look: ButtonLook): ButtonStyl
       fontWeight: tokens['font-weight-semibold'],
       lineHeight: lineHeight(fontSize, tokens['font-line-height-tight']),
     },
+    icon: { alignItems: 'center', justifyContent: 'center' },
+    hitSlop: Math.max(0, (tokens['size-control-lg'] - height) / 2),
   };
 }

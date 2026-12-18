@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, type PressableProps, Text } from 'react-native';
+import { ActivityIndicator, Pressable, type PressableProps, Text, View } from 'react-native';
+import { BadgeAnchorContext } from '../badge/badge.native.tsx';
 import { useTokens } from '../theme.native.tsx';
 import { type ButtonSize, type ButtonTone, type ButtonVariant, buttonStyles } from './style.ts';
 
@@ -36,15 +37,28 @@ export function Button({
       accessibilityRole="button"
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
+      hitSlop={look(false).hitSlop}
       {...pressable}
       style={({ pressed }) => look(pressed).container}
     >
       {({ pressed }) => {
-        const { label } = look(pressed);
+        const { label, icon } = look(pressed);
+        const spinner = <ActivityIndicator color={label.color} size="small" />;
+        const content =
+          typeof children === 'string' ? <Text style={label}>{children}</Text> : children;
+        if (iconOnly) {
+          return loading ? (
+            spinner
+          ) : (
+            <BadgeAnchorContext value="button">
+              <View style={icon}>{content}</View>
+            </BadgeAnchorContext>
+          );
+        }
         return (
           <>
-            {loading ? <ActivityIndicator color={label.color} size="small" /> : startIcon}
-            {typeof children === 'string' ? <Text style={label}>{children}</Text> : children}
+            {loading ? spinner : startIcon}
+            {content}
             {endIcon}
           </>
         );

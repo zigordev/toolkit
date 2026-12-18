@@ -82,4 +82,33 @@ describe('buttonStyles', () => {
   it('takes the dark colours in dark mode', () => {
     expect(buttonStyles(dark, base).container.backgroundColor).toBe(dark['color-accent-solid']);
   });
+
+  it.each([
+    ['sm', 8],
+    ['md', 4],
+    ['lg', 0],
+  ] as const)(
+    'lets a finger reach the %s button %i points around it, so every button takes a 48-point touch',
+    (size, slop) => {
+      const styles = buttonStyles(light, { ...base, size });
+
+      expect(styles.hitSlop).toBe(slop);
+      expect(light[`size-control-${size}`] + 2 * styles.hitSlop).toBe(light['size-control-lg']);
+      expect(light['size-control-lg']).toBeGreaterThanOrEqual(44);
+    }
+  );
+
+  it('keeps the look of the button while its touch grows', () => {
+    const small = buttonStyles(light, { ...base, size: 'sm' });
+
+    expect(small.container.minHeight).toBe(light['size-control-sm']);
+    expect(small.container.minWidth).toBe(light['size-control-sm']);
+  });
+
+  it('centres the icon of an icon button in a box that a badge can sit on', () => {
+    expect(buttonStyles(light, { ...base, iconOnly: true }).icon).toEqual({
+      alignItems: 'center',
+      justifyContent: 'center',
+    });
+  });
 });
