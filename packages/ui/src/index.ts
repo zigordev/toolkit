@@ -31,6 +31,11 @@ export { Card } from './card/card.tsx';
 export type { CheckboxProps } from './checkbox/checkbox.tsx';
 export { Checkbox } from './checkbox/checkbox.tsx';
 export type {
+  CheckboxGroupColumns,
+  CheckboxGroupProps,
+} from './checkbox/checkbox-group.tsx';
+export { CheckboxGroup } from './checkbox/checkbox-group.tsx';
+export type {
   ChipGroupProps,
   ChipProps,
   ToggleChipProps,
