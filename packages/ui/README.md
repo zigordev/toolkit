@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the page headers and section titles, the tiles, the description lists, the tables, the cards, the pills, the progress bars and meters, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the page headers and section titles, the tiles, the description lists, the activity lists, the tables, the cards, the pills, the progress bars and meters, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -30,6 +30,8 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `DescriptionList`  | Short facts in rows, each a small muted label at the start and its value at the end, such as a round's deadline                                                                                                                                              |
 | `DescriptionItem`  | One fact of a `DescriptionList`: its label and its value. `total` marks a last row that adds up the rows above                                                                                                                                               |
 | `Disclosure`       | A card whose title row opens and closes what it holds, such as a group of settings: the title, an optional muted end such as 3 of 4 on, and a chevron                                                                                                        |
+| `ActivityList`     | What happened, newest first, such as a team's activity or a run's log: each row a muted time, an optional pill and a sentence, with a hairline between rows                                                                                                  |
+| `ActivityItem`     | One event of an `ActivityList`: its `time` as shown, its `dateTime` for machines, an optional `kind` such as a pill, and the sentence                                                                                                                        |
 | `Table`            | Rows of data under column headers, such as a run's orders or a pool's standings, named by its caption. It scrolls sideways in its frame, or stacks each row on a phone                                                                                       |
 | `TableHead`        | The header rows of a `Table`                                                                                                                                                                                                                                 |
 | `TableBody`        | The rows of data of a `Table`                                                                                                                                                                                                                                |
@@ -369,7 +371,7 @@ An action chip is a button, a `type="button"` unless it is told otherwise, and h
 
 ### The content of a page
 
-Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Nine components draw it. None of them holds state, so a server component can render each.
+Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Eleven components draw it. None of them holds state, so a server component can render each.
 
 | Component                               | What it draws                                                                                                                                                                                                                                                                           |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -381,6 +383,7 @@ Inside the navigation, every product's pages follow one look, as [record 0068](.
 | `List` and `ListRow`                    | Rows of one kind inside a card, with a hairline between them. A row holds an optional place number and lead, the title in semibold with an optional muted detail under it, an optional bold value, and an end such as a pill or a small button                                          |
 | `DescriptionList` and `DescriptionItem` | Short facts, such as a round's official close or a run's open position. Each is a row with its label, small and muted, at the start and its value at the end, and a hairline between rows                                                                                               |
 | `Disclosure`                            | A card that opens and closes: a row with the title in semibold, an optional muted end, such as a count, and a chevron that turns when it opens                                                                                                                                          |
+| `ActivityList` and `ActivityItem`       | What happened, newest first, such as a team's activity or a bot's log. Each row has a muted time, an optional pill and a sentence, with a hairline between rows                                                                                                                         |
 | `Table` and its parts                   | Rows of data under column headers, such as a run's orders or a pool's standings. Headers small, muted and semibold, numbers with figures of one width at the end, and a hairline between rows                                                                                           |
 | `ProgressBar` and `Meter`               | How far along something is: a bar 8 px high on a sunken track, filled with the accent from its start. `ProgressBar` is for a job that runs, and `Meter` for an amount out of a known whole, with an optional mark at a target, such as a person's share                                 |
 
@@ -413,6 +416,8 @@ A row that is a link or a button holds no other link or button, so actions go on
 A `DescriptionList` keeps short values, such as a date or a score, on the same line as their labels, at the end of the row. A value too long to sit beside its label moves under it and starts at the same edge, so a sentence reads from its start on a phone and on a computer. `total` marks a last row that adds up the rows above, such as the points of a match, with its label and value in semibold and the default text colour. In a card, the first row starts right under the title and the last row ends at the card's padding. It is a description list, so assistive technology reads each label with its value. It holds no script, so a server component can render it.
 
 A `Disclosure` keeps part of a page closed until it is needed, such as the groups of a pool's points for player actions. It is the browser's own `details` element, and its `summary` is the title row: a tap or a click anywhere on the row opens or closes it, and so do Enter and Space when the row has the focus. Assistive technology reads the row's text and whether it is open. It needs no script, so it works before the page's script runs, and a server component can render it. That is why it is not Base UI's collapsible, whose button does nothing until the script runs. `title` is the row's text, in semibold. `end` adds muted text before the chevron, such as how many settings of the group are on. `open` opens it at first, and `onToggle` runs each time it opens or closes. Inside, the content sits 12 px from the frame at the top and bottom and 16 px at the sides, under a hairline. A `List` reaches the frame's edges instead, as in a card, and the start of each row lines up with the title. The chevron turns when it opens, at once when the system asks for reduced motion. In forced colours, the row takes the browser's own colours for a summary, and its focus ring the highlight colour.
+
+An `ActivityList` shows what happened, newest first, such as Kini's latest results, a group's activity or a run's log. It is an ordered list, and each `ActivityItem` is one event. Its `time` is what shows, such as 19:38, Mon or Oct 12, small and muted with figures of one width. Its `dateTime` says the same for machines, in a `time` element. The times share one column, as wide as the longest, so every sentence starts at the same edge. `kind` adds a pill, such as Filled or Signal, in a second column, and on a phone a list with pills moves each sentence under its time and pill. In a card, the first row starts right under the title and the last ends at the card's padding, as in a description list. A log that grows while the page is open goes inside an element with `role="log"` and a name, so a screen reader reads each new line once.
 
 A `Table` shows rows of data under column headers, such as a run's orders or a pool's standings. Its `caption` names it. The caption is hidden on screen, because a card's title or the page's heading already says it, and assistive technology reads it as the table's name. Headers are small, muted and semibold. `numeric` on a header and on the cells below it gives figures of one width, aligned at the end. `rowHeader` makes a cell the header of its row, such as a member's name, in semibold. `current` on a row says `aria-current="true"` and tints it with the accent's soft fill, such as the person's own row in standings. A row in `TableFoot` adds up the rows above, in semibold under a stronger line. A link in a cell is semibold, in the text's colour, and underlined under the pointer. On its own, the table sits in a frame with a hairline border and a card's corners. In a card, it reaches the card's edges like a `List`, and its first column lines up with the card's title. In forced colours, the current row takes an outline in the system's highlight colour.
 
@@ -501,6 +506,8 @@ Then use the components:
 
 ```tsx
 import {
+  ActivityItem,
+  ActivityList,
   Alert,
   Avatar,
   AvatarGroup,
@@ -573,6 +580,9 @@ import {
   min={1}
 />
 <Alert tone="danger">The note was not saved.</Alert>
+<ActivityList>
+  <ActivityItem time="19:38" dateTime="2026-12-13T19:38">Marta: match 11, a hit.</ActivityItem>
+</ActivityList>
 <DescriptionList>
   <DescriptionItem label="Created" value="Wed 17 Dec, 09:40" />
   <DescriptionItem label="Words" value="1,240" />
