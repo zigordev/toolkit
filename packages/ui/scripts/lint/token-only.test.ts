@@ -112,6 +112,7 @@ describe('the CSS sources', () => {
     ['page.css', 'ds.components'],
     ['tile.css', 'ds.components'],
     ['description-list.css', 'ds.components'],
+    ['activity-list.css', 'ds.components'],
     ['table.css', 'ds.components'],
     ['card.css', 'ds.components'],
     ['list.css', 'ds.components'],
