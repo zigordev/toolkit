@@ -93,3 +93,4 @@ To add one, use the `write-decision-record` skill, or copy [its template](../../
 | [0084](0084-the-group-switcher-opens-a-sheet-on-a-phone-and-a-menu-on-a-computer.md)  | The group switcher opens a sheet on a phone and a menu on a computer     | 2026-12-16 | accepted                            |
 | [0085](0085-every-avatar-has-one-colour-and-nobody-picks-one.md)                      | Every avatar has one colour, and nobody picks one                        | 2026-12-17 | accepted                            |
 | [0086](0086-the-browser-jobs-install-chromium-without-ubuntus-packages.md)            | The browser jobs install Chromium without Ubuntu's packages              | 2026-12-17 | accepted                            |
+| [0087](0087-a-product-with-few-main-places-keeps-the-bottom-bar-on-a-phone.md)        | A product with few main places keeps the bottom bar on a phone           | 2026-12-18 | accepted                            |
