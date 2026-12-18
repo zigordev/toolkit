@@ -104,6 +104,7 @@ describe('the CSS sources', () => {
     ['number-stepper.css', 'ds.components'],
     ['checkbox.css', 'ds.components'],
     ['switch.css', 'ds.components'],
+    ['chip.css', 'ds.components'],
     ['alert.css', 'ds.components'],
     ['pill.css', 'ds.components'],
     ['progress.css', 'ds.components'],
