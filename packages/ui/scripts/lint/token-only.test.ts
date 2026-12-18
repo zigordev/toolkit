@@ -109,6 +109,7 @@ describe('the CSS sources', () => {
     ['pill.css', 'ds.components'],
     ['badge.css', 'ds.components'],
     ['progress.css', 'ds.components'],
+    ['page.css', 'ds.components'],
     ['tile.css', 'ds.components'],
     ['description-list.css', 'ds.components'],
     ['table.css', 'ds.components'],

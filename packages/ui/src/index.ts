@@ -79,6 +79,8 @@ export type { NavDrawerProps } from './nav-drawer/nav-drawer.tsx';
 export { NavDrawer } from './nav-drawer/nav-drawer.tsx';
 export type { NumberStepperProps, NumberStepperSize } from './number-stepper/number-stepper.tsx';
 export { NumberStepper } from './number-stepper/number-stepper.tsx';
+export type { PageHeaderProps, PageSectionProps, PageSectionVariant } from './page/page.tsx';
+export { PageHeader, PageSection } from './page/page.tsx';
 export type { PageTabsProps } from './page-tabs/page-tabs.tsx';
 export { PageTabs } from './page-tabs/page-tabs.tsx';
 export type { PillProps, PillTone } from './pill/pill.tsx';
