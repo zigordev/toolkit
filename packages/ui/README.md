@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the page headers and section titles, the tiles, the description lists, the activity lists, the tables, the cards, the pills, the progress bars and meters, the avatars, the segmented control, the hero for a site's first page and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the page headers and section titles, the tiles, the description lists, the activity lists, the tables, the empty states, the cards, the pills, the progress bars and meters, the avatars, the segmented control, the hero for a site's first page and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -42,6 +42,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `TableRow`         | One row. `current` marks the person's own row, such as theirs in standings                                                                                                                                                                                   |
 | `TableHeaderCell`  | The header of a column. `numeric` aligns it with a column of numbers                                                                                                                                                                                         |
 | `TableCell`        | One cell. `numeric` holds a number, `rowHeader` makes it the header of its row, and `label` names it when the row stacks                                                                                                                                     |
+| `EmptyState`       | What a list or a card shows before its first entry, or a search that finds nothing: an optional icon in a muted circle, a semibold title, a muted line and an action, all centred                                                                            |
 | `Card`             | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or one small button at the end, and any content below. A link in the title opens from anywhere on the card                                    |
 | `Pill`             | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`)                                                                                                                                                 |
 | `Hero`             | The top of a site's first page: a muted label, a statement in display type as the page's one `h1`, a muted line, the call to action, and an optional picture beside them on a computer                                                                       |
@@ -381,7 +382,7 @@ An action chip is a button, a `type="button"` unless it is told otherwise, and h
 
 ### The content of a page
 
-Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Eleven components draw it. None of them holds state, so a server component can render each.
+Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Twelve components draw it. None of them holds state, so a server component can render each.
 
 | Component                               | What it draws                                                                                                                                                                                                                                                                           |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -396,6 +397,7 @@ Inside the navigation, every product's pages follow one look, as [record 0068](.
 | `ActivityList` and `ActivityItem`       | What happened, newest first, such as a team's activity or a bot's log. Each row has a muted time, an optional pill and a sentence, with a hairline between rows                                                                                                                         |
 | `Table` and its parts                   | Rows of data under column headers, such as a run's orders or a pool's standings. Headers small, muted and semibold, numbers with figures of one width at the end, and a hairline between rows                                                                                           |
 | `ProgressBar` and `Meter`               | How far along something is: a bar 8 px high on a sunken track, filled with the accent from its start. `ProgressBar` is for a job that runs, and `Meter` for an amount out of a known whole, with an optional mark at a target, such as a person's share                                 |
+| `EmptyState`                            | What a list, a card or a page shows when it has nothing yet, such as a bot's runs before the first, or a search that finds nothing: an optional icon in a muted circle, a semibold title, a muted line under it and the action that adds the first entry, centred                       |
 
 Every page starts with a `PageHeader`. Its `title` is the page's one `h1`, bold and 24 px. A `label` above it, small and muted, says where the page belongs, such as a round or a group, and a `description` under it says more, such as a run's pair and its start. `breadcrumbs` go over both on a deep page. The `end` holds a pill or a few buttons at the end of the title's line, and moves under the title when the two do not fit, as a long title does on a phone. The header belongs inside the page's `main`, where assistive technology does not read it as a second top bar.
 
@@ -438,6 +440,8 @@ A `ProgressBar` shows how far a job has run, such as a backtest or the download 
 `target` adds a mark to a meter, such as at a person's share of the week: a line in the default text colour that reaches 4 px above and below the bar. The mark is only drawn, so say the target in words too, such as in a hint that `aria-describedby` names. The bar takes the width of the place it is in: the whole width of a card, or the room a row leaves it beside a label such as 42 %. The fill takes `chart-highlight`, the product's accent as charts draw it, because a drawing that carries a value needs 3:1 against what is around it. The buttons' solid accent falls below that against the track in four of the eight colour sets: the template's, Gpool's and the CV's light colours, and the trading bot's dark ones. When the value changes, the fill slides to it, unless the person asked for less motion. In forced colours, the track is outlined, the fill takes the highlight colour and the mark the text colour.
 
 Neither holds state or script, so a server component can render each. The browser's own `progress` or `meter` element carries the value for assistive technology, invisible in the same place as the bar. The fill and the mark are empty `svg` elements, sized by their `width` attribute. An inline `style` attribute would be simpler, but the strict content security policy of the web apps blocks it in the server's markup, and a `width` attribute is not a style.
+
+An `EmptyState` fills a list, a card or a page that has nothing to show yet, such as a bot's runs before the first run, or a search that finds nothing. Its `title` says what is missing in a few words, such as "No runs yet". `description` says what will show there, or how to find it, and `actions` hold the action that adds the first entry. `icon` puts an icon from the set above the title, in a circle on the sunken fill. Every part is centred, with 32 px above and below, and the line under the title keeps within the measure. The title is a `div`, so put a heading inside it, such as an `h2`, when the empty state is a part of the page that has no heading of its own. When it replaces results without a new page, such as after a search in the page's script, give it `role="status"`, so assistive technology reads it out. It holds no state, so a server component can render it.
 
 `SegmentedControl` is a `fieldset` named by its label, so assistive technology reads the options as one group, and `disabled` on it turns every option off. A `Segment` is one of two things:
 
@@ -534,6 +538,7 @@ import {
   DescriptionItem,
   DescriptionList,
   Disclosure,
+  EmptyState,
   Hero,
   Icon,
   LinkButton,
@@ -638,6 +643,12 @@ import {
     </TableRow>
   </TableBody>
 </Table>
+<EmptyState
+  icon={<Icon name="notebook-pen" />}
+  title="No notes yet"
+  description="Your notes show here, the newest first."
+  actions={<LinkButton href="/notes/new">New note</LinkButton>}
+/>
 <ProgressBar value={62} aria-label="Filling in history" />
 <Meter value={30} max={60} target={40} aria-label="Your points this week" aria-valuetext="30 points" />
 <Avatar name="Ada Lovelace" src={photoUrl} />
