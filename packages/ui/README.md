@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the tiles, the description lists, the tables, the cards, the pills, the progress bars and meters, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the page headers and section titles, the tiles, the description lists, the tables, the cards, the pills, the progress bars and meters, the avatars, the segmented control and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -23,6 +23,8 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `Alert`            | A message in a box, in four tones (`info`, `success`, `warning`, `danger`), with an optional title                                                                                                                                                           |
 | `ToastProvider`    | The place for toasts, around the whole app: short messages after an action, such as Note saved, at the bottom of the screen. They close by themselves, and some hold one button, such as Undo                                                                |
 | `useToast`         | Shows a toast from any part of the page with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                             |
+| `PageHeader`       | The top of a page: its title as the page's one `h1`, with an optional small muted label above it, a muted description under it, breadcrumbs over both, and an end for a pill or a few buttons                                                                |
+| `PageSection`      | A part of a page under its own `h2`: as bold as a card's title, or with `variant="label"` a small muted label over a group of cards, with an optional end such as a count                                                                                    |
 | `Tiles`            | A few key numbers side by side, in equal columns from 600 px wide. On a phone, one above the other, or as its `layout` says: two to a row, or all in one row                                                                                                 |
 | `Tile`             | One key number: a small muted label over the number in bold, such as Points and 117                                                                                                                                                                          |
 | `DescriptionList`  | Short facts in rows, each a small muted label at the start and its value at the end, such as a round's deadline                                                                                                                                              |
@@ -366,10 +368,11 @@ An action chip is a button, a `type="button"` unless it is told otherwise, and h
 
 ### The content of a page
 
-Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Eight components draw it. None of them holds state, so a server component can render each.
+Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Nine components draw it. None of them holds state, so a server component can render each.
 
 | Component                               | What it draws                                                                                                                                                                                                                                                                           |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PageHeader` and `PageSection`          | The top of a page, with its title in bold and an optional muted label, description, breadcrumbs and end, and the parts of the page under their own headings                                                                                                                             |
 | `Tiles` and `Tile`                      | A few key numbers, each a small muted label over a bold number with figures of one width. Side by side in equal columns from 600 px wide. On a phone, one above the other, or as `layout` says. `Tiles` is a description list, so assistive technology reads each label with its number |
 | `Card`                                  | One thing of a list, on a surface a step above the page with a hairline border: a muted label, then a row with the bold title at the start and a pill or one small button at its end. Other content goes below the row                                                                  |
 | `Pill`                                  | A state, in words, in a small rounded label: the accent's soft fill by default, and `neutral`, `info`, `success`, `warning` or `danger` for the rest. Its text stays on one line and ends in an ellipsis when it runs out of room                                                       |
@@ -378,6 +381,10 @@ Inside the navigation, every product's pages follow one look, as [record 0068](.
 | `DescriptionList` and `DescriptionItem` | Short facts, such as a round's official close or a run's open position. Each is a row with its label, small and muted, at the start and its value at the end, and a hairline between rows                                                                                               |
 | `Table` and its parts                   | Rows of data under column headers, such as a run's orders or a pool's standings. Headers small, muted and semibold, numbers with figures of one width at the end, and a hairline between rows                                                                                           |
 | `ProgressBar` and `Meter`               | How far along something is: a bar 8 px high on a sunken track, filled with the accent from its start. `ProgressBar` is for a job that runs, and `Meter` for an amount out of a known whole, with an optional mark at a target, such as a person's share                                 |
+
+Every page starts with a `PageHeader`. Its `title` is the page's one `h1`, bold and 24 px. A `label` above it, small and muted, says where the page belongs, such as a round or a group, and a `description` under it says more, such as a run's pair and its start. `breadcrumbs` go over both on a deep page. The `end` holds a pill or a few buttons at the end of the title's line, and moves under the title when the two do not fit, as a long title does on a phone. The header belongs inside the page's `main`, where assistive technology does not read it as a second top bar.
+
+A `PageSection` is a part of the page under its own `h2`. Its title is as bold and as large as a card's title, with a little more room under it, for a list or a table. With `variant="label"` the title is small, muted and semibold instead, for a group of cards that carry their own bold titles, so the titles do not compete. The `end` holds a count or a pill, small and muted. The section sets only the space inside it: the space between sections is the page's own. A card's title can be a section's heading too: put an `h2` in it, and the heading keeps the title's look.
 
 None of them casts a shadow, because a shadow belongs to what floats over the page, such as a menu or a dialog. A number keeps the default text colour, and a pill beside it says the state, so the state never rests on colour alone.
 
@@ -505,6 +512,8 @@ import {
   List,
   Meter,
   NumberStepper,
+  PageHeader,
+  PageSection,
   ProgressBar,
   Select,
   SwitchRow,
@@ -526,6 +535,17 @@ import {
 </Button>
 <LinkButton href="/notes/new">New note</LinkButton>
 
+<PageHeader
+  label="Wednesday 17 December"
+  title="Notes"
+  end={<LinkButton href="/notes/new" size="sm">New note</LinkButton>}
+/>
+<PageSection title="Reminders" end="1 on">
+  <List>
+    <SwitchRow title="Push notifications" name="push" defaultChecked />
+  </List>
+</PageSection>
+
 <TextField label="Title" error={errors.title?.message} {...register('title')} />
 <TextArea label="Body" rows={6} {...register('body')} />
 <Checkbox label="Done" {...register('done')} />
@@ -533,9 +553,6 @@ import {
   <Checkbox label="EMA 20/50" value="ema-20-50" {...register('strategies')} />
   <Checkbox label="EMA 9/21" value="ema-9-21" {...register('strategies')} />
 </CheckboxGroup>
-<List>
-  <SwitchRow title="Push notifications" name="push" defaultChecked />
-</List>
 <Select label="Room" name="room" options={rooms} placeholder="Choose a room" />
 <ChipGroup label="Rooms">
   <ToggleChip name="rooms" value="kitchen" defaultChecked>Kitchen</ToggleChip>

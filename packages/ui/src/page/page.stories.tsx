@@ -1,0 +1,312 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { renderToString } from 'react-dom/server';
+import { expect } from 'storybook/test';
+import { Breadcrumbs } from '../breadcrumbs/breadcrumbs.tsx';
+import { Button } from '../button/button.tsx';
+import { Card } from '../card/card.tsx';
+import { List, ListRow } from '../list/list.tsx';
+import { Pill } from '../pill/pill.tsx';
+import { PageHeader, PageSection } from './page.tsx';
+
+function tokenValue(property: string, token: string): string {
+  const probe = document.createElement('span');
+  probe.style.setProperty(property, `var(${token})`);
+  document.body.append(probe);
+  const value = getComputedStyle(probe).getPropertyValue(property);
+  probe.remove();
+  return value;
+}
+
+function space(token: string): number {
+  return Number.parseFloat(tokenValue('margin-left', token));
+}
+
+function rootNumber(token: string): number {
+  return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(token));
+}
+
+function box(element: Element): DOMRect {
+  return element.getBoundingClientRect();
+}
+
+function one(root: ParentNode, selector: string): HTMLElement {
+  const element = root.querySelector<HTMLElement>(selector);
+  if (!element) throw new Error(`Nothing matches ${selector}`);
+  return element;
+}
+
+function all(root: ParentNode, selector: string): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(selector)];
+}
+
+interface Look {
+  readonly size: string;
+  readonly weight: string;
+  readonly color: string;
+}
+
+async function expectLook(element: HTMLElement, look: Look) {
+  const style = getComputedStyle(element);
+  await expect(style.fontSize).toBe(tokenValue('font-size', look.size));
+  await expect(style.fontWeight).toBe(tokenValue('font-weight', look.weight));
+  await expect(style.color).toBe(tokenValue('color', look.color));
+  await expect(style.marginTop).toBe('0px');
+  await expect(style.marginBottom).toBe('0px');
+}
+
+async function expectNoSidewaysScroll() {
+  await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+}
+
+const muted: Look = {
+  size: '--ds-font-size-sm',
+  weight: '--ds-font-weight-regular',
+  color: '--ds-color-fg-muted',
+};
+
+const crumbs = [
+  { href: '#strategies', label: 'Strategies' },
+  { href: '#mean-reversion', label: 'Mean reversion' },
+];
+
+const meta = {
+  title: 'Components/Page',
+  component: PageHeader,
+  args: { title: 'Standings' },
+  parameters: { layout: 'padded' },
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  render: (args) => (
+    <main>
+      <PageHeader {...args} />
+    </main>
+  ),
+} satisfies Meta<typeof PageHeader>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const ProductPage: Story = {
+  args: {
+    label: 'Round 31 · 19–20 Dec',
+    title: 'Standings',
+    end: (
+      <Button variant="soft" size="sm">
+        Invite
+      </Button>
+    ),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const header = one(canvasElement, '.ds-page-header');
+    const heading = one(header, '.ds-page-header__heading');
+    const label = one(heading, '.ds-page-header__label');
+    const end = one(header, '.ds-page-header__end');
+    const title = canvas.getByRole('heading', { level: 1, name: 'Standings' });
+    await expect(heading).toContainElement(title);
+    await expect(end).toContainElement(canvas.getByRole('button', { name: 'Invite' }));
+
+    await expectLook(title, {
+      size: '--ds-font-size-2xl',
+      weight: '--ds-font-weight-bold',
+      color: '--ds-color-fg-default',
+    });
+    const titleStyle = getComputedStyle(title);
+    await expect(
+      Number.parseFloat(titleStyle.lineHeight) / Number.parseFloat(titleStyle.fontSize)
+    ).toBeCloseTo(rootNumber('--ds-font-line-height-tight'), 2);
+    await expectLook(label, muted);
+    await expect(box(label).bottom).toBeLessThanOrEqual(box(title).top);
+    await expect(box(title).top - box(label).bottom).toBeCloseTo(space('--ds-space-1'), 0);
+
+    await expect(box(end).right).toBeCloseTo(box(header).right, 0);
+    await expect(box(end).bottom).toBeCloseTo(box(heading).bottom, 0);
+    await expect(box(end).left - box(heading).right).toBeCloseTo(space('--ds-space-4'), 0);
+    await expectNoSidewaysScroll();
+  },
+};
+
+export const DeepPage: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  args: {
+    breadcrumbs: <Breadcrumbs label="Breadcrumb" links={crumbs} current="Run 42" />,
+    title: 'Run 42',
+    description: 'Mean reversion on BTC/USDT, paper trading since 2026-12-14',
+    end: (
+      <>
+        <Pill tone="success">Live</Pill>
+        <Button variant="outline" tone="neutral" size="sm">
+          Stop run
+        </Button>
+      </>
+    ),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const header = one(canvasElement, '.ds-page-header');
+    const trail = one(header, '.ds-page-header__breadcrumbs');
+    const heading = one(header, '.ds-page-header__heading');
+    const description = one(heading, '.ds-page-header__description');
+    const end = one(header, '.ds-page-header__end');
+    const title = canvas.getByRole('heading', { level: 1, name: 'Run 42' });
+
+    await expect(trail).toContainElement(canvas.getByRole('navigation', { name: 'Breadcrumb' }));
+    await expect(box(trail).width).toBeCloseTo(box(header).width, 0);
+    await expect(box(heading).top - box(trail).bottom).toBeCloseTo(space('--ds-space-2'), 0);
+    await expect(box(description).top - box(title).bottom).toBeCloseTo(space('--ds-space-1'), 0);
+    await expectLook(description, muted);
+
+    const live = canvas.getByText('Live');
+    const stop = canvas.getByRole('button', { name: 'Stop run' });
+    await expect(end).toContainElement(stop);
+    await expect(box(end).right).toBeCloseTo(box(header).right, 0);
+    await expect(box(end).bottom).toBeCloseTo(box(heading).bottom, 0);
+    await expect((box(live).top + box(live).bottom) / 2).toBeCloseTo(
+      (box(stop).top + box(stop).bottom) / 2,
+      0
+    );
+    await expect(box(stop).left - box(live).right).toBeCloseTo(space('--ds-space-2'), 0);
+  },
+};
+
+export const LongTitleOnAPhone: Story = {
+  args: {
+    label: 'Office pool · EURO 2028',
+    title: 'Predictions for the quarter-finals and the semi-finals',
+    end: (
+      <Button variant="ghost" tone="neutral" size="sm">
+        Edit
+      </Button>
+    ),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const header = one(canvasElement, '.ds-page-header');
+    const heading = one(header, '.ds-page-header__heading');
+    const end = one(header, '.ds-page-header__end');
+    const title = canvas.getByRole('heading', { level: 1 });
+    await expect(end).toContainElement(canvas.getByRole('button', { name: 'Edit' }));
+
+    await expect(box(heading).width).toBeCloseTo(box(header).width, 0);
+    await expect(box(title).height).toBeGreaterThan(
+      Number.parseFloat(getComputedStyle(title).lineHeight) * 1.5
+    );
+    await expect(box(end).top - box(heading).bottom).toBeCloseTo(space('--ds-space-2'), 0);
+    await expect(box(end).left).toBeCloseTo(box(header).left, 0);
+    await expectNoSidewaysScroll();
+  },
+};
+
+export const Sections: Story = {
+  render: () => (
+    <main style={{ display: 'grid', gap: 'var(--ds-space-5)' }}>
+      <PageHeader label="Thursday 18 December" title="Today" />
+      <PageSection title="Standings" end={<Pill tone="neutral">Week 51</Pill>}>
+        <Card>
+          <List>
+            <ListRow position={1} title="Ane" detail="9 tasks" value={117} />
+            <ListRow position={2} title="Zigor (you)" detail="8 tasks" value={109} current />
+          </List>
+        </Card>
+      </PageSection>
+      <PageSection variant="label" title="Still to do" end="2 tasks">
+        <Card title="Clean the kitchen" end={<Pill>Today</Pill>} />
+        <Card title="Take out the bins" end={<Pill tone="neutral">Saturday</Pill>} />
+      </PageSection>
+    </main>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const [standings, todo] = all(canvasElement, '.ds-page-section');
+    if (!standings || !todo) throw new Error('Two sections expected');
+
+    const standingsTitle = canvas.getByRole('heading', { level: 2, name: 'Standings' });
+    await expect(standings).toContainElement(standingsTitle);
+    await expect(standings.dataset.variant).toBe('title');
+    await expectLook(standingsTitle, {
+      size: '--ds-font-size-lg',
+      weight: '--ds-font-weight-bold',
+      color: '--ds-color-fg-default',
+    });
+    const standingsHeader = one(standings, '.ds-page-section__header');
+    const week = one(standingsHeader, '.ds-page-section__end');
+    await expect(week).toHaveTextContent('Week 51');
+    await expect(box(week).right).toBeCloseTo(box(standings).right, 0);
+    await expect(box(one(standings, '.ds-card')).top - box(standingsHeader).bottom).toBeCloseTo(
+      space('--ds-space-3'),
+      0
+    );
+
+    const todoTitle = canvas.getByRole('heading', { level: 2, name: 'Still to do' });
+    await expect(todo).toContainElement(todoTitle);
+    await expect(todo.dataset.variant).toBe('label');
+    await expectLook(todoTitle, {
+      size: '--ds-font-size-sm',
+      weight: '--ds-font-weight-semibold',
+      color: '--ds-color-fg-muted',
+    });
+    const todoHeader = one(todo, '.ds-page-section__header');
+    const count = one(todoHeader, '.ds-page-section__end');
+    await expect(count).toHaveTextContent('2 tasks');
+    await expectLook(count, muted);
+    const [kitchen, bins] = all(todo, '.ds-card');
+    if (!kitchen || !bins) throw new Error('Two cards expected');
+    await expect(box(kitchen).top - box(todoHeader).bottom).toBeCloseTo(space('--ds-space-2'), 0);
+    await expect(box(bins).top - box(kitchen).bottom).toBeCloseTo(space('--ds-space-2'), 0);
+    await expectNoSidewaysScroll();
+  },
+};
+
+export const CardTitlesAsHeadings: Story = {
+  render: () => (
+    <main style={{ display: 'grid', gap: 'var(--ds-space-5)' }}>
+      <PageHeader label="Office pool" title="Your picks" />
+      <Card label="EURO 2028" title={<h2>Matchday 12</h2>} end={<Pill>15 of 15</Pill>}>
+        Spain – Italy, today at 21:00
+      </Card>
+    </main>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const heading = canvas.getByRole('heading', { level: 2, name: 'Matchday 12' });
+    const title = one(canvasElement, '.ds-card__title');
+    await expect(title).toContainElement(heading);
+    const titleStyle = getComputedStyle(title);
+    const headingStyle = getComputedStyle(heading);
+    await expect(headingStyle.fontSize).toBe(titleStyle.fontSize);
+    await expect(headingStyle.fontWeight).toBe(titleStyle.fontWeight);
+    await expect(headingStyle.lineHeight).toBe(titleStyle.lineHeight);
+    await expect(headingStyle.marginTop).toBe('0px');
+    await expect(headingStyle.marginBottom).toBe('0px');
+    await expect(box(heading).height).toBeCloseTo(box(title).height, 0);
+  },
+};
+
+export const ServerMarkup: Story = {
+  play: async () => {
+    await expect(renderToString(<PageHeader title="Standings" />)).toBe(
+      '<header class="ds-page-header"><div class="ds-page-header__heading"><h1 class="ds-page-header__title">Standings</h1></div></header>'
+    );
+    await expect(
+      renderToString(
+        <PageHeader
+          className="standings"
+          breadcrumbs={<a href="/pools">Pools</a>}
+          label="Round 31"
+          title="Standings"
+          description="Updated at 18:00"
+          end={<a href="/invite">Invite</a>}
+        />
+      )
+    ).toBe(
+      '<header class="ds-page-header standings"><div class="ds-page-header__breadcrumbs"><a href="/pools">Pools</a></div><div class="ds-page-header__heading"><p class="ds-page-header__label">Round 31</p><h1 class="ds-page-header__title">Standings</h1><p class="ds-page-header__description">Updated at 18:00</p></div><div class="ds-page-header__end"><a href="/invite">Invite</a></div></header>'
+    );
+    await expect(renderToString(<PageSection title="Members" />)).toBe(
+      '<section class="ds-page-section" data-variant="title"><div class="ds-page-section__header"><h2 class="ds-page-section__title">Members</h2></div></section>'
+    );
+    await expect(
+      renderToString(
+        <PageSection className="chores" variant="label" title="Still to do" end="2 tasks">
+          <span>Kitchen</span>
+        </PageSection>
+      )
+    ).toBe(
+      '<section class="ds-page-section chores" data-variant="label"><div class="ds-page-section__header"><h2 class="ds-page-section__title">Still to do</h2><div class="ds-page-section__end">2 tasks</div></div><span>Kitchen</span></section>'
+    );
+  },
+};
