@@ -36,6 +36,7 @@
   }
 
   .ds-app-nav__indicator {
+    position: relative;
     display: grid;
     place-items: center;
     inline-size: var(--ds-size-nav-indicator-inline);
@@ -49,6 +50,21 @@
   .ds-app-nav__icon {
     inline-size: var(--ds-size-icon-lg);
     block-size: var(--ds-size-icon-lg);
+  }
+
+  .ds-app-nav__badge {
+    position: absolute;
+    inset-block-start: calc(
+      (var(--ds-size-nav-indicator-block) - var(--ds-size-icon-lg)) /
+      2 -
+      var(--ds-space-1)
+    );
+    inset-inline-start: 50%;
+  }
+
+  .ds-app-nav__badge[data-kind="dot"] {
+    inset-block-start: calc((var(--ds-size-nav-indicator-block) - var(--ds-size-icon-lg)) / 2);
+    inset-inline-start: calc(50% + var(--ds-space-2));
   }
 
   .ds-app-nav__label {

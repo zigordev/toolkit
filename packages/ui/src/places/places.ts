@@ -5,8 +5,14 @@ export interface PageLink {
   readonly label: string;
 }
 
+export interface PlaceBadge {
+  readonly count?: number | undefined;
+  readonly label: string;
+}
+
 export interface Place extends PageLink {
   readonly icon: IconName;
+  readonly badge?: PlaceBadge | undefined;
 }
 
 export interface PlaceGroup {
