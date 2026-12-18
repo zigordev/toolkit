@@ -68,7 +68,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `SwitcherGroup`    | The type of one group in `GroupSwitcher`: its address, its name, an optional detail such as 8 players, and an optional state shown as a pill, such as Live                                                                                                   |
 | `Command`          | The type of one entry of the palette: an id, a label, an optional icon, keywords and language, and what it does. `CommandGroup` holds entries under a label                                                                                                  |
 | `Icon`             | One of the design system's icons, from Lucide, by its name                                                                                                                                                                                                   |
-| `ui.css`           | One minified stylesheet: the tokens of [`@zigordev/tokens`](../tokens/README.md), a small reset, the base styles of the page, and each component's styles                                                                                                    |
+| `ui.css`           | One minified stylesheet: the tokens of [`@zigordev/tokens`](../tokens/README.md), a small reset, the base styles of the page, each component's styles and the utility classes                                                                                |
 
 Two tools sit under it. Base UI gives the behaviour of each component: the keyboard, the focus and the right roles for assistive technology, with no styles of its own. Storybook is the showroom: it shows every component in every state, in the template's colours and in each product's, in both modes, on this Mac.
 
@@ -91,6 +91,23 @@ The stylesheet is plain CSS in `src/styles`, in five cascade layers, so a later 
 ```
 
 Lightning CSS bundles the files into `dist/ui.css` and lowers it for the browsers the platform supports: Chrome and Edge 111, Firefox 113, and Safari 16.4. A component's CSS uses tokens only: no raw length, duration or colour, and no colour ramp, only roles. A test reads every file and fails on a value that breaks this. System colours are allowed only for Windows' forced colours.
+
+The last layer holds the utility classes, which an app puts on its own markup. Being last, a utility wins over any component's look.
+
+| Class                | What it does                                                                                                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ds-visually-hidden` | Hides text from the eye and keeps it for assistive technology, such as "Won" beside a drawn W, or the name of a link that shows only an icon. The text takes no room on the page |
+
+Visually hidden text suits words that the page shows in another way, such as a mark, an icon or a colour. Mark the drawn version `aria-hidden="true"`, so assistive technology reads the words once:
+
+```tsx
+<li>
+  <span aria-hidden="true">W</span>
+  <span className="ds-visually-hidden">Won</span>
+</li>;
+```
+
+The text sits in a box of 1 px, the hairline's width, clipped to nothing, in one line, so a screen reader keeps the spaces between its words. A text that is hidden from everyone, such as a closed panel, takes `hidden` instead. A control's whole name can take `aria-label` instead: the class is for words inside a larger text, or a name that should translate with the page.
 
 ### The app shell and the navigation
 

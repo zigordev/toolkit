@@ -22,6 +22,12 @@ describe('the CSS bundle', () => {
     expect(css).not.toContain('@import');
   });
 
+  it('puts the visually hidden class in the last layer, so it wins over any component', async () => {
+    const css = await bundleCss();
+
+    expect(css).toContain('@layer ds.utilities{.ds-visually-hidden{');
+  });
+
   it('keeps no comment and no line break of the sources', async () => {
     const css = await bundleCss();
 
