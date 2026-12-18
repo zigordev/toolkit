@@ -22,7 +22,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `Alert`            | A message in a box, in four tones (`info`, `success`, `warning`, `danger`), with an optional title                                                                                                                                                           |
 | `ToastProvider`    | The place for toasts, around the whole app: short messages after an action, such as Note saved, at the bottom of the screen. They close by themselves, and some hold one button, such as Undo                                                                |
 | `useToast`         | Shows a toast from any part of the page with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                             |
-| `Tiles`            | A few key numbers side by side, in equal columns from 600 px wide, and one above the other on a phone                                                                                                                                                        |
+| `Tiles`            | A few key numbers side by side, in equal columns from 600 px wide. On a phone, one above the other, or as its `layout` says: two to a row, or all in one row                                                                                                 |
 | `Tile`             | One key number: a small muted label over the number in bold, such as Points and 117                                                                                                                                                                          |
 | `DescriptionList`  | Short facts in rows, each a small muted label at the start and its value at the end, such as a round's deadline                                                                                                                                              |
 | `DescriptionItem`  | One fact of a `DescriptionList`: its label and its value. `total` marks a last row that adds up the rows above                                                                                                                                               |
@@ -339,18 +339,26 @@ An action chip is a button, a `type="button"` unless it is told otherwise, and h
 
 Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Eight components draw it. None of them holds state, so a server component can render each.
 
-| Component                               | What it draws                                                                                                                                                                                                                                                         |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Tiles` and `Tile`                      | A few key numbers, each a small muted label over a bold number with figures of one width. Side by side in equal columns from 600 px wide, and one above the other on a phone. `Tiles` is a description list, so assistive technology reads each label with its number |
-| `Card`                                  | One thing of a list, on a surface a step above the page with a hairline border: a muted label, then a row with the bold title at the start and a pill or one small button at its end. Other content goes below the row                                                |
-| `Pill`                                  | A state, in words, in a small rounded label: the accent's soft fill by default, and `neutral`, `info`, `success`, `warning` or `danger` for the rest. Its text stays on one line and ends in an ellipsis when it runs out of room                                     |
-| `SegmentedControl` and `Segment`        | Two or more options side by side on a sunken track, the chosen one raised with a hairline ring                                                                                                                                                                        |
-| `List` and `ListRow`                    | Rows of one kind inside a card, with a hairline between them. A row holds an optional place number and lead, the title in semibold with an optional muted detail under it, an optional bold value, and an end such as a pill or a small button                        |
-| `DescriptionList` and `DescriptionItem` | Short facts, such as a round's official close or a run's open position. Each is a row with its label, small and muted, at the start and its value at the end, and a hairline between rows                                                                             |
-| `Table` and its parts                   | Rows of data under column headers, such as a run's orders or a pool's standings. Headers small, muted and semibold, numbers with figures of one width at the end, and a hairline between rows                                                                         |
-| `ProgressBar` and `Meter`               | How far along something is: a bar 8 px high on a sunken track, filled with the accent from its start. `ProgressBar` is for a job that runs, and `Meter` for an amount out of a known whole, with an optional mark at a target, such as a person's share               |
+| Component                               | What it draws                                                                                                                                                                                                                                                                           |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Tiles` and `Tile`                      | A few key numbers, each a small muted label over a bold number with figures of one width. Side by side in equal columns from 600 px wide. On a phone, one above the other, or as `layout` says. `Tiles` is a description list, so assistive technology reads each label with its number |
+| `Card`                                  | One thing of a list, on a surface a step above the page with a hairline border: a muted label, then a row with the bold title at the start and a pill or one small button at its end. Other content goes below the row                                                                  |
+| `Pill`                                  | A state, in words, in a small rounded label: the accent's soft fill by default, and `neutral`, `info`, `success`, `warning` or `danger` for the rest. Its text stays on one line and ends in an ellipsis when it runs out of room                                                       |
+| `SegmentedControl` and `Segment`        | Two or more options side by side on a sunken track, the chosen one raised with a hairline ring                                                                                                                                                                                          |
+| `List` and `ListRow`                    | Rows of one kind inside a card, with a hairline between them. A row holds an optional place number and lead, the title in semibold with an optional muted detail under it, an optional bold value, and an end such as a pill or a small button                                          |
+| `DescriptionList` and `DescriptionItem` | Short facts, such as a round's official close or a run's open position. Each is a row with its label, small and muted, at the start and its value at the end, and a hairline between rows                                                                                               |
+| `Table` and its parts                   | Rows of data under column headers, such as a run's orders or a pool's standings. Headers small, muted and semibold, numbers with figures of one width at the end, and a hairline between rows                                                                                           |
+| `ProgressBar` and `Meter`               | How far along something is: a bar 8 px high on a sunken track, filled with the accent from its start. `ProgressBar` is for a job that runs, and `Meter` for an amount out of a known whole, with an optional mark at a target, such as a person's share                                 |
 
 None of them casts a shadow, because a shadow belongs to what floats over the page, such as a menu or a dialog. A number keeps the default text colour, and a pill beside it says the state, so the state never rests on colour alone.
+
+From 600 px wide, `Tiles` puts every tile in one row of equal columns. On a phone, its `layout` decides:
+
+| `layout`            | On a phone                                                          | For                                                                     |
+| ------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `stack`, by default | One tile above the other, each the whole width                      | Numbers with long labels or values                                      |
+| `pairs`             | Two tiles to a row. A last tile without a partner takes a whole row | Four numbers, such as a round's entered, hits, misses and best possible |
+| `row`               | Every tile in one row, in equal columns                             | Two or three short numbers, such as You 79 and Ane 86                   |
 
 A link in a card's title opens from anywhere on the card: the link stretches over it, and its focus ring goes around the whole card. The end of the row and the content below stay above the link, so a button there still works. A card holds one such link.
 
@@ -923,6 +931,17 @@ import Link from 'next/link';
     />
   </li>
 </ul>
+```
+
+Four numbers read better two to a row on a phone:
+
+```tsx
+<Tiles layout="pairs">
+  <Tile label="Entered" value="11 of 15" />
+  <Tile label="Hits so far" value="9" />
+  <Tile label="Misses" value="2" />
+  <Tile label="Best possible" value="13" />
+</Tiles>;
 ```
 
 Standings in a card, where each row opens the person's page through the router's link:
