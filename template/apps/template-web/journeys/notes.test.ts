@@ -128,7 +128,7 @@ describe('the journey', () => {
       speeds['/sign-in'] = await speedOf(page);
       await page.getByRole('button', { name: t('signIn.submit'), exact: true }).click();
 
-      await page.getByText(t('notes.empty')).waitFor();
+      await page.getByText(t('notes.emptyTitle')).waitFor();
       await page.getByRole('link', { name: t('notes.new') }).click();
       await page.getByRole('textbox', { name: t('notes.titleLabel') }).fill(title);
       await page.getByRole('button', { name: t('notes.save') }).click();

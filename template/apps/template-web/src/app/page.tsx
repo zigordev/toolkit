@@ -1,4 +1,4 @@
-import { LinkButton } from '@zigordev/ui';
+import { LinkButton, PageHeader } from '@zigordev/ui';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { getGreeting } from '../lib/api.ts';
@@ -13,7 +13,7 @@ export default async function Home() {
   const greeting = await getGreeting({ url: getConfig().API_URL, logger: getLogger() });
   return (
     <>
-      <h1>{t('title')}</h1>
+      <PageHeader title={t('title')} />
       <p>{greeting ?? t('apiDown')}</p>
       <div className={styles.actions}>
         <LinkButton render={<Link href="/notes" />}>{t('notes')}</LinkButton>

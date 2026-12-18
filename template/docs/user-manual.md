@@ -30,6 +30,8 @@ Every pull request that changes what a person can see or do changes this page to
 
 Someone who tries to sign up with an address that already has an account gets no error on the page. The owner of the address gets an email instead, at most once in ten minutes.
 
+On `/notes`, "New note" sits at the end of the page's title. Before the first note, the page says that there are no notes yet where the list would be. A search or a filter that finds nothing says that no note matches, and suggests another search or all the notes.
+
 ### On the phone app
 
 The phone app is for iOS and Android. Until its first release it runs on the laptop's iOS simulator and Android emulator. It talks to the API, in the phone's language and its light or dark setting, and gives a person with an account their notes. An account is made on the web.

@@ -1,4 +1,4 @@
-import { Breadcrumbs } from '@zigordev/ui';
+import { Breadcrumbs, PageHeader } from '@zigordev/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -30,13 +30,17 @@ export default async function Note({ params }: NoteProps) {
   return (
     <>
       <LiveNotes noteId={data.id} />
-      <Breadcrumbs
-        label={nav('breadcrumbs')}
-        links={[{ href: '/notes', label: nav('notes') }]}
-        current={data.title}
-        renderLink={(link) => <Link href={link.href} />}
+      <PageHeader
+        breadcrumbs={
+          <Breadcrumbs
+            label={nav('breadcrumbs')}
+            links={[{ href: '/notes', label: nav('notes') }]}
+            current={data.title}
+            renderLink={(link) => <Link href={link.href} />}
+          />
+        }
+        title={data.title}
       />
-      <h1>{data.title}</h1>
       <NoteForm note={data} />
       <DeleteNote id={data.id} />
     </>

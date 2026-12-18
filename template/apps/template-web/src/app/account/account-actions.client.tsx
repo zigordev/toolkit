@@ -1,6 +1,6 @@
 'use client';
 
-import { Alert, Button, TextField } from '@zigordev/ui';
+import { Alert, Button, PageSection, TextField } from '@zigordev/ui';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -77,8 +77,11 @@ export function AccountActions() {
 
   return (
     <>
-      <section className={styles.section} aria-labelledby="passkeys">
-        <h2 id="passkeys">{t('passkeys')}</h2>
+      <PageSection
+        className={styles.section}
+        aria-labelledby="passkeys"
+        title={<span id="passkeys">{t('passkeys')}</span>}
+      >
         <form className={styles.form} onSubmit={addOne} noValidate>
           <TextField
             label={t('deviceName')}
@@ -89,9 +92,12 @@ export function AccountActions() {
             {t('addPasskey')}
           </Button>
         </form>
-      </section>
-      <section className={styles.section} aria-labelledby="two-factor">
-        <h2 id="two-factor">{t('twoFactor')}</h2>
+      </PageSection>
+      <PageSection
+        className={styles.section}
+        aria-labelledby="two-factor"
+        title={<span id="two-factor">{t('twoFactor')}</span>}
+      >
         {setup === null ? (
           <form className={styles.form} onSubmit={startTwoFactor} noValidate>
             <TextField
@@ -128,9 +134,12 @@ export function AccountActions() {
             </Button>
           </form>
         )}
-      </section>
-      <section className={styles.section} aria-labelledby="leave">
-        <h2 id="leave">{t('leave')}</h2>
+      </PageSection>
+      <PageSection
+        className={styles.section}
+        aria-labelledby="leave"
+        title={<span id="leave">{t('leave')}</span>}
+      >
         <div className={styles.choices}>
           <Button variant="outline" tone="neutral" onClick={() => signOut(getAuthClient(), go)}>
             {t('signOut')}
@@ -139,7 +148,7 @@ export function AccountActions() {
             {t('delete')}
           </Button>
         </div>
-      </section>
+      </PageSection>
       {notice === null ? null : <Alert tone={notice.tone}>{notice.text}</Alert>}
     </>
   );

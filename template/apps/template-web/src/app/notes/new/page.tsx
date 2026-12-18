@@ -1,4 +1,4 @@
-import { Breadcrumbs } from '@zigordev/ui';
+import { Breadcrumbs, PageHeader } from '@zigordev/ui';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { getNextAuth } from '../../../lib/auth.ts';
@@ -12,13 +12,17 @@ export default async function NewNote() {
   const nav = await getTranslations('nav');
   return (
     <>
-      <Breadcrumbs
-        label={nav('breadcrumbs')}
-        links={[{ href: '/notes', label: nav('notes') }]}
-        current={t('newTitle')}
-        renderLink={(link) => <Link href={link.href} />}
+      <PageHeader
+        breadcrumbs={
+          <Breadcrumbs
+            label={nav('breadcrumbs')}
+            links={[{ href: '/notes', label: nav('notes') }]}
+            current={t('newTitle')}
+            renderLink={(link) => <Link href={link.href} />}
+          />
+        }
+        title={t('newTitle')}
       />
-      <h1>{t('newTitle')}</h1>
       <NoteForm />
     </>
   );
