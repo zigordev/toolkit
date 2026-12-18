@@ -1,0 +1,157 @@
+import { nativeTokens } from '@zigordev/tokens/native';
+import { describe, expect, it } from 'vitest';
+import {
+  checkTimeout,
+  markOf,
+  type ShownToast,
+  shownToasts,
+  spokenText,
+  swipeCloses,
+  type ToastPlace,
+  toastMotion,
+  toastStyles,
+} from './style.ts';
+
+const light = nativeTokens.default.light;
+const dark = nativeTokens.default.dark;
+const insets = { top: 47, right: 0, bottom: 34, left: 0 };
+const phone: ToastPlace = { wide: false, insets, bar: 0 };
+
+function toast(id: string): ShownToast {
+  return { id, message: `Toast ${id}`, tone: 'neutral', timeout: 5000 };
+}
+
+describe('checkTimeout', () => {
+  it('takes no timeout, or one above 0', () => {
+    expect(() => checkTimeout(undefined)).not.toThrow();
+    expect(() => checkTimeout(5000)).not.toThrow();
+  });
+
+  it('refuses a toast that would never close, because a message that stays is an alert', () => {
+    expect(() => checkTimeout(0)).toThrow(RangeError);
+    expect(() => checkTimeout(-1)).toThrow(/above 0, not -1/);
+    expect(() => checkTimeout(Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe('shownToasts', () => {
+  it('shows at most the newest few, so a fourth hides the oldest', () => {
+    const list = [toast('1'), toast('2'), toast('3'), toast('4')];
+
+    expect(shownToasts(list, 3).map(({ id }) => id)).toEqual(['2', '3', '4']);
+    expect(shownToasts(list.slice(0, 2), 3).map(({ id }) => id)).toEqual(['1', '2']);
+  });
+});
+
+describe('spokenText', () => {
+  it('reads the message, then the description', () => {
+    expect(spokenText({ message: 'Note saved' })).toBe('Note saved');
+    expect(spokenText({ message: '+28 points', description: 'For the kitchen' })).toBe(
+      '+28 points. For the kitchen'
+    );
+  });
+});
+
+describe('markOf', () => {
+  it('marks a success with a check and a danger with an exclamation mark, until the icons come', () => {
+    expect(markOf('success')).toBe('✓');
+    expect(markOf('danger')).toBe('!');
+    expect(markOf('neutral')).toBeUndefined();
+  });
+});
+
+describe('swipeCloses', () => {
+  it('closes a toast swiped a third of the way to the side, or down', () => {
+    expect(swipeCloses(140, 0, 0, 390)).toBe(true);
+    expect(swipeCloses(-140, 0, 0, 390)).toBe(true);
+    expect(swipeCloses(0, 33, 0, 390)).toBe(true);
+    expect(swipeCloses(0, 10, 0.8, 390)).toBe(true);
+  });
+
+  it('keeps a toast after a short swipe, or a swipe up', () => {
+    expect(swipeCloses(100, 0, 0, 390)).toBe(false);
+    expect(swipeCloses(0, 20, 0.2, 390)).toBe(false);
+    expect(swipeCloses(0, -60, 2, 390)).toBe(false);
+  });
+});
+
+describe('toastStyles', () => {
+  it('fills the width of a phone, 16 points from its edges, above the home indicator', () => {
+    const { viewport } = toastStyles(light, phone, false);
+
+    expect(viewport.position).toBe('absolute');
+    expect(viewport.left).toBe(light['space-4']);
+    expect(viewport.right).toBe(light['space-4']);
+    expect(viewport.bottom).toBe(insets.bottom + light['space-4']);
+    expect(viewport.gap).toBe(light['space-2']);
+  });
+
+  it('rises above a bottom bar when the app has one', () => {
+    const { viewport } = toastStyles(light, { ...phone, bar: 80 }, false);
+
+    expect(viewport.bottom).toBe(insets.bottom + 80 + light['space-4']);
+  });
+
+  it('sits 384 points wide in the bottom corner from 600 points, with no bar under it', () => {
+    const { viewport } = toastStyles(light, { wide: true, insets, bar: 80 }, false);
+
+    expect(viewport.width).toBe(light['size-overlay-dialog-sm']);
+    expect(viewport.right).toBe(light['space-6']);
+    expect(viewport.bottom).toBe(insets.bottom + light['space-6']);
+    expect(viewport.left).toBeUndefined();
+  });
+
+  it('writes on the inverse surface, so it stands out from the page and the cards', () => {
+    const styles = toastStyles(light, phone, false);
+
+    expect(styles.toast.backgroundColor).toBe(light['color-bg-inverse']);
+    expect(styles.toast.borderRadius).toBe(light['radius-lg']);
+    expect(styles.toast.boxShadow).toBe(light['shadow-overlay']);
+    expect(styles.message.color).toBe(light['color-fg-inverse']);
+    expect(styles.message.fontWeight).toBe(light['font-weight-semibold']);
+    expect(styles.description.color).toBe(light['color-fg-inverse']);
+    expect(styles.description.fontSize).toBe(light['font-size-sm']);
+    expect(styles.mark.color).toBe(light['color-fg-inverse']);
+    expect(styles.mark.width).toBe(light['size-icon-md']);
+  });
+
+  it('is at least 48 points high, and its button takes a 48-point touch', () => {
+    const styles = toastStyles(light, phone, true);
+
+    expect(styles.content.minHeight).toBe(light['size-control-lg']);
+    expect(styles.action.minHeight).toBe(light['size-control-lg']);
+    expect(styles.action.paddingHorizontal).toBe(light['space-3']);
+    expect(styles.actionLabel.color).toBe(light['color-fg-inverse']);
+  });
+
+  it('brings its button closer to the edge than its words', () => {
+    expect(toastStyles(light, phone, true).content.paddingRight).toBe(light['space-2']);
+    expect(toastStyles(light, phone, false).content.paddingRight).toBe(light['space-4']);
+    expect(toastStyles(light, phone, true).content.paddingLeft).toBe(light['space-4']);
+  });
+
+  it('takes the dark colours in dark mode', () => {
+    const styles = toastStyles(dark, phone, false);
+
+    expect(styles.toast.backgroundColor).toBe(dark['color-bg-inverse']);
+    expect(styles.message.color).toBe(dark['color-fg-inverse']);
+  });
+});
+
+describe('toastMotion', () => {
+  it('rises 16 points in with the emphasized curve, and fades out fast', () => {
+    expect(toastMotion(light, false)).toEqual({
+      enter: { duration: light['duration-base'], easing: light['easing-emphasized'] },
+      exit: { duration: light['duration-fast'], easing: light['easing-exit'] },
+      rise: light['space-4'],
+    });
+  });
+
+  it('shows and hides at once when the phone asks for less motion', () => {
+    const motion = toastMotion(light, true);
+
+    expect(motion.enter.duration).toBe(0);
+    expect(motion.exit.duration).toBe(0);
+    expect(motion.rise).toBe(0);
+  });
+});
