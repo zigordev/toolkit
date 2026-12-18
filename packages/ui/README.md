@@ -48,7 +48,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `AppShell`         | The frame of every page: a skip link first, the top bar, the app's main places and one `main`                                                                                                                                                                |
 | `TopBar`           | The bar at the top of a page: the product's name at the start, the main links in its `nav` slot, and actions such as the language selector and the account menu at the end                                                                                   |
 | `HeaderNav`        | The main links of a site with a few pages, in the middle of the top bar from 600 px wide. When they do not fit, and on a phone, they fold into a menu button, which opens the menu sheet                                                                     |
-| `AppNav`           | The app's main places: a bar at the bottom of a phone, and a rail beside the content from 600 px wide. It marks the current place                                                                                                                            |
+| `AppNav`           | The app's main places: a bar at the bottom of a phone, and a rail beside the content from 600 px wide. With `rail={false}`, only the phone's bar, beside a `SideNav`. It marks the current place                                                             |
 | `SkipLink`         | A link to the main content, hidden until a keyboard reaches it. `AppShell` puts one first                                                                                                                                                                    |
 | `Place`            | The type of one main place: an address, a label, an icon name and an optional `badge`                                                                                                                                                                        |
 | `PlaceBadge`       | The type of a place's badge: an optional `count`, a dot without one, and the words that assistive technology reads for it                                                                                                                                    |
@@ -141,6 +141,15 @@ The button at the top of `SideNav` says `aria-expanded`, and keeps the person's 
 A group's label names its list for assistive technology, in the rail too, where the label is hidden. A group with no places is left out. Each place shows its icon and its label at every width, so a target is never an icon alone. A row of the sidebar is 40 px high, and 48 px on a touch screen.
 
 `NavDrawer` is Base UI's drawer, from the left. While it is open, the focus stays inside and the page behind it does not scroll. A swipe to the left, Escape, its close button or a tap beside it closes it, and the focus goes back to the menu button. Choosing a place closes it, and so does any change of address. On a screen 600 px wide or more the menu button hides, and the drawer closes if it is open.
+
+A product whose phone needs only its main places, such as Gpool, keeps the bar at the bottom of a phone in place of the menu button and the drawer, as [record 0087](../../docs/adr/0087-a-product-with-few-main-places-keeps-the-bottom-bar-on-a-phone.md) says. `AppNav` with `rail={false}` draws only that bar. Both parts go in the shell's one `nav`, and the stylesheet shows one at a time, so a page has one main navigation at every width:
+
+| Width                 | `AppNav` with `rail={false}`                         | `SideNav`                                                          |
+| --------------------- | ---------------------------------------------------- | ------------------------------------------------------------------ |
+| Below 600 px, a phone | The bar at the bottom of the screen, with its places | Hidden                                                             |
+| From 600 px           | Hidden                                               | The rail with every group, and the sidebar as the table above says |
+
+A group that only `SideNav` shows, such as Gpool's Manage, which only a pool's admins see, opens from one of the bar's pages on a phone.
 
 ### Breadcrumbs and page tabs
 
@@ -759,6 +768,33 @@ const open = sideNavOpen((await cookies()).get(sideNavCookie)?.value);
     />
   }
   nav={<Sidebar groups={groups} open={open} />}
+>
+  {children}
+</AppShell>;
+```
+
+A product that keeps the bar on a phone adds one more client component to the same file, with `AppNav` in its import:
+
+```tsx
+export function PhoneBar({ places }: { places: readonly Place[] }) {
+  return (
+    <AppNav label="Main" places={places} pathname={usePathname()} rail={false} renderLink={link} />
+  );
+}
+```
+
+Its root layout puts the bar beside the side navigation, and leaves the menu button out of the top bar:
+
+```tsx
+<AppShell
+  skipLinkLabel={t('skipToContent')}
+  topBar={<TopBar start={<LinkButton render={<Link href="/" />}>{t('name')}</LinkButton>} />}
+  nav={
+    <>
+      <PhoneBar places={places} />
+      <Sidebar groups={groups} open={open} />
+    </>
+  }
 >
   {children}
 </AppShell>;

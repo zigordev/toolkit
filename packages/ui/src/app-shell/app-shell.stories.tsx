@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentPropsWithRef } from 'react';
-import { expect } from 'storybook/test';
+import { renderToString } from 'react-dom/server';
+import { expect, within } from 'storybook/test';
 import { Button, LinkButton } from '../button/button.tsx';
-import { currentHref, isCurrentPlace, type Place } from '../places/places.ts';
+import { currentHref, isCurrentPlace, type Place, type PlaceGroup } from '../places/places.ts';
+import { SideNav } from '../side-nav/side-nav.tsx';
 import { AppNav } from './app-nav.tsx';
 import { AppShell, TopBar } from './app-shell.tsx';
 
@@ -10,6 +12,24 @@ const places: Place[] = [
   { href: '/', label: 'Home', icon: 'house' },
   { href: '/notes', label: 'Notes', icon: 'notebook-pen' },
   { href: '/account', label: 'Account', icon: 'circle-user' },
+];
+
+const poolPlaces: Place[] = [
+  { href: '/matches', label: 'Matches', icon: 'calendar-days' },
+  { href: '/picks', label: 'Picks', icon: 'list-checks' },
+  { href: '/standings', label: 'Standings', icon: 'trophy' },
+  { href: '/pool', label: 'Pool', icon: 'users' },
+];
+
+const poolGroups: PlaceGroup[] = [
+  { places: poolPlaces },
+  {
+    label: 'Manage',
+    places: [
+      { href: '/manage/members', label: 'Members', icon: 'user-plus' },
+      { href: '/manage/settings', label: 'Settings', icon: 'settings' },
+    ],
+  },
 ];
 
 function RouterLink({ href, ...props }: ComponentPropsWithRef<'a'>) {
@@ -20,7 +40,13 @@ function routerLink(place: Place) {
   return <RouterLink href={place.href} />;
 }
 
-function Page() {
+function Page({
+  title = 'Notes',
+  text = 'Plan the launch on 2026-12-04, write the release notes and book the venue.',
+}: {
+  readonly title?: string;
+  readonly text?: string;
+}) {
   return (
     <div
       style={{
@@ -29,9 +55,57 @@ function Page() {
         padding: 'var(--ds-space-6) var(--ds-space-4)',
       }}
     >
-      <h1>Notes</h1>
-      <p>Plan the launch on 2026-12-04, write the release notes and book the venue.</p>
+      <h1>{title}</h1>
+      <p>{text}</p>
     </div>
+  );
+}
+
+function PoolNav({ pathname }: { readonly pathname: string }) {
+  return (
+    <>
+      <AppNav
+        label="Main"
+        places={poolPlaces}
+        pathname={pathname}
+        rail={false}
+        renderLink={routerLink}
+      />
+      <SideNav
+        label="Main"
+        toggleLabel="Sidebar"
+        groups={poolGroups}
+        pathname={pathname}
+        renderLink={routerLink}
+      />
+    </>
+  );
+}
+
+function Pool({ pathname }: { readonly pathname: string }) {
+  return (
+    <AppShell
+      skipLinkLabel="Skip to content"
+      topBar={
+        <TopBar
+          start={
+            <LinkButton href="#home" variant="ghost" tone="neutral">
+              Office pool
+            </LinkButton>
+          }
+        />
+      }
+      nav={<PoolNav pathname={pathname} />}
+    >
+      <Page
+        title={
+          poolGroups
+            .flatMap((group) => group.places)
+            .find((place) => isCurrentPlace(place.href, pathname))?.label
+        }
+        text="Ane leads the pool with 86 points, 7 more than you."
+      />
+    </AppShell>
   );
 }
 
@@ -226,5 +300,90 @@ export const CurrentPlace: Story = {
     await expect(currentHref(['/notes/shared', '/notes'], '/notes/7')).toBe('/notes');
     await expect(currentHref(['/', '/notes'], '/')).toBe('/');
     await expect(currentHref(['/notes'], '/account')).toBeUndefined();
+  },
+};
+
+function part(canvasElement: HTMLElement, selector: string) {
+  const element = canvasElement.querySelector<HTMLElement>(selector);
+  if (!element) throw new Error(`The shell lost ${selector}`);
+  return element;
+}
+
+export const WithSideNavOnAPhone: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  render: () => <Pool pathname="/standings" />,
+  play: async ({ canvas, canvasElement }) => {
+    const bar = part(canvasElement, '.ds-app-nav');
+    await expect(bar).toHaveAttribute('data-rail', 'false');
+    await expect(bar).toBeVisible();
+    await expect(part(canvasElement, '.ds-side-nav')).not.toBeVisible();
+    await expect(canvas.getAllByRole('navigation')).toEqual([bar]);
+    await expect(within(bar).getAllByRole('link')).toHaveLength(poolPlaces.length);
+    await expect(canvas.getByRole('link', { name: 'Standings' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    await expect(canvas.queryByRole('link', { name: 'Members' })).toBeNull();
+    const box = bar.getBoundingClientRect();
+    await expect(box.top).toBeGreaterThanOrEqual(
+      canvas.getByRole('main').getBoundingClientRect().bottom - 1
+    );
+    await expect(box.bottom).toBeCloseTo(window.innerHeight, 0);
+    await expect(box.width).toBeCloseTo(window.innerWidth, 0);
+  },
+};
+
+export const WithSideNavOnATablet: Story = {
+  globals: { viewport: { value: 'tablet', isRotated: false } },
+  render: () => <Pool pathname="/manage/members" />,
+  play: async ({ canvas, canvasElement }) => {
+    const side = part(canvasElement, '.ds-side-nav');
+    await expect(part(canvasElement, '.ds-app-nav')).not.toBeVisible();
+    await expect(side).toBeVisible();
+    await expect(canvas.getAllByRole('navigation')).toEqual([side]);
+    await expect(side.getBoundingClientRect().width).toBeCloseTo(80, 0);
+    await expect(side.getBoundingClientRect().height).toBeCloseTo(window.innerHeight, 0);
+    await expect(side.getBoundingClientRect().right).toBeLessThanOrEqual(
+      canvas.getByRole('main').getBoundingClientRect().left + 1
+    );
+    await expect(canvas.getByRole('list', { name: 'Manage' })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Members' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    await expect(within(side).getAllByRole('link')).toHaveLength(poolPlaces.length + 2);
+  },
+};
+
+export const WithSideNavOnAComputer: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => <Pool pathname="/picks/round-3" />,
+  play: async ({ canvas, canvasElement }) => {
+    const side = part(canvasElement, '.ds-side-nav');
+    await expect(part(canvasElement, '.ds-app-nav')).not.toBeVisible();
+    await expect(canvas.getAllByRole('navigation')).toEqual([side]);
+    await expect(side.getBoundingClientRect().width).toBeCloseTo(256, 0);
+    await expect(canvas.getByText('Manage')).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Picks' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    await expect(canvas.getByRole('button', { name: 'Sidebar' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+  },
+};
+
+export const WithSideNavServerMarkup: Story = {
+  render: () => <Pool pathname="/pool" />,
+  play: async () => {
+    const both = renderToString(<PoolNav pathname="/pool" />);
+    await expect(both).toContain('class="ds-app-nav" data-rail="false"');
+    await expect(both).toContain('class="ds-side-nav"');
+    await expect(both).not.toContain('style=');
+    await expect(both.match(/aria-current="page"/g)).toHaveLength(2);
+    const rail = renderToString(<AppNav label="Main" places={places} pathname="/" />);
+    await expect(rail).not.toContain('data-rail');
   },
 };
