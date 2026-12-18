@@ -21,10 +21,21 @@ export const Default: Story = {
 };
 
 export const EveryIcon: Story = {
+  parameters: { layout: 'padded' },
   render: () => (
-    <ul className="story-icons">
+    <ul
+      className="story-icons"
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(12rem, 1fr))',
+        gap: 'var(--ds-space-3)',
+        margin: 0,
+        padding: 0,
+        listStyle: 'none',
+      }}
+    >
       {iconNames.map((name) => (
-        <li key={name}>
+        <li key={name} style={{ display: 'flex', alignItems: 'center', gap: 'var(--ds-space-2)' }}>
           <Icon name={name} className="story-icon" />
           <code>{name}</code>
         </li>
@@ -32,10 +43,13 @@ export const EveryIcon: Story = {
     </ul>
   ),
   play: async ({ canvasElement }) => {
-    const icons = canvasElement.querySelectorAll('svg.ds-icon.story-icon');
-    await expect(icons).toHaveLength(iconNames.length);
-    for (const icon of icons) {
+    const items = canvasElement.querySelectorAll('li');
+    await expect(items).toHaveLength(iconNames.length);
+    for (const [index, name] of iconNames.entries()) {
+      const icon = items[index]?.querySelector('svg.ds-icon.story-icon');
       await expect(icon).toHaveAttribute('aria-hidden', 'true');
+      await expect(icon).toHaveClass(`lucide-${name}`);
+      await expect(icon?.childElementCount).toBeGreaterThan(0);
     }
   },
 };
