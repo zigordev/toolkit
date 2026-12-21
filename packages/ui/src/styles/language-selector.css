@@ -109,6 +109,7 @@
 
   .ds-language-selector__item {
     display: grid;
+    text-decoration: none;
     grid-template-columns: var(--ds-size-icon-md) minmax(0, 1fr);
     align-items: center;
     gap: var(--ds-space-3);
@@ -141,7 +142,8 @@
     white-space: nowrap;
   }
 
-  .ds-language-selector__item[data-checked] .ds-language-selector__name {
+  .ds-language-selector__item:is([data-checked], [aria-current="page"])
+    .ds-language-selector__name {
     font-weight: var(--ds-font-weight-semibold);
   }
 

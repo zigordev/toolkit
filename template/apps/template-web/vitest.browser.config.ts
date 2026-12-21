@@ -11,6 +11,7 @@ export default defineConfig({
   test: {
     name: 'template-web:browser',
     include: ['src/**/*.client.test.tsx'],
+    setupFiles: ['./vitest.browser.setup.ts'],
     browser: {
       enabled: true,
       headless: true,

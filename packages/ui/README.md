@@ -75,8 +75,8 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `CommandPalette`   | A search for the app's places and actions, opened with Ctrl+K or ⌘K or from its button in the top bar                                                                                                                                                                                                 |
 | `AccountMenu`      | The person's menu in the top bar: a button with their initials, which opens their name, their choices such as light or dark, links such as their settings, and sign out                                                                                                                               |
 | `MenuChoice`       | The type of one choice in `AccountMenu`, such as light or dark: its label, the value chosen, the options and what runs on a change. `MenuOption` is one option                                                                                                                                        |
-| `LanguageSelector` | The language of the page, in the top bar: a button with the current language, which opens the app's languages, each named in its own language                                                                                                                                                         |
-| `LanguageOption`   | The type of one language of `LanguageSelector`: its value, such as `es`, and its name in its own language, such as Español                                                                                                                                                                            |
+| `LanguageSelector` | The language of the page, in the top bar: a button with the current language, which opens the app's languages, each named in its own language. With an address for each, each language is a link to the same page in that language                                                                    |
+| `LanguageOption`   | The type of one language of `LanguageSelector`: its value, such as `es`, its name in its own language, such as Español, and `href`, the same page in that language, when the language is in the address                                                                                               |
 | `Sheet`            | A short task or a choice on top of the page: a panel that slides up from the bottom of a phone, and a dialog in the middle from 600 px. Its title, an optional label above it, a close button, content that scrolls by itself, and optional buttons below it                                          |
 | `GroupSwitcher`    | The button in the top bar that moves a person between their groups, such as their teams, homes or pools. It names the current group, and opens the groups and actions such as joining with a code: in a sheet on a phone, in a menu from 600 px                                                       |
 | `SwitcherGroup`    | The type of one group in `GroupSwitcher`: its address, its name, an optional detail such as 8 players, and an optional state shown as a pill, such as Live                                                                                                                                            |
@@ -229,12 +229,12 @@ It is Base UI's menu: the arrow keys, Home and End move, Enter or a click choose
 
 `LanguageSelector` lets anyone, signed in or not, choose the language of the page, as [record 0078](../../docs/adr/0078-every-app-chooses-its-language-from-one-selector-in-the-top-bar.md) says. Every app puts it in its top bar, before the account menu.
 
-| Part   | What it shows                                                                                                                                                                                                             |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Button | A languages icon, the current language and an arrow. Below 600 px wide, the icon and the arrow alone. Its name is the label and the current language, such as "Language English"                                          |
-| List   | The label, muted, then the app's languages, each named in its own language with its own `lang`, such as English and Español. The current one wears a check, and choosing another runs `onValueChange` and closes the list |
+| Part   | What it shows                                                                                                                                                                                                                                                                                                                     |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button | A languages icon, the current language and an arrow. Below 600 px wide, the icon and the arrow alone. Its name is the label and the current language, such as "Language English"                                                                                                                                                  |
+| List   | The label, muted, then the app's languages, each named in its own language with its own `lang`, such as English and Español. The current one wears a check. Each is a link to the same page in that language when the app gives every language an `href`, and otherwise choosing another runs `onValueChange` and closes the list |
 
-The app passes the label in the page's language and its own languages, as many as its translations hold, so nothing is fixed to English and Spanish. No language wears a flag, because a flag names a country, not a language. It is Base UI's menu, like the account menu: the arrow keys, Home and End move, a letter jumps to the language that starts with it, Enter or a click chooses, Escape closes, and the focus goes back to the button. The open list sits beside its button, inside the top bar's landmark. A row is 40 px high, and the button and every row are 48 px on a touch screen. Until it opens, the selector renders its button alone, which a server can render, and its HTML holds no inline style, so the strict content security policy of the web apps lets it through. Like the account menu, it needs the page's script to open.
+The app passes the label in the page's language and its own languages, as many as its translations hold, so nothing is fixed to English and Spanish. When the language is in the address, as in the template, give every language an `href`, the same page in that language. Each language is then a link, with its `hreflang`, and the current one is marked as the current page, so following another loads the page in that language. Without an `href`, the list is a choice, for an app that keeps the language as a setting, and choosing runs `onValueChange`. No language wears a flag, because a flag names a country, not a language. It is Base UI's menu, like the account menu: the arrow keys, Home and End move, a letter jumps to the language that starts with it, Enter or a click chooses, Escape closes, and the focus goes back to the button. The open list sits beside its button, inside the top bar's landmark. A row is 40 px high, and the button and every row are 48 px on a touch screen. Until it opens, the selector renders its button alone, which a server can render, and its HTML holds no inline style, so the strict content security policy of the web apps lets it through. Like the account menu, it needs the page's script to open.
 
 ### The sheet
 
@@ -1059,26 +1059,24 @@ export function Groups({ groups, current }: { groups: Group[]; current: string }
 }
 ```
 
-The language selector runs in the browser too. The app passes the label in the page's language, its own languages, and what a choice does, here a server action that keeps the choice in a cookie:
+The language selector runs in the browser too. The app passes the label in the page's language, and its own languages, each with the address of the current page in that language, here from next-intl's navigation:
 
 ```tsx
 'use client';
 
 import { LanguageSelector } from '@zigordev/ui';
-import { useTransition } from 'react';
-import { setLanguage } from './language.ts';
+import { getPathname, usePathname, useSearchParams } from './i18n/navigation.ts';
 
 export function Languages({ locale }: { locale: string }) {
-  const [, startTransition] = useTransition();
+  const href = { pathname: usePathname(), query: Object.fromEntries(useSearchParams()) };
   return (
     <LanguageSelector
       label="Language"
       value={locale}
       languages={[
-        { value: 'en', label: 'English' },
-        { value: 'es', label: 'Español' },
+        { value: 'en', label: 'English', href: getPathname({ href, locale: 'en' }) },
+        { value: 'es', label: 'Español', href: getPathname({ href, locale: 'es' }) },
       ]}
-      onValueChange={(value) => startTransition(() => setLanguage(value))}
     />
   );
 }

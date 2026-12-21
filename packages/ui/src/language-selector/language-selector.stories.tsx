@@ -20,6 +20,24 @@ const many = [
   { value: 'ja', label: '日本語' },
 ];
 
+const linked = [
+  { value: 'en', label: 'English', href: '#en' },
+  { value: 'es', label: 'Español', href: '#es' },
+];
+
+function followedLinks() {
+  const followed: string[] = [];
+  const stay = (event: MouseEvent) => {
+    const link = event.target instanceof Element ? event.target.closest('a') : null;
+    if (link !== null) {
+      followed.push(link.getAttribute('href') ?? '');
+      event.preventDefault();
+    }
+  };
+  document.addEventListener('click', stay);
+  return { followed, stop: () => document.removeEventListener('click', stay) };
+}
+
 function Bar(props: LanguageSelectorProps) {
   const [language, setLanguage] = useState(props.value);
   return (
@@ -42,7 +60,7 @@ function Bar(props: LanguageSelectorProps) {
             {...props}
             value={language}
             onValueChange={(value) => {
-              props.onValueChange(value);
+              props.onValueChange?.(value);
               setLanguage(value);
             }}
           />
@@ -181,6 +199,65 @@ export const WithTheKeyboard: Story = {
     await expect(speak).toHaveBeenCalledWith('es');
     await closed();
     await expect(trigger).toHaveFocus();
+  },
+};
+
+export const AsLinks: Story = {
+  args: { languages: linked },
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Language English' });
+    await userEvent.click(trigger);
+    const menu = await opened();
+    await expect(within(menu).queryAllByRole('menuitemradio')).toHaveLength(0);
+    const english = within(menu).getByRole('menuitem', { name: 'English' });
+    const spanish = within(menu).getByRole('menuitem', { name: 'Español' });
+    await expect(english.tagName).toBe('A');
+    await expect(english).toHaveAttribute('href', '#en');
+    await expect(english).toHaveAttribute('hreflang', 'en');
+    await expect(english).toHaveAttribute('aria-current', 'page');
+    await expect(spanish).toHaveAttribute('href', '#es');
+    await expect(spanish).toHaveAttribute('hreflang', 'es');
+    await expect(spanish).not.toHaveAttribute('aria-current');
+    await expect(within(spanish).getByText('Español')).toHaveAttribute('lang', 'es');
+    await expect(english.querySelector('.ds-language-selector__check .ds-icon')).not.toBeNull();
+    await expect(spanish.querySelector('.ds-language-selector__check')).toBeNull();
+    const name = (item: HTMLElement) =>
+      item.querySelector('.ds-language-selector__name') as HTMLElement;
+    await expect(Number(getComputedStyle(name(english)).fontWeight)).toBeGreaterThan(
+      Number(getComputedStyle(name(spanish)).fontWeight)
+    );
+    await expect(name(spanish).getBoundingClientRect().left).toBeCloseTo(
+      name(english).getBoundingClientRect().left,
+      0
+    );
+    await expect(getComputedStyle(spanish).textDecorationLine).toBe('none');
+    await expect(getComputedStyle(spanish).color).toBe(getComputedStyle(english).color);
+    const links = followedLinks();
+    await userEvent.click(spanish);
+    await closed();
+    links.stop();
+    await expect(links.followed).toEqual(['#es']);
+    await expect(speak).not.toHaveBeenCalled();
+  },
+};
+
+export const LinksWithTheKeyboard: Story = {
+  args: { languages: linked },
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Language English' });
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    const menu = await opened();
+    await waitFor(() =>
+      expect(within(menu).getByRole('menuitem', { name: 'English' })).toHaveFocus()
+    );
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(within(menu).getByRole('menuitem', { name: 'Español' })).toHaveFocus();
+    const links = followedLinks();
+    await userEvent.keyboard('{Enter}');
+    await closed();
+    links.stop();
+    await expect(links.followed).toEqual(['#es']);
   },
 };
 

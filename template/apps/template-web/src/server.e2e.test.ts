@@ -75,7 +75,7 @@ afterEach(async () => {
 
 async function freePort(): Promise<number> {
   const probe = createTcpServer();
-  await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => probe.listen(0, 'localhost', resolve));
   const { port } = probe.address() as AddressInfo;
   await new Promise((resolve) => probe.close(resolve));
   return port;
@@ -103,10 +103,10 @@ interface Started {
 async function start(env: Record<string, string>): Promise<Started> {
   expect(existsSync(join(folder, '.next', 'BUILD_ID')), 'run pnpm build first').toBe(true);
   const port = await freePort();
-  const base = `http://127.0.0.1:${port}`;
+  const base = `http://localhost:${port}`;
   const started = spawn(
     process.execPath,
-    ['--import', '@zigordev/otel/register', next, 'start', '-p', String(port), '-H', '127.0.0.1'],
+    ['--import', '@zigordev/otel/register', next, 'start', '-p', String(port), '-H', 'localhost'],
     {
       cwd: folder,
       env: {
@@ -201,7 +201,7 @@ describe('the web app as a process', () => {
     await (await fetch(`${server.base}/`)).text();
     await until(() => spans().some((span) => span.kind === clientKind), 15);
 
-    const page = spans().find((span) => span.kind === serverKind && span.name === 'GET /');
+    const page = spans().find((span) => span.kind === serverKind && span.name === 'GET /[locale]');
     const [call, ...others] = spans().filter((span) => span.kind === clientKind);
     const hello = calls.find((entry) => entry.path === '/api/v1/hello');
     expect(page).toBeDefined();
