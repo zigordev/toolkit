@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { currentHref, isCurrentPlace } from './places.ts';
+import { currentHref, isCurrentPlace, tabRole } from './places.ts';
+
+describe('tabRole', () => {
+  it('makes each tab a tab for TalkBack', () => {
+    expect(tabRole('android')).toBe('tab');
+  });
+
+  it('makes each tab a button for VoiceOver, because iOS has no tab role, as Expo Router does', () => {
+    expect(tabRole('ios')).toBe('button');
+  });
+});
 
 describe('isCurrentPlace', () => {
   it('takes the start page only for itself', () => {

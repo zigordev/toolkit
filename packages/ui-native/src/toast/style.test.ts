@@ -2,6 +2,8 @@ import { nativeTokens } from '@zigordev/tokens/native';
 import { describe, expect, it } from 'vitest';
 import {
   checkTimeout,
+  closeAction,
+  holdsOpen,
   markOf,
   type ShownToast,
   spokenText,
@@ -75,6 +77,36 @@ describe('spokenText', () => {
     expect(spokenText({ message: '+28 points', description: 'For the kitchen' })).toBe(
       '+28 points. For the kitchen'
     );
+  });
+
+  it("ends with the button's label, so VoiceOver says there is a button to reach", () => {
+    const undo = { label: 'Undo', onPress: () => undefined };
+
+    expect(spokenText({ message: 'Note deleted', action: undo })).toBe('Note deleted. Undo');
+    expect(
+      spokenText({ message: 'Note deleted', description: 'It went to the bin', action: undo })
+    ).toBe('Note deleted. It went to the bin. Undo');
+  });
+});
+
+describe('holdsOpen', () => {
+  const undo = { label: 'Undo', onPress: () => undefined };
+
+  it('keeps a toast with a button while a screen reader is on, so the button can be reached in time', () => {
+    expect(holdsOpen({ message: 'Note deleted', action: undo }, true)).toBe(true);
+  });
+
+  it('lets every other toast close by itself', () => {
+    expect(holdsOpen({ message: 'Note deleted', action: undo }, false)).toBe(false);
+    expect(holdsOpen({ message: 'Note saved' }, true)).toBe(false);
+    expect(holdsOpen({ message: 'Note saved' }, false)).toBe(false);
+  });
+});
+
+describe('closeAction', () => {
+  it("gives the screen reader an action that closes a toast without its button, named in the app's words", () => {
+    expect(closeAction('Close')).toEqual({ name: 'close', label: 'Close' });
+    expect(closeAction('Cerrar')).toEqual({ name: 'close', label: 'Cerrar' });
   });
 });
 

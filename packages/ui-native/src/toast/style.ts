@@ -1,5 +1,5 @@
 import type { NativeEasing, NativeTokens } from '@zigordev/tokens/native';
-import type { TextStyle, ViewStyle } from 'react-native';
+import type { AccessibilityActionInfo, TextStyle, ViewStyle } from 'react-native';
 import type { SafeAreaInsets } from '../insets.ts';
 import { lineHeight } from '../theme.ts';
 
@@ -71,8 +71,18 @@ export function withLimit(list: readonly ShownToast[], limit: number): readonly 
   });
 }
 
-export function spokenText({ message, description }: ToastOptions): string {
-  return description === undefined ? message : `${message}. ${description}`;
+export function spokenText({ message, description, action }: ToastOptions): string {
+  return [message, description, action?.label]
+    .filter((part): part is string => part !== undefined)
+    .join('. ');
+}
+
+export function holdsOpen({ action }: ToastOptions, screenReader: boolean): boolean {
+  return screenReader && action !== undefined;
+}
+
+export function closeAction(closeLabel: string): AccessibilityActionInfo {
+  return { name: 'close', label: closeLabel };
 }
 
 export function markOf(tone: ToastTone): string | undefined {

@@ -40,7 +40,7 @@ function Toasts() {
   return (
     <SafeAreaInsetsContext value={noInsets}>
       <View style={{ height: 264 }}>
-        <ToastProvider>
+        <ToastProvider closeLabel="Close">
           <ThreeToasts />
         </ToastProvider>
       </View>

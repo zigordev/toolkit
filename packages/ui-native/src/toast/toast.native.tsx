@@ -22,10 +22,13 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '../motion.native.ts';
+import { useScreenReader } from '../screen-reader.native.ts';
 import { isWide } from '../sheet/style.ts';
 import { useTokens } from '../theme.native.tsx';
 import {
   checkTimeout,
+  closeAction,
+  holdsOpen,
   markOf,
   type ShownToast,
   spokenText,
@@ -43,6 +46,7 @@ export interface ToastControls {
 }
 
 export interface ToastProviderProps {
+  readonly closeLabel: string;
   readonly timeout?: number;
   readonly limit?: number;
   readonly children?: ReactNode;
@@ -74,11 +78,13 @@ function useActive(): boolean {
 interface ToastProps {
   readonly toast: ShownToast;
   readonly place: ToastPlace;
+  readonly held: boolean;
+  readonly closeLabel: string;
   readonly onClose: () => void;
   readonly onGone: () => void;
 }
 
-function Toast({ toast, place, onClose, onGone }: ToastProps) {
+function Toast({ toast, place, held, closeLabel, onClose, onGone }: ToastProps) {
   const tokens = useTokens();
   const { width } = useWindowDimensions();
   const { enter, exit, rise } = toastMotion(tokens, useReducedMotion());
@@ -87,6 +93,7 @@ function Toast({ toast, place, onClose, onGone }: ToastProps) {
   const lift = useRef(new Animated.Value(rise)).current;
   const swipe = useRef(new Animated.ValueXY()).current;
   const active = useActive();
+  const [touched, setTouched] = useState(false);
   const latest = useRef({ onClose, onGone });
   useEffect(() => {
     latest.current = { onClose, onGone };
@@ -113,7 +120,7 @@ function Toast({ toast, place, onClose, onGone }: ToastProps) {
   }, [toast.closing, opacity, exit.duration, exit.easing]);
 
   useEffect(() => {
-    if (!active || toast.closing) {
+    if (!active || touched || held || toast.closing) {
       return;
     }
     let live = true;
@@ -127,7 +134,7 @@ function Toast({ toast, place, onClose, onGone }: ToastProps) {
       live = false;
       clearTimeout(timer);
     };
-  }, [active, toast.closing, toast.timeout]);
+  }, [active, touched, held, toast.closing, toast.timeout]);
 
   const pan = useMemo(
     () =>
@@ -148,10 +155,15 @@ function Toast({ toast, place, onClose, onGone }: ToastProps) {
   );
 
   const mark = markOf(toast.tone);
+  const close = closeAction(closeLabel);
   const { action } = toast;
   return (
     <Animated.View
       {...pan.panHandlers}
+      onAccessibilityEscape={() => latest.current.onClose()}
+      onTouchStart={() => setTouched(true)}
+      onTouchEnd={() => setTouched(false)}
+      onTouchCancel={() => setTouched(false)}
       style={[
         styles.toast,
         {
@@ -171,7 +183,16 @@ function Toast({ toast, place, onClose, onGone }: ToastProps) {
             {mark}
           </Text>
         )}
-        <View accessible style={styles.text}>
+        <View
+          accessible
+          accessibilityActions={[close]}
+          onAccessibilityAction={(event) => {
+            if (event.nativeEvent.actionName === close.name) {
+              latest.current.onClose();
+            }
+          }}
+          style={styles.text}
+        >
           <Text style={styles.message}>{toast.message}</Text>
           {toast.description === undefined ? null : (
             <Text style={styles.description}>{toast.description}</Text>
@@ -180,6 +201,7 @@ function Toast({ toast, place, onClose, onGone }: ToastProps) {
         {action === undefined ? null : (
           <Pressable
             accessibilityRole="button"
+            disabled={toast.closing}
             hitSlop={styles.actionSlop}
             onPress={() => {
               action.onPress();
@@ -201,11 +223,17 @@ function Toast({ toast, place, onClose, onGone }: ToastProps) {
   );
 }
 
-export function ToastProvider({ timeout = 5000, limit = 3, children }: ToastProviderProps) {
+export function ToastProvider({
+  closeLabel,
+  timeout = 5000,
+  limit = 3,
+  children,
+}: ToastProviderProps) {
   checkTimeout(timeout);
   const tokens = useTokens();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const screenReader = useScreenReader();
   const [toasts, setToasts] = useState<readonly ShownToast[]>([]);
   const [bar, setBar] = useState(0);
   const count = useRef(0);
@@ -260,12 +288,19 @@ export function ToastProvider({ timeout = 5000, limit = 3, children }: ToastProv
     <ToastContext value={controls}>
       <View style={{ flex: 1 }}>
         <BottomBarContext value={setBar}>{children}</BottomBarContext>
-        <View accessibilityLiveRegion="polite" pointerEvents="box-none" style={viewport}>
+        <View
+          accessibilityLiveRegion="polite"
+          collapsable={false}
+          pointerEvents="box-none"
+          style={viewport}
+        >
           {toasts.map((toast) => (
             <Toast
               key={toast.id}
               toast={toast}
               place={place}
+              held={holdsOpen(toast, screenReader)}
+              closeLabel={closeLabel}
               onClose={() => controls.close(toast.id)}
               onGone={() => remove(toast.id)}
             />

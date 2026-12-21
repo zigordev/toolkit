@@ -1,6 +1,12 @@
+import type { PlatformOSType } from 'react-native';
+
 export interface PageLink {
   readonly href: string;
   readonly label: string;
+}
+
+export function tabRole(os: PlatformOSType): 'tab' | 'button' {
+  return os === 'ios' ? 'button' : 'tab';
 }
 
 export function isCurrentPlace(href: string, pathname: string): boolean {

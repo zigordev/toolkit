@@ -167,10 +167,10 @@ toast.show({ message: 'Note deleted', action: { label: 'Undo', onPress: restore 
 | `timeout`     | How long this toast stays, in milliseconds, in place of the provider's                                                                                                 |
 
 - **Where it shows.** On a phone, the toasts fill the width at the bottom of the screen, 16 points from its edges, above the home indicator or the navigation bar. From 600 points they sit 384 points wide in the bottom corner, 24 points from the edges. A new toast comes in below the others. At most three show at once: a fourth hides the oldest, whose time keeps running, and it shows again if a newer one closes first, as on the web. A toast shows over the screen, not over an open sheet.
-- **How long it stays.** A toast closes by itself, after 5 seconds unless the app says otherwise. It waits while the app is in the background, and gets its full time again when the app comes back. On Android the phone's own setting for the time to take action can make it longer. A swipe to the side or down closes it, and so does `close` with its id. It fades out where it is. A timeout of 0 or less throws an error, because a message that has to stay belongs in an `Alert`.
-- **What the screen reader hears.** Each new toast is read politely, once the screen reader finishes what it is saying: Android reads the toasts' live region, and iOS gets an announcement in its queue. The check and the exclamation mark are only drawn.
+- **How long it stays.** A toast closes by itself, after 5 seconds unless the app says otherwise. It waits while the app is in the background or a finger is on it, and gets its full time again when the app comes back or the finger lifts. While a screen reader is on, a toast with a button stays until it is closed, so there is time to reach the button. On Android the phone's own setting for the time to take action can make it longer. A swipe to the side or down closes it, and so do its button, the screen reader's close action, VoiceOver's escape gesture and `close` with its id. It fades out where it is, and its button does nothing more while it does. A timeout of 0 or less throws an error, because a message that has to stay belongs in an `Alert`.
+- **What the screen reader hears.** Each new toast is read politely, once the screen reader finishes what it is saying: Android reads the toasts' live region, and iOS gets an announcement in its queue, which ends with the button's label, such as Undo. On a toast's words, the screen reader's actions hold one that closes it, named by `closeLabel`, so a toast that waits for its button can close without it. The check and the exclamation mark are only drawn.
 
-`ToastProvider` takes `timeout`, 5,000 milliseconds by default, and `limit`, 3 by default. Unlike the web's, it takes no `label`. A phone has no named regions to jump between, and on Android a name on the toasts' live region would replace the words that TalkBack reads.
+`ToastProvider` takes `closeLabel`, the name of that close action in the app's language, such as Close. It also takes `timeout`, 5,000 milliseconds by default, and `limit`, 3 by default. Unlike the web's, it takes no `label`. A phone has no named regions to jump between, and on Android a name on the toasts' live region would replace the words that TalkBack reads.
 
 ### The top bar
 
@@ -204,7 +204,7 @@ const pathname = usePathname();
 - **Which tab is current.** The tab whose `href` holds the path, and the longest one when several do, as on the web. It is semibold, in the text colour, over a thick line in the accent. The others are muted until a press.
 - **When the tabs do not fit.** The row scrolls sideways, and it scrolls by itself to show the current tab.
 - **Touch.** Each tab is 48 points high, as on the web.
-- **What the screen reader hears.** The row is a tab list named by `label`, and each tab says whether it is selected.
+- **What the screen reader hears.** On Android the row is a tab list named by `label`, and TalkBack hears each tab as a tab. iOS has no role for a tab, so VoiceOver hears each one as a button, as in Expo Router's own tab bar. Each tab says whether it is selected.
 
 ## How to check that it works
 
