@@ -113,6 +113,7 @@ describe('the CSS sources', () => {
     ['progress.css', 'ds.components'],
     ['page.css', 'ds.components'],
     ['tile.css', 'ds.components'],
+    ['timeline.css', 'ds.components'],
     ['description-list.css', 'ds.components'],
     ['activity-list.css', 'ds.components'],
     ['table.css', 'ds.components'],
