@@ -39,11 +39,19 @@ appId: com.zigordev.template
           commands:
             - tapOn:
                 id: ${output.slug}-open
+            - extendedWaitUntil:
+                visible:
+                  id: ${output.slug}-close
+                timeout: 10000
             - waitForAnimationToEnd
             - takeScreenshot:
                 path: ${output.picture}-open
             - tapOn:
                 id: ${output.slug}-close
+            - extendedWaitUntil:
+                notVisible:
+                  id: ${output.slug}-close
+                timeout: 10000
             - waitForAnimationToEnd
       - runFlow:
           when:
