@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the page headers and section titles, the tiles, the description lists, the activity lists, the timelines, the tables, the empty states, the cards, the pills, the progress bars and meters, the avatars, the segmented control, the hero for a site's first page and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the page headers and section titles, the tiles, the description lists, the activity lists, the timelines, the tables, the empty states, the cards, the pills, the progress bars and meters, the avatars, the segmented control, the hero for a site's first page, the prose of a long text and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -35,6 +35,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `Timeline`         | A history in dated entries, newest first, along a line with a ring for each, such as the jobs on a CV                                                                                                                                                        |
 | `DescriptionItem`  | One fact of a `DescriptionList`: its label and its value. `total` marks a last row that adds up the rows above                                                                                                                                               |
 | `Disclosure`       | A card whose title row opens and closes what it holds, such as a group of settings: the title, an optional muted end such as 3 of 4 on, and a chevron                                                                                                        |
+| `Prose`            | A long text for reading, such as a project's story on the CV: large type at most 42 rem wide, bold section titles, lists with muted markers, and links underlined in the text's colour                                                                       |
 | `ActivityList`     | What happened, newest first, such as a team's activity or a run's log: each row a muted time, an optional pill and a sentence, with a hairline between rows                                                                                                  |
 | `ActivityItem`     | One event of an `ActivityList`: its `time` as shown, its `dateTime` for machines, an optional `kind` such as a pill, and the sentence                                                                                                                        |
 | `Table`            | Rows of data under column headers, such as a run's orders or a pool's standings, named by its caption. It scrolls sideways in its frame, or stacks each row on a phone                                                                                       |
@@ -48,6 +49,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `Card`             | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or one small button at the end, and any content below. A link in the title opens from anywhere on the card                                    |
 | `Pill`             | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`)                                                                                                                                                 |
 | `Hero`             | The top of a site's first page: a muted label, a statement in display type as the page's one `h1`, a muted line, an optional search bar, the call to action, and an optional picture beside them on a computer                                               |
+| `Prose`            | A long text for reading, such as a project's story: section titles, paragraphs, lists and underlined links, at most 42 rem wide                                                                                                                              |
 | `ProgressBar`      | How far a job has run, such as a backtest or a download: the browser's own `progress`, drawn as a bar that fills with the product's accent                                                                                                                   |
 | `Meter`            | An amount out of a known whole, such as a person's points this week or a household goal: the browser's own `meter`, drawn as the same bar, with an optional mark at a `target`, such as their share                                                          |
 | `SegmentedControl` | Two or more options side by side on a sunken track, the chosen one raised, under one label                                                                                                                                                                   |
@@ -456,6 +458,17 @@ An `EmptyState` fills a list, a card or a page that has nothing to show yet, suc
 | A link, through `render` | A choice with its own address, such as a filter in the query string | `aria-current="page"` on the current one, so the choice can be shared and reloaded                                                                              |
 
 The control is not Base UI's toggle group or radio group. The toggle group does nothing before the page's script runs, and the radio renders its hidden input with an inline `style` attribute, which the strict content security policy of the web apps blocks. A plain button in a form and a plain link work before any script loads. Each option is a stop of the Tab key. An option is 24 px high in a track of 32 px, and 40 px in a track of 48 px on a touch screen. The track is as wide as its options, also in a column that stretches what it holds, and when the options do not fit, it scrolls sideways.
+
+### The prose
+
+`Prose` sets a long text for reading, such as the story of a project on the CV. It takes plain elements, so a page writes its text as headings, paragraphs and lists, or renders it from Markdown.
+
+- The text is large, `font-size-lg`, at the normal line height, and at most 42 rem wide, the measure.
+- An `h2` starts a part, in bold at `font-size-xl`, with `space-10` above it and `space-3` under it. An `h3` starts a smaller part, in semibold, with `space-8` above it.
+- Paragraphs and lists sit `space-4` apart. A list's points sit `space-2` apart, with muted markers.
+- A link keeps the colour of the text around it and is underlined, so its line tells it apart, not its colour alone.
+
+The first element has no space above it and the last none under it, so the prose sits in a page section like any other part. It holds no state, so a server component can render it.
 
 ### The hero
 
