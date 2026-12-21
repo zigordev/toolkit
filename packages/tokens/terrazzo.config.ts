@@ -21,7 +21,8 @@ const light: Permutation = {
   prepare: (contents) =>
     layer(
       rule(`:root[${mode}="light"]`, contents),
-      `  @media (prefers-color-scheme: light) {\n  ${rule(`:root[${mode}="system"]`, contents)}\n  }`
+      `  @media (prefers-color-scheme: light) {\n  ${rule(`:root[${mode}="system"]`, contents)}\n  }`,
+      `  @media print {\n  ${rule(':root', contents)}\n  }`
     ),
 };
 

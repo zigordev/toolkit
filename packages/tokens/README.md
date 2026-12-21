@@ -46,7 +46,7 @@ The source is a set of JSON files in the format of the W3C's design tokens group
 `resolver.json` says which files form the base, which belong to each product and which to each mode. Terrazzo builds them into `dist/tokens.css`:
 
 - the template's colours in the dark mode at `:root`, so a page with no attribute is dark and in the template's colours;
-- the light mode at `:root[data-mode="light"]`, and at `:root[data-mode="system"]` when the system prefers light;
+- the light mode at `:root[data-mode="light"]`, at `:root[data-mode="system"]` when the system prefers light, and on every printed page, whatever the mode;
 - each product's colour ramps at `:root[data-product="<product>"]`.
 
 Only the tokens that a product or a mode owns are written again, so a radius or a font is set once. A colour role, such as `--ds-color-accent-solid`, points at a step of a ramp; the product decides the ramp, and the mode decides which half of it that step reads. Components use roles, never the ramps themselves.
