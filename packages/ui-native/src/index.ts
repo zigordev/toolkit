@@ -54,6 +54,16 @@ export type { CodeInputProps } from './code-input/code-input.native.tsx';
 export { CodeInput } from './code-input/code-input.native.tsx';
 export type { CodeInputLook, CodeInputStyles } from './code-input/style.ts';
 export { codeInputStyles } from './code-input/style.ts';
+export type { GroupSwitcherProps } from './group-switcher/group-switcher.native.tsx';
+export { GroupSwitcher } from './group-switcher/group-switcher.native.tsx';
+export type {
+  GroupRowLook,
+  GroupRowStyles,
+  GroupSwitcherStyles,
+  SwitcherGroup,
+  SwitcherStatus,
+} from './group-switcher/style.ts';
+export { groupRowStyles, groupSwitcherStyles } from './group-switcher/style.ts';
 export type { IconProps } from './icon/icon.native.tsx';
 export { Icon } from './icon/icon.native.tsx';
 export type { IconName } from './icon/names.ts';

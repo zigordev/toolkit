@@ -95,10 +95,14 @@ function placeOf(tokens: NativeTokens, look: SheetLook): Pick<SheetStyles, 'root
   };
 }
 
+export function sheetEdge(tokens: NativeTokens, wide: boolean): number {
+  return wide ? tokens['space-5'] : tokens['space-4'];
+}
+
 export function sheetStyles(tokens: NativeTokens, look: SheetLook): SheetStyles {
   const small = tokens['font-size-sm'];
   const big = tokens['font-size-xl'];
-  const edge = look.wide ? tokens['space-5'] : tokens['space-4'];
+  const edge = sheetEdge(tokens, look.wide);
   return {
     ...placeOf(tokens, look),
     scrim: { position: 'absolute', inset: 0, backgroundColor: tokens['color-bg-scrim'] },

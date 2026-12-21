@@ -27,6 +27,7 @@ The design system's components for React Native: the Button, the form fields, th
 | `useToast`                             | Shows a toast from any screen with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                                                                      |
 | `TopBar`                               | The bar at the top of the app: the logo at the start, and the group switcher and the account at the end. It reaches under the status bar                                                                                                                                                    |
 | `AppNav`                               | The bar of an app's main places: along the bottom of a phone, and a rail at the side from 600 points. `Place` is one place, with its `icon`                                                                                                                                                 |
+| `GroupSwitcher`                        | The button that switches between an app's groups, such as homes or teams, in a sheet. `SwitcherGroup` is one group                                                                                                                                                                          |
 | `PageTabs`                             | A row of tabs between the sections of one page, such as Mustache's games, players and pairs. It scrolls sideways when they do not fit                                                                                                                                                       |
 | `currentHref`, `isCurrentPlace`        | Which link holds the page that shows, by its path, as on the web. `PageLink` is one link: its `href` and its `label`                                                                                                                                                                        |
 | `buttonStyles` and the other `…Styles` | What each component looks like in each state, as a pure function from the tokens to React Native's style objects                                                                                                                                                                            |
@@ -230,6 +231,16 @@ export default function TabsLayout() {
 - **Badges.** A place's `badge` shows its `count`, or a dot without one, where the web puts it on the icon.
 - **What the screen reader hears.** The bar is a tab list named by `label`. Each place is a tab that says whether it is selected, and its badge's `label` follows its name.
 - **The toasts.** As a bar along the bottom, it lifts the toasts above itself.
+
+### The group switcher
+
+`GroupSwitcher` takes the web's `label`, `title`, `closeLabel`, `groups`, `current` and `actions`, and `onSelect` in place of the web's links.
+
+- **Its button** shows the current group's name, with `label` before it for the screen reader.
+- **Its sheet** opens on a press, with one row for each group: its initials, its name, its `detail`, its `status` as a pill, and a check on the current one. The `actions`, such as a new group, are buttons at the foot of the sheet.
+- **A choice** closes the sheet and passes the group or the action to `onSelect`.
+- **From 600 points** the web shows a menu. A phone has no menu, so the sheet takes its own wide form, a dialog in the middle.
+- **Its tests** find its button as `<testID>-open` and the sheet's close button as `<testID>-close`.
 
 ### The page tabs
 

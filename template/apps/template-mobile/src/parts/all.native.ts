@@ -4,6 +4,7 @@ export { avatar } from './avatar.native';
 export { badge } from './badge.native';
 export { button } from './button.native';
 export { checkbox } from './checkbox.native';
+export { groupSwitcher } from './group-switcher.native';
 export { icon } from './icon.native';
 export { pageTabs } from './page-tabs.native';
 export { pill } from './pill.native';

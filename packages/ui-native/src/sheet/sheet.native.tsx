@@ -230,6 +230,7 @@ export function Sheet({
                     size="lg"
                     accessibilityLabel={closeLabel}
                     onPress={close}
+                    {...(testID === undefined ? {} : { testID: `${testID}-close` })}
                   >
                     <Icon name="x" />
                   </Button>
