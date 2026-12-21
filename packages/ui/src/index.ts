@@ -149,6 +149,8 @@ export type { TextAreaProps, TextFieldProps } from './text-field/text-field.tsx'
 export { TextArea, TextField } from './text-field/text-field.tsx';
 export type { TileProps, TilesLayout, TilesProps } from './tile/tile.tsx';
 export { Tile, Tiles } from './tile/tile.tsx';
+export type { TimelineItemProps, TimelineProps } from './timeline/timeline.tsx';
+export { Timeline, TimelineItem } from './timeline/timeline.tsx';
 export type {
   ToastAction,
   ToastControls,
