@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { renderToString } from 'react-dom/server';
 import { expect } from 'storybook/test';
 import { Card } from '../card/card.tsx';
+import { Icon } from '../icon/icon.tsx';
 import { DescriptionItem, DescriptionList } from './description-list.tsx';
 
 function tokenValue(property: string, token: string): string {
@@ -222,6 +223,140 @@ export const WithATotal: Story = {
   },
 };
 
+function Facts() {
+  return (
+    <DescriptionList layout="columns">
+      <DescriptionItem label="Role" value="Product engineer, alone" />
+      <DescriptionItem label="When" value="2024 to 2026" />
+      <DescriptionItem label="Technologies" value="Next.js, Fastify and PostgreSQL" />
+      <DescriptionItem
+        label="Code"
+        value={
+          <a href="https://example.com/code">
+            example.com/code
+            <Icon name="arrow-up-right" />
+          </a>
+        }
+      />
+    </DescriptionList>
+  );
+}
+
+const factLabels = ['Role', 'When', 'Technologies', 'Code'];
+
+function borderOf(element: HTMLElement, side: 'Top' | 'Bottom' | 'Left') {
+  const style = getComputedStyle(element);
+  return {
+    width: style.getPropertyValue(`border-${side.toLowerCase()}-width`),
+    color: style.getPropertyValue(`border-${side.toLowerCase()}-color`),
+  };
+}
+
+async function expectHairline(element: HTMLElement, side: 'Top' | 'Bottom' | 'Left') {
+  const border = borderOf(element, side);
+  await expect(border.width).toBe(hairline());
+  await expect(border.color).toBe(tokenValue('color', '--ds-color-border-subtle'));
+}
+
+export const FactsOnAPhone: Story = {
+  render: () => <Facts />,
+  play: async ({ canvasElement }) => {
+    const list = one(canvasElement, '.ds-description-list');
+    await expectHairline(list, 'Top');
+    const facts = factLabels.map((label) => itemOf(canvasElement, label));
+    const valueStart = box(facts[0]?.value ?? list).left;
+    for (const fact of facts) {
+      await expectHairline(fact.item, 'Bottom');
+      await expect(getComputedStyle(fact.item).borderTopWidth).toBe('0px');
+      await expect(getComputedStyle(fact.item).paddingTop).toBe(
+        tokenValue('padding-top', '--ds-space-3')
+      );
+      await expect(getComputedStyle(fact.item).paddingBottom).toBe(
+        tokenValue('padding-bottom', '--ds-space-3')
+      );
+      await expect(box(fact.value).left).toBeCloseTo(valueStart, 0);
+      await expect(box(fact.value).top).toBeLessThan(box(fact.label).bottom);
+      await expect(box(fact.label).height).toBeLessThan(
+        Number.parseFloat(getComputedStyle(fact.label).lineHeight) * 1.5
+      );
+      await expect(getComputedStyle(fact.value).fontWeight).toBe('500');
+      await expect(
+        Number.parseFloat(getComputedStyle(fact.value).lineHeight) /
+          Number.parseFloat(getComputedStyle(fact.value).fontSize)
+      ).toBeCloseTo(
+        Number.parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            '--ds-font-line-height-normal'
+          )
+        ),
+        2
+      );
+    }
+    await expect(valueStart - box(list).left).toBeGreaterThanOrEqual(
+      Number.parseFloat(tokenValue('margin-left', '--ds-space-20')) +
+        Number.parseFloat(tokenValue('margin-left', '--ds-space-3')) -
+        0.5
+    );
+
+    const code = itemOf(canvasElement, 'Code');
+    const link = one(code.value, 'a');
+    await expect(getComputedStyle(link).color).toBe(getComputedStyle(code.value).color);
+    await expect(getComputedStyle(link).textDecorationLine).toBe('underline');
+    const arrow = one(link, '.ds-icon');
+    await expect(box(arrow).width).toBeCloseTo(
+      Number.parseFloat(tokenValue('width', '--ds-size-icon-sm')),
+      0
+    );
+    await expectNoSidewaysScroll();
+  },
+};
+
+export const FactsOnATablet: Story = {
+  globals: { viewport: { value: 'tablet', isRotated: false } },
+  render: () => <Facts />,
+  play: async ({ canvasElement }) => {
+    const facts = factLabels.map((label) => itemOf(canvasElement, label));
+    for (const [index, fact] of facts.entries()) {
+      const next = facts[index + 1];
+      if (next) await expect(box(next.item).top).toBeCloseTo(box(fact.item).bottom, 0);
+    }
+  },
+};
+
+export const FactsOnAComputer: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => <Facts />,
+  play: async ({ canvasElement }) => {
+    const list = one(canvasElement, '.ds-description-list');
+    await expectHairline(list, 'Top');
+    await expectHairline(list, 'Bottom');
+    await expect(getComputedStyle(list).paddingTop).toBe(tokenValue('padding-top', '--ds-space-4'));
+    const facts = factLabels.map((label) => itemOf(canvasElement, label));
+    const [first] = facts;
+    if (!first) throw new Error('No facts');
+    await expect(box(first.item).left).toBeCloseTo(box(list).left, 0);
+    await expect(box(facts[facts.length - 1]?.item ?? list).right).toBeCloseTo(box(list).right, 0);
+    await expect(getComputedStyle(first.item).borderLeftWidth).toBe('0px');
+    await expect(getComputedStyle(first.item).paddingLeft).toBe('0px');
+    for (const fact of facts) {
+      await expect(box(fact.item).top).toBeCloseTo(box(first.item).top, 0);
+      await expect(box(fact.item).width).toBeCloseTo(box(first.item).width, 0);
+      await expect(box(fact.value).top - box(fact.label).bottom).toBeCloseTo(
+        Number.parseFloat(tokenValue('margin-left', '--ds-space-1')),
+        0
+      );
+      await expect(getComputedStyle(fact.item).borderBottomWidth).toBe('0px');
+    }
+    for (const fact of facts.slice(1)) {
+      await expectHairline(fact.item, 'Left');
+      await expect(getComputedStyle(fact.item).paddingLeft).toBe(
+        tokenValue('padding-left', '--ds-space-5')
+      );
+    }
+    await expectNoSidewaysScroll();
+  },
+};
+
 export const ServerMarkup: Story = {
   play: async () => {
     await expect(
@@ -233,6 +368,15 @@ export const ServerMarkup: Story = {
       )
     ).toBe(
       '<dl class="ds-description-list facts"><div class="ds-description-list__item first"><dt class="ds-description-list__label">Round</dt><dd class="ds-description-list__value">31</dd></div><div class="ds-description-list__item" data-total=""><dt class="ds-description-list__label">Total</dt><dd class="ds-description-list__value">+5</dd></div></dl>'
+    );
+    await expect(
+      renderToString(
+        <DescriptionList layout="columns">
+          <DescriptionItem label="Role" value="Engineer" />
+        </DescriptionList>
+      )
+    ).toBe(
+      '<dl class="ds-description-list" data-layout="columns"><div class="ds-description-list__item"><dt class="ds-description-list__label">Role</dt><dd class="ds-description-list__value">Engineer</dd></div></dl>'
     );
   },
 };

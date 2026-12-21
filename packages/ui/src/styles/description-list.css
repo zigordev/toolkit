@@ -49,4 +49,69 @@
     color: var(--ds-color-fg-default);
     font-weight: var(--ds-font-weight-semibold);
   }
+
+  .ds-description-list__value a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-1);
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--ds-font-underline-thickness);
+    text-underline-offset: var(--ds-font-underline-offset);
+  }
+
+  .ds-description-list__value a .ds-icon {
+    inline-size: var(--ds-size-icon-sm);
+    block-size: var(--ds-size-icon-sm);
+  }
+
+  .ds-description-list[data-layout="columns"] {
+    display: grid;
+    grid-template-columns: minmax(var(--ds-space-20), max-content) minmax(0, 1fr);
+    column-gap: var(--ds-space-3);
+    border-block-start: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);
+  }
+
+  .ds-description-list[data-layout="columns"] > .ds-description-list__item {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    gap: var(--ds-space-3);
+    padding-block: var(--ds-space-3);
+    border-block-start: 0;
+    border-block-end: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);
+    line-height: var(--ds-font-line-height-normal);
+  }
+
+  .ds-description-list[data-layout="columns"] .ds-description-list__value {
+    font-weight: var(--ds-font-weight-medium);
+  }
+
+  @media (width >= 52.5rem) {
+    .ds-description-list[data-layout="columns"] {
+      grid-template-columns: none;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      column-gap: 0;
+      padding-block: var(--ds-space-4);
+      border-block-end: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);
+    }
+
+    .ds-description-list[data-layout="columns"] > .ds-description-list__item {
+      grid-column: auto;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: var(--ds-space-1);
+      padding-block: 0;
+      padding-inline: var(--ds-space-5);
+      border-block-end: 0;
+      border-inline-start: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);
+    }
+
+    .ds-description-list[data-layout="columns"] > .ds-description-list__item:first-child {
+      padding-inline-start: 0;
+      border-inline-start: 0;
+    }
+  }
 }
