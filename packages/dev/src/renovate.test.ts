@@ -229,6 +229,30 @@ describe('the Renovate preset', () => {
     }
   });
 
+  it('writes Maestro in mise.toml by the full name of its release, which mise downloads, as the owner chose on 2026-12-21', () => {
+    const maestro = rules.filter(
+      (rule) => Array.isArray(rule.matchDepNames) && rule.matchDepNames.includes('maestro')
+    );
+
+    expect(maestro).toEqual([
+      {
+        description: expect.stringContaining('2026-12-21'),
+        matchManagers: ['mise'],
+        matchDepNames: ['maestro'],
+        extractVersion: '^(?<version>cli-\\d+\\.\\d+\\.\\d+)$',
+        versioning: 'regex:^cli-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$',
+      },
+    ]);
+
+    const extract = new RegExp(String(maestro[0]?.extractVersion));
+    expect(extract.exec('cli-2.14.0')?.groups?.version).toBe('cli-2.14.0');
+    expect(extract.exec('2.14.0')).toBeNull();
+
+    const versioning = new RegExp(String(maestro[0]?.versioning).replace(/^regex:/, ''));
+    expect(versioning.exec('cli-2.13.0')?.groups).toEqual({ major: '2', minor: '13', patch: '0' });
+    expect(versioning.exec('2.14.0')).toBeNull();
+  });
+
   it("leaves every other title to Renovate's recommended preset, which says chore", () => {
     expect(preset.extends).toContain('config:recommended');
     expect(preset.semanticCommitType).toBeUndefined();

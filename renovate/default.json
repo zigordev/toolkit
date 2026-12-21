@@ -90,6 +90,13 @@
       "enabled": false
     },
     {
+      "description": "mise downloads Maestro by the full name of its release on GitHub, such as cli-2.14.0. Renovate's support for mise borrows the rule it has for asdf, which reads Maestro's versions without the cli- prefix and writes them back so, as 2.14.0, which mise cannot find. That broke both phone jobs on 2026-12-07 and again on 2026-12-21. So Renovate reads and writes the whole name. The owner chose this fix on 2026-12-21.",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["maestro"],
+      "extractVersion": "^(?<version>cli-\\d+\\.\\d+\\.\\d+)$",
+      "versioning": "regex:^cli-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
       "description": "Every patch and minor update of a repo arrives in one pull request a week, so a repo gets one pull request on Monday instead of one per update. This rule comes after the groups above, so their patch and minor updates join it, and a major version keeps its own pull request. The owner chose this on 2026-12-10, as record 0077 says.",
       "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
       "groupName": "all non-major dependencies",
