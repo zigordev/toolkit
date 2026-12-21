@@ -101,6 +101,8 @@ export type { MeterProps } from './progress-bar/meter.tsx';
 export { Meter } from './progress-bar/meter.tsx';
 export type { ProgressBarProps } from './progress-bar/progress-bar.tsx';
 export { ProgressBar } from './progress-bar/progress-bar.tsx';
+export type { ProseProps } from './prose/prose.tsx';
+export { Prose } from './prose/prose.tsx';
 export type {
   RadioCardProps,
   RadioGroupColumns,
