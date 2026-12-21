@@ -35,6 +35,38 @@
     min-inline-size: 0;
   }
 
+  .ds-app-shell:has(> .ds-app-shell__nav .ds-app-nav[data-floating]) {
+    grid-template-areas:
+      "top"
+      "main";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .ds-app-shell__nav:has(.ds-app-nav[data-floating]) {
+    position: fixed;
+    inset-block: auto calc(var(--ds-space-3) + env(safe-area-inset-bottom, 0px));
+    inset-inline: var(--ds-space-3);
+    z-index: 2;
+    align-self: auto;
+    block-size: auto;
+    max-inline-size: var(--ds-size-nav-floating);
+    margin-inline: auto;
+  }
+
+  @media (width < 37.5rem) {
+    .ds-app-shell:has(> .ds-app-shell__nav .ds-app-nav[data-floating]) > .ds-app-shell__main {
+      padding-block-end: calc(var(--ds-size-nav-bar) + var(--ds-space-10));
+    }
+  }
+
+  @media (width < 56.25rem) {
+    .ds-app-shell:has(> .ds-app-shell__nav .ds-app-nav[data-floating][data-switch-at="900"])
+      > .ds-app-shell__main {
+      padding-block-end: calc(var(--ds-size-nav-bar) + var(--ds-space-10));
+    }
+  }
+
   @media (width >= 37.5rem) {
     .ds-app-shell {
       grid-template-areas:

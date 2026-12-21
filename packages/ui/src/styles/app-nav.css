@@ -78,18 +78,30 @@
     background-color: var(--ds-color-bg-hover);
   }
 
-  .ds-app-nav__link[aria-current="page"] {
+  .ds-app-nav__link:is([aria-current="page"], [aria-current="location"]) {
     color: var(--ds-color-fg-default);
     font-weight: var(--ds-font-weight-semibold);
   }
 
-  .ds-app-nav__link[aria-current="page"] .ds-app-nav__indicator {
+  .ds-app-nav__link:is([aria-current="page"], [aria-current="location"]) .ds-app-nav__indicator {
     background-color: var(--ds-color-accent-soft);
     color: var(--ds-color-accent-text);
   }
 
+  .ds-app-nav[data-floating] {
+    padding: var(--ds-space-1);
+    border: var(--ds-border-width-hairline) solid var(--ds-color-border-default);
+    border-radius: var(--ds-radius-full);
+    box-shadow: var(--ds-shadow-overlay);
+  }
+
+  .ds-app-nav[data-floating] .ds-app-nav__link {
+    min-block-size: calc(var(--ds-size-nav-bar) - 2 * var(--ds-space-1));
+    border-radius: var(--ds-radius-full);
+  }
+
   @media (width >= 37.5rem) {
-    .ds-app-nav {
+    .ds-app-nav:not([data-floating]) {
       box-sizing: border-box;
       inline-size: var(--ds-size-nav-rail);
       block-size: 100%;
@@ -98,22 +110,32 @@
       border-inline-end: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);
     }
 
-    .ds-app-nav__list {
+    .ds-app-nav:not([data-floating]) .ds-app-nav__list {
       flex-direction: column;
       gap: var(--ds-space-1);
     }
 
-    .ds-app-nav__item {
+    .ds-app-nav:not([data-floating]) .ds-app-nav__item {
       flex: none;
     }
 
     .ds-app-nav[data-rail="false"] {
       display: none;
     }
+
+    .ds-app-nav[data-floating]:not([data-switch-at="900"]) {
+      display: none;
+    }
+  }
+
+  @media (width >= 56.25rem) {
+    .ds-app-nav[data-floating] {
+      display: none;
+    }
   }
 
   @media (forced-colors: active) {
-    .ds-app-nav__link[aria-current="page"] .ds-app-nav__indicator {
+    .ds-app-nav__link:is([aria-current="page"], [aria-current="location"]) .ds-app-nav__indicator {
       outline: var(--ds-border-width-thick) solid Highlight;
     }
   }

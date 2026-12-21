@@ -220,6 +220,7 @@ export interface NativeTokens {
   readonly 'size-icon-sm': number;
   readonly 'size-measure': number;
   readonly 'size-nav-bar': number;
+  readonly 'size-nav-floating': number;
   readonly 'size-nav-indicator-block': number;
   readonly 'size-nav-indicator-inline': number;
   readonly 'size-nav-rail': number;
@@ -480,6 +481,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-icon-sm": 16,
       "size-measure": 672,
       "size-nav-bar": 64,
+      "size-nav-floating": 440,
       "size-nav-indicator-block": 32,
       "size-nav-indicator-inline": 56,
       "size-nav-rail": 80,
@@ -737,6 +739,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-icon-sm": 16,
       "size-measure": 672,
       "size-nav-bar": 64,
+      "size-nav-floating": 440,
       "size-nav-indicator-block": 32,
       "size-nav-indicator-inline": 56,
       "size-nav-rail": 80,
@@ -996,6 +999,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-icon-sm": 16,
       "size-measure": 672,
       "size-nav-bar": 64,
+      "size-nav-floating": 440,
       "size-nav-indicator-block": 32,
       "size-nav-indicator-inline": 56,
       "size-nav-rail": 80,
@@ -1253,6 +1257,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-icon-sm": 16,
       "size-measure": 672,
       "size-nav-bar": 64,
+      "size-nav-floating": 440,
       "size-nav-indicator-block": 32,
       "size-nav-indicator-inline": 56,
       "size-nav-rail": 80,
@@ -1512,6 +1517,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-icon-sm": 16,
       "size-measure": 672,
       "size-nav-bar": 64,
+      "size-nav-floating": 440,
       "size-nav-indicator-block": 32,
       "size-nav-indicator-inline": 56,
       "size-nav-rail": 80,
@@ -1769,6 +1775,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-icon-sm": 16,
       "size-measure": 672,
       "size-nav-bar": 64,
+      "size-nav-floating": 440,
       "size-nav-indicator-block": 32,
       "size-nav-indicator-inline": 56,
       "size-nav-rail": 80,
@@ -2028,6 +2035,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-icon-sm": 16,
       "size-measure": 672,
       "size-nav-bar": 64,
+      "size-nav-floating": 440,
       "size-nav-indicator-block": 32,
       "size-nav-indicator-inline": 56,
       "size-nav-rail": 80,
@@ -2285,6 +2293,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-icon-sm": 16,
       "size-measure": 672,
       "size-nav-bar": 64,
+      "size-nav-floating": 440,
       "size-nav-indicator-block": 32,
       "size-nav-indicator-inline": 56,
       "size-nav-rail": 80,
