@@ -25,7 +25,7 @@ A product starts as a copy of `template/` in toolkit at one release, with every 
 ## The copy
 
 1. **Export the template** at the release into the scratchpad, from a toolkit checkout: `git archive vX.Y.Z template | tar -x -C <scratch>`. To leave a slice out, put the files of its pull request back as they were at the release before it, and delete the files it added.
-2. **Copy and rename.** Copy it into the repo without the template's README and, for a product with only an API, without `apps/template-web` and `apps/template-mobile`. Rename in paths and in text, in this order:
+2. **Copy and rename.** Copy it into the repo without the template's README and, for a product with only an API, without `apps/template-web` and `apps/template-mobile`. Leave the phone app's parts screen out of every product, as toolkit's record 0088 says: `app/parts.tsx`, the folder `src/parts/`, the flow `maestro/flows/parts.yaml` and its steps file `maestro/flows/steps/photograph-parts.yaml`, and the line of `app/_layout.tsx` that names the screen `parts`. Rename in paths and in text, in this order:
    - `template/apps/` to `apps/`, and `pnpm --dir template run local:up` to `pnpm local:up`;
    - `createTemplateApiClient` and `TemplateApiClient` to the name in PascalCase, such as `createMyShopApiClient` for `my-shop`, and `Template API` to the name's API;
    - the descriptions "The API of the product template", "The web app of the product template", "The mobile app of the product template" and "the template's API", and the test names that say "the template’s typed client" and "the package the template depends on", to the name;
@@ -52,7 +52,7 @@ A product starts as a copy of `template/` in toolkit at one release, with every 
 
 1. **Install:** `mise trust` and `mise install`, then `pnpm install --ignore-scripts`, `pnpm exec zigordev sync` and `pnpm run prepare`. The hooks' file arrives with the sync, so `prepare`, which installs the hooks, runs after it.
 2. **Regenerate** what the new titles change: `pnpm --dir apps/<name>-api run openapi`, then `pnpm --dir packages/<name>-api-client run generate`.
-3. **The docs** that the `docs` rule asks for: `README.md`, adapted from the template's, `docs/local-first-start.md`, `docs/cloud-first-deploy.md`, and record 0001 with the owner's yes, beside its index in `docs/adr/`. `docs/user-manual.md` comes with the copy: read it through, and take out the parts of any slice the product left out. It is the start of the product's manual, which grows with each of its features. Add a `CLAUDE.md`. A link into toolkit is absolute, because the `links` rule follows relative ones.
+3. **The docs** that the `docs` rule asks for: `README.md`, adapted from the template's, without its paragraphs about the phone app's parts screen, `docs/local-first-start.md`, `docs/cloud-first-deploy.md`, and record 0001 with the owner's yes, beside its index in `docs/adr/`. `docs/user-manual.md` comes with the copy: read it through, and take out the parts of any slice the product left out. It is the start of the product's manual, which grows with each of its features. Add a `CLAUDE.md`. A link into toolkit is absolute, because the `links` rule follows relative ones.
 4. **Check:** `pnpm format`, `git add -A`, then `pnpm check`. When Testcontainers finds no Docker, set `DOCKER_HOST` on the command: on OrbStack it is `unix://$HOME/.orbstack/run/docker.sock`. Then `pnpm check:contract`. It leaves its image and an untagged image of the build stage, whose history names `<name>-api deploy --prod /out`. Remove those two, and only those.
 5. **Try it:** `docker compose --file compose.yaml --file compose.local.yaml up --detach --wait`, beside the shared services that already run. Ask its routes at `http://<name>.localhost`, then run `down --volumes` and remove the images. Do not use `pnpm local:up`, which also starts the shared services.
 
@@ -70,6 +70,6 @@ The deploy target, its secrets and the Deploy job come later, in a step with the
 When its package reaches npm, the slice comes in a pull request of its own:
 
 1. Make the copy again from the new release into the scratchpad, with the same name and port.
-2. `diff -rq <scratch>/apps apps` lists the slice's files and nothing else. Copy them over the repo's, then run `pnpm format`.
+2. `diff -rq <scratch>/apps apps` lists the slice's files and the parts screen's, which stay out, and nothing else. Copy the slice's files over the repo's, then run `pnpm format`.
 3. Take the catalog lines from the scratch `pnpm-workspace.yaml`. A package's peers can lift the other `@zigordev` packages to its version.
 4. Read Renovate's pull request for the `zigordev` group first. If it has merged, cut the branch after it. If not, the slice's pull request carries the versions, and Renovate's is no longer needed.

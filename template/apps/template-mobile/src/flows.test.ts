@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const folder = new URL('../maestro/flows/', import.meta.url);
+const scheme: string = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'))
+  .expo.scheme;
 
 function flowFiles(): string[] {
   return readdirSync(folder, { recursive: true, encoding: 'utf8' })
@@ -33,6 +35,12 @@ function copiesTheApp(flow: string): string[] {
     (command) => /\n\s+all:/.test(command)
   );
   return [...launches, ...everything, ...commands(flow, 'clearState')];
+}
+
+function foreignLinks(flow: string, own: string): string[] {
+  return commands(flow, 'openLink').filter(
+    (link) => !link.split(/[\s'"]+/).some((word) => word.startsWith(`${own}://`))
+  );
 }
 
 describe('copiesTheApp', () => {
@@ -69,6 +77,25 @@ describe('copiesTheApp', () => {
   });
 });
 
+describe('foreignLinks', () => {
+  it("finds a link that does not open the app's own scheme", () => {
+    expect(foreignLinks('- openLink: other://parts?mode=light\n', 'shop')).toEqual([
+      '- openLink: other://parts?mode=light\n',
+    ]);
+    expect(foreignLinks('- openLink:\n    link: https://example.com\n', 'shop')).toEqual([
+      '- openLink:\n    link: https://example.com\n',
+    ]);
+    expect(foreignLinks('- openLink: workshop://parts\n', 'shop')).toEqual([
+      '- openLink: workshop://parts\n',
+    ]);
+  });
+
+  it("accepts a link to the app's own scheme, written plain or quoted", () => {
+    expect(foreignLinks('- openLink: shop://parts?mode=dark\n', 'shop')).toEqual([]);
+    expect(foreignLinks('- openLink:\n    link: "shop://parts"\n', 'shop')).toEqual([]);
+  });
+});
+
 describe('the screen test flows', () => {
   it('are found', () => {
     expect(flowFiles()).toContain('steps/start-clean.yaml');
@@ -78,6 +105,13 @@ describe('the screen test flows', () => {
     '%s names the permissions of every launch, so Maestro never copies the whole app off the phone',
     (name) => {
       expect(copiesTheApp(readFileSync(new URL(name, folder), 'utf8'))).toEqual([]);
+    }
+  );
+
+  it.each(flowFiles())(
+    "%s opens links in the app's own scheme from app.json, so a renamed copy still reaches its screens",
+    (name) => {
+      expect(foreignLinks(readFileSync(new URL(name, folder), 'utf8'), scheme)).toEqual([]);
     }
   );
 });

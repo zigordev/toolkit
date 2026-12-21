@@ -219,6 +219,7 @@ jobs:
       - name: Build the app and put it on the simulator
         env:
           MOBILE_APP: ${{ inputs.mobile-app }}
+          EXPO_PUBLIC_PARTS_SCREEN: "1"
           XCODE_XCCONFIG_FILE: ${{ runner.temp }}/arm64.xcconfig
         run: |
           echo 'ARCHS = arm64' > "$XCODE_XCCONFIG_FILE"
@@ -264,6 +265,15 @@ jobs:
         with:
           name: screens-ios
           path: ~/.maestro/tests/**/*.png
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Keep the pictures of the parts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parts-ios
+          path: ~/.maestro/tests/**/parts-*.png
           retention-days: 7
           if-no-files-found: ignore
 
@@ -332,6 +342,7 @@ jobs:
       - name: Build the app and put it on the emulator
         env:
           MOBILE_APP: ${{ inputs.mobile-app }}
+          EXPO_PUBLIC_PARTS_SCREEN: "1"
           ORG_GRADLE_PROJECT_reactNativeArchitectures: x86_64
         run: pnpm --dir "$MOBILE_APP" exec expo run:android --variant release --no-bundler
 
@@ -363,6 +374,15 @@ jobs:
         with:
           name: screens-android
           path: ~/.maestro/tests/**/*.png
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Keep the pictures of the parts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parts-android
+          path: ~/.maestro/tests/**/parts-*.png
           retention-days: 7
           if-no-files-found: ignore
 

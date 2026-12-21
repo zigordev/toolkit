@@ -1,0 +1,11 @@
+appId: com.zigordev.template
+name: Photograph every part of the design system, in light and in dark
+---
+- runFlow:
+    file: steps/photograph-parts.yaml
+    env:
+      MODE: light
+- runFlow:
+    file: steps/photograph-parts.yaml
+    env:
+      MODE: dark
