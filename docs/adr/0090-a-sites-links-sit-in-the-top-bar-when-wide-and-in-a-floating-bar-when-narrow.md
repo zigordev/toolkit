@@ -1,6 +1,6 @@
 # 0090. A site's links sit in the top bar when wide, and in a floating bar when narrow
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 - Supersedes: [0067](0067-sites-with-a-few-pages-put-their-links-in-the-top-bar.md)
 
