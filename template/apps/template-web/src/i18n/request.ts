@@ -1,12 +1,9 @@
-import { cookies, headers } from 'next/headers';
 import { getRequestConfig } from 'next-intl/server';
-import { chooseLocale, localeCookie, timeZone } from './locales.ts';
+import { defaultLocale, isLocale, timeZone } from './locales.ts';
 import { messagesOf } from './messages.ts';
 
-export default getRequestConfig(async () => {
-  const locale = chooseLocale(
-    (await cookies()).get(localeCookie)?.value,
-    (await headers()).get('accept-language')
-  );
+export default getRequestConfig(async ({ requestLocale }) => {
+  const requested = await requestLocale;
+  const locale = isLocale(requested) ? requested : defaultLocale;
   return { locale, messages: messagesOf(locale), timeZone };
 });

@@ -95,3 +95,4 @@ To add one, use the `write-decision-record` skill, or copy [its template](../../
 | [0086](0086-the-browser-jobs-install-chromium-without-ubuntus-packages.md)            | The browser jobs install Chromium without Ubuntu's packages              | 2026-12-17 | accepted                            |
 | [0087](0087-a-product-with-few-main-places-keeps-the-bottom-bar-on-a-phone.md)        | A product with few main places keeps the bottom bar on a phone           | 2026-12-18 | accepted                            |
 | [0088](0088-only-toolkits-template-photographs-the-phone-parts.md)                    | Only toolkit's template photographs the phone parts                      | 2026-12-21 | accepted                            |
+| [0089](0089-every-web-app-puts-its-language-in-the-address.md)                        | Every web app puts its language in the address                           | 2026-12-21 | accepted                            |

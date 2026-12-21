@@ -115,7 +115,7 @@ describe.each(apps)('%s while it is edited', (app) => {
     expect(scripts.dev).toBe(
       app === 'template-api'
         ? 'node --env-file=.env.development --env-file-if-exists=.env.local --watch --import @zigordev/otel/register src/main.ts'
-        : 'NEXT_TELEMETRY_DISABLED=1 next dev --hostname 127.0.0.1 --port 3001'
+        : 'NEXT_TELEMETRY_DISABLED=1 next dev --hostname localhost --port 3001'
     );
   });
 

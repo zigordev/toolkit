@@ -100,7 +100,7 @@ pnpm dev api
 
 | Command        | What runs                                                   | Its address             | A saved change                               |
 | -------------- | ----------------------------------------------------------- | ----------------------- | -------------------------------------------- |
-| `pnpm dev web` | `next dev`, the web app's dev server                        | `http://127.0.0.1:3001` | Shows on the next look at the page, at once  |
+| `pnpm dev web` | `next dev`, the web app's dev server                        | `http://localhost:3001` | Shows on the next look at the page, at once  |
 | `pnpm dev api` | The API under `node --watch`, which restarts it on a change | `http://127.0.0.1:3000` | The API answers with it about a second later |
 
 No image is built, and the rest of the product keeps running in its containers, behind the shared services. `pnpm dev` alone says how to name the app.
@@ -335,12 +335,12 @@ Sign up at `http://template.localhost/sign-up`, or at `http://localhost:3001/sig
 
 Every text of the web app exists in English and in Spanish, in `apps/template-web/messages/en.json` and `messages/es.json`, under the same names. [Web apps](../docs/handbook/web-apps.md) explains the whole of it: how a page reads its texts, how a request picks its language, and the check.
 
-- **The language:** the one the person chose with the language selector in the top bar of every page, kept in the cookie `template.locale`. Without a choice, the browser's `Accept-Language`, and then English. The address stays the same in both languages.
+- **The language:** the address says it, as [record 0089](../docs/adr/0089-every-web-app-puts-its-language-in-the-address.md) decides. English has no prefix, `/notes`, and Spanish starts with `/es`, `/es/notes`. The language selector in the top bar of every page links to the same page in each language. Nothing follows the browser's language, and no cookie keeps it.
 - **The texts in a page:** `getTranslations('signIn')` in a server component, `useTranslations('signIn')` in a component that runs in the browser. The names are typed from `en.json`, here and in the phone app's `src/messages.ts`, so `pnpm check` fails on a page or a phone screen that asks for a name with no text.
 - **The sign-in pages' problems:** the functions in `src/lib/sign-in.ts` answer with a code, such as `wrong-credentials`, and the page puts it into words in the person's language. Better Auth's own messages are in English, so they never reach the page.
 - **The check:** `pnpm exec zigordev check texts` runs `inlang check` on `apps/template-web/project.inlang`, and fails on a text missing or empty in one language, short of a variable, or used by no code.
 
-The emails of sign-in pick their language from the browser's `Accept-Language`, not from the selector: the API, which builds them, does not see the web app's cookie.
+The emails of sign-in pick their language from the browser's `Accept-Language`, not from the address: the API, which builds them, does not see the page's address.
 
 ## The notes pages
 
@@ -362,7 +362,7 @@ A notes page that is open hears at once when one of its notes changes, in anothe
 
 - The API adds `GET /api/v1/live` when sign-in is on, in `apps/template-api/src/plugins/live.ts`. Each person hears only the channel of their own notes, `notes:<their id>`. An API key gets 403, because the stream is for pages.
 - The notes repository saves each new note, change and delete in a transaction that also sends a notice, `note.created`, `note.updated` or `note.deleted`, with the note's id. A note that belongs to nobody, made with an API key, sends none.
-- The web app's `apps/template-web/src/app/notes/live-notes.client.tsx` keeps the stream open on both notes pages. The list asks the server for the page again on any change, and a note's page on a change to that note.
+- The web app's `apps/template-web/src/app/[locale]/notes/live-notes.client.tsx` keeps the stream open on both notes pages. The list asks the server for the page again on any change, and a note's page on a change to that note.
 - The page check proves it on the built app: the stand-in API changes a note and sends the change, and the list shows the new title.
 
 ## The mobile app
@@ -408,7 +408,7 @@ It makes the eleven files of the two apps again and records them in `logo/made.j
 
 ## The pages and their security
 
-Every page wears the design system, `@zigordev/ui`, and follows the person's light or dark setting. The root layout draws the design system's app shell: a skip link, a top bar with the product's name and the language selector, the main places, Home, Notes and Account, in a bar at the bottom of a phone and in a rail beside the content on a wider screen, and one `<main>`. The top bar has no search, as [record 0079](../docs/adr/0079-the-template-has-no-command-palette.md) says. The notes list follows the product look of every zigordev product: tiles with how many notes are open and done, a segmented filter and a card for each note with its state in a pill. A note's page shows breadcrumbs back to the list. The language selector opens the app's languages, each named in its own language, signed in or not. Once signed in, the account menu beside it holds light or dark, the account page and sign out. The forms use React Hook Form with the Zod schemas of `apps/template-web/src/lib/forms.ts`, so a field that fails says why under it, in the person's language. [Web apps](../docs/handbook/web-apps.md) explains each part.
+Every page wears the design system, `@zigordev/ui`, and follows the person's light or dark setting. The language layout, `src/app/[locale]/layout.tsx`, draws the design system's app shell: a skip link, a top bar with the product's name and the language selector, the main places, Home, Notes and Account, in a bar at the bottom of a phone and in a rail beside the content on a wider screen, and one `<main>`. The top bar has no search, as [record 0079](../docs/adr/0079-the-template-has-no-command-palette.md) says. The notes list follows the product look of every zigordev product: tiles with how many notes are open and done, a segmented filter and a card for each note with its state in a pill. A note's page shows breadcrumbs back to the list. The language selector opens the app's languages, each named in its own language, signed in or not. Once signed in, the account menu beside it holds light or dark, the account page and sign out. The forms use React Hook Form with the Zod schemas of `apps/template-web/src/lib/forms.ts`, so a field that fails says why under it, in the person's language. [Web apps](../docs/handbook/web-apps.md) explains each part.
 
 `apps/template-web/src/proxy.ts` gives every page a content security policy with a fresh nonce: only scripts and styles that carry it run, from the page's own address, and nothing may show the page in a frame. So every page is rendered per request. The app has its own 404 page and error page, in both languages, because those of Next.js set inline styles.
 

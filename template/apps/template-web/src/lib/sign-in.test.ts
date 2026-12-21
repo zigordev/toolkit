@@ -109,19 +109,25 @@ describe('the other ways to sign in', () => {
   it('signs up and sends the confirmation link to the account page', async () => {
     const { client, auth } = clientAnswering({});
 
-    expect(await signUp(auth, { name: 'Ada', email: 'ada@example.com', password: 'p' })).toBeNull();
+    expect(
+      await signUp(auth, { name: 'Ada', email: 'ada@example.com', password: 'p' }, '/es/account')
+    ).toBeNull();
     expect(client.signUp.email).toHaveBeenCalledWith({
       name: 'Ada',
       email: 'ada@example.com',
       password: 'p',
-      callbackURL: '/account',
+      callbackURL: '/es/account',
     });
     expect(
-      await signUp(clientAnswering({ signUp: failed() }).auth, {
-        name: '',
-        email: '',
-        password: '',
-      })
+      await signUp(
+        clientAnswering({ signUp: failed() }).auth,
+        {
+          name: '',
+          email: '',
+          password: '',
+        },
+        '/account'
+      )
     ).toBe('failed');
   });
 });
@@ -186,8 +192,9 @@ describe('the account page', () => {
     expect(await addPasskey(clientAnswering({ addPasskey: failed() }).auth, { name: '' })).toBe(
       'failed'
     );
-    expect(await deleteAccount(auth)).toBe('asked');
-    expect(await deleteAccount(clientAnswering({ deleteUser: failed() }).auth)).toBe('failed');
+    expect(await deleteAccount(auth, '/es')).toBe('asked');
+    expect(client.deleteUser).toHaveBeenCalledWith({ callbackURL: '/es' });
+    expect(await deleteAccount(clientAnswering({ deleteUser: failed() }).auth, '/')).toBe('failed');
     await signOut(auth, go);
     expect(client.signOut).toHaveBeenCalled();
     expect(go).toHaveBeenCalledWith('/');

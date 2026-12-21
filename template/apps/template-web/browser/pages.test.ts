@@ -81,6 +81,13 @@ const visits: readonly Visit[] = [
 ];
 
 const locales = ['en', 'es'] as const;
+
+function addressIn(locale: (typeof locales)[number], path: string): string {
+  if (locale === 'en') {
+    return path;
+  }
+  return path === '/' ? `/${locale}` : `/${locale}${path}`;
+}
 const schemes = ['light', 'dark'] as const;
 
 const live = { holdOpen: false, streams: new Set<ServerResponse>() };
@@ -142,7 +149,7 @@ function standInApi(): Server {
 
 async function freePort(): Promise<number> {
   const probe = createTcpServer();
-  await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => probe.listen(0, 'localhost', resolve));
   const { port } = probe.address() as AddressInfo;
   await new Promise((resolve) => probe.close(resolve));
   return port;
@@ -170,8 +177,8 @@ beforeAll(async () => {
   api = standInApi();
   await new Promise<void>((resolve) => api.listen(0, '127.0.0.1', resolve));
   const port = await freePort();
-  base = `http://127.0.0.1:${port}`;
-  app = spawn(process.execPath, [next, 'start', '-p', String(port), '-H', '127.0.0.1'], {
+  base = `http://localhost:${port}`;
+  app = spawn(process.execPath, [next, 'start', '-p', String(port), '-H', 'localhost'], {
     cwd: folder,
     env: {
       PATH: process.env.PATH,
@@ -237,9 +244,20 @@ describe('every page', () => {
       page.on('pageerror', (error) => errors.push(error.message));
 
       try {
-        const response = await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+        const response = await page.goto(`${base}${addressIn(locale, path)}`, {
+          waitUntil: 'networkidle',
+        });
 
         expect(response?.status()).toBe(status);
+        expect(page.url()).toBe(`${base}${addressIn(locale, path)}`);
+        if (status === 200) {
+          expect(response?.headers().link).toContain(
+            `<${base}${addressIn('es', path)}>; rel="alternate"; hreflang="es"`
+          );
+          expect(response?.headers().link).toContain(
+            `<${base}${path}>; rel="alternate"; hreflang="x-default"`
+          );
+        }
         expect(response?.headers()['content-security-policy']).toMatch(
           /script-src 'self' 'nonce-[^']+' 'strict-dynamic'/
         );
@@ -430,7 +448,7 @@ describe('the breadcrumbs', () => {
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
     const page = await context.newPage();
     try {
-      await page.goto(`${base}/notes/${note.id}`, { waitUntil: 'networkidle' });
+      await page.goto(`${base}/es/notes/${note.id}`, { waitUntil: 'networkidle' });
 
       const t = textsIn('es');
       const trail = page.getByRole('navigation', { name: t('nav.breadcrumbs') });
@@ -438,7 +456,7 @@ describe('the breadcrumbs', () => {
       const back = trail.getByRole('link', { name: t('nav.notes') });
       expect(await current.getAttribute('aria-current')).toBe('page');
       expect(await current.isVisible()).toBe(true);
-      expect(await back.getAttribute('href')).toBe('/notes');
+      expect(await back.getAttribute('href')).toBe('/es/notes');
 
       await page.setViewportSize({ width: 390, height: 844 });
       expect(await current.isVisible()).toBe(false);
@@ -446,7 +464,7 @@ describe('the breadcrumbs', () => {
       expect((await back.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(32);
 
       await back.click();
-      await page.waitForURL(`${base}/notes`);
+      await page.waitForURL(`${base}/es/notes`);
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
       await context.close();
@@ -540,21 +558,18 @@ describe('the language selector', () => {
         )
       ).toEqual([]);
       expect(
-        await menu
-          .getByRole('menuitemradio', { name: t('language.en') })
-          .getAttribute('aria-checked')
-      ).toBe('true');
+        await menu.getByRole('menuitem', { name: t('language.en') }).getAttribute('aria-current')
+      ).toBe('page');
 
-      await menu.getByRole('menuitemradio', { name: t('language.es') }).click();
-      await page.waitForFunction(() => document.documentElement.lang === 'es');
+      await menu.getByRole('menuitem', { name: t('language.es') }).click();
+      await page.waitForURL(`${base}/es`);
+      expect(await page.getAttribute('html', 'lang')).toBe('es');
 
       const es = textsIn('es');
       await page
         .getByRole('button', { name: `${es('language.label')} ${es('language.es')}` })
         .waitFor();
-      expect(
-        (await context.cookies()).find((cookie) => cookie.name === 'template.locale')?.value
-      ).toBe('es');
+      expect(await context.cookies()).toEqual([]);
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
       await context.close();
@@ -570,7 +585,7 @@ describe('the language selector', () => {
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
     const page = await context.newPage();
     try {
-      await page.goto(`${base}/notes`, { waitUntil: 'networkidle' });
+      await page.goto(`${base}/es/notes`, { waitUntil: 'networkidle' });
 
       const es = textsIn('es');
       const selector = page.getByRole('button', {
@@ -590,12 +605,36 @@ describe('the language selector', () => {
 
       await selector.click();
       const menu = page.getByRole('menu', { name: es('language.label') });
-      await menu.getByRole('menuitemradio', { name: es('language.en') }).click();
-      await page.waitForFunction(() => document.documentElement.lang === 'en');
+      await menu.getByRole('menuitem', { name: es('language.en') }).click();
+      await page.waitForURL(`${base}/notes`);
+      expect(await page.getAttribute('html', 'lang')).toBe('en');
       const t = textsIn('en');
       await page
         .getByRole('button', { name: `${t('language.label')} ${t('language.en')}` })
         .waitFor();
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe('the language in the address', () => {
+  it('stays English for a Spanish browser, and drops the English prefix', async () => {
+    const context = await watchedContext({ locale: 'es', colorScheme: 'light' });
+    const page = await context.newPage();
+    try {
+      const start = await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+
+      expect(start?.request().redirectedFrom()).toBeNull();
+      expect(page.url()).toBe(`${base}/`);
+      expect(await page.getAttribute('html', 'lang')).toBe('en');
+
+      await page.goto(`${base}/en/sign-in`, { waitUntil: 'networkidle' });
+
+      expect(page.url()).toBe(`${base}/sign-in`);
+      expect(await page.getAttribute('html', 'lang')).toBe('en');
+      expect(await context.cookies()).toEqual([]);
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
       await context.close();

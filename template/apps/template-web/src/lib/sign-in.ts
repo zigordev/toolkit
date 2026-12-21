@@ -61,7 +61,10 @@ export async function signInWithPassword(
 }
 
 export async function signInWithGoogle(client: AuthClient, next: string): Promise<Problem | null> {
-  const { error } = await client.signIn.social({ provider: 'google', callbackURL: next });
+  const { error } = await client.signIn.social({
+    provider: 'google',
+    callbackURL: next,
+  });
   return error === null ? null : problemOf(error);
 }
 
@@ -78,8 +81,12 @@ export async function signInWithPasskey(
   return null;
 }
 
-export async function signUp(client: AuthClient, values: SignUpValues): Promise<Problem | null> {
-  const { error } = await client.signUp.email({ ...values, callbackURL: '/account' });
+export async function signUp(
+  client: AuthClient,
+  values: SignUpValues,
+  callbackURL: string
+): Promise<Problem | null> {
+  const { error } = await client.signUp.email({ ...values, callbackURL });
   return error === null ? null : problemOf(error);
 }
 
@@ -126,8 +133,11 @@ export async function confirmTwoFactor(
   return error === null ? 'on' : problemOf(error);
 }
 
-export async function deleteAccount(client: AuthClient): Promise<'asked' | Problem> {
-  const { error } = await client.deleteUser({ callbackURL: '/' });
+export async function deleteAccount(
+  client: AuthClient,
+  callbackURL: string
+): Promise<'asked' | Problem> {
+  const { error } = await client.deleteUser({ callbackURL });
   return error === null ? 'asked' : problemOf(error);
 }
 
