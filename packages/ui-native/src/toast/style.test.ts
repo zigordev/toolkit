@@ -4,7 +4,7 @@ import {
   checkTimeout,
   closeAction,
   holdsOpen,
-  markOf,
+  iconOf,
   type ShownToast,
   spokenText,
   swipeCloses,
@@ -110,11 +110,11 @@ describe('closeAction', () => {
   });
 });
 
-describe('markOf', () => {
-  it('marks a success with a check and a danger with an exclamation mark, until the icons come', () => {
-    expect(markOf('success')).toBe('✓');
-    expect(markOf('danger')).toBe('!');
-    expect(markOf('neutral')).toBeUndefined();
+describe('iconOf', () => {
+  it('draws a check in a circle for a success and an exclamation mark in a circle for a danger, as on the web', () => {
+    expect(iconOf('success')).toBe('circle-check');
+    expect(iconOf('danger')).toBe('circle-alert');
+    expect(iconOf('neutral')).toBeUndefined();
   });
 });
 
@@ -169,8 +169,15 @@ describe('toastStyles', () => {
     expect(styles.message.fontWeight).toBe(light['font-weight-semibold']);
     expect(styles.description.color).toBe(light['color-fg-inverse']);
     expect(styles.description.fontSize).toBe(light['font-size-sm']);
-    expect(styles.mark.color).toBe(light['color-fg-inverse']);
-    expect(styles.mark.width).toBe(light['size-icon-md']);
+    expect(styles.iconColor).toBe(light['color-fg-inverse']);
+  });
+
+  it('puts the icon of its button before the words, 8 points apart, as on the web', () => {
+    const { action } = toastStyles(light, phone, true);
+
+    expect(action.flexDirection).toBe('row');
+    expect(action.alignItems).toBe('center');
+    expect(action.gap).toBe(light['space-2']);
   });
 
   it('is at least 48 points high, and its button looks as on a touch screen on the web, with a 48-point touch', () => {

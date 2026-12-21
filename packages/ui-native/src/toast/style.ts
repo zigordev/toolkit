@@ -1,5 +1,6 @@
 import type { NativeEasing, NativeTokens } from '@zigordev/tokens/native';
 import type { AccessibilityActionInfo, TextStyle, ViewStyle } from 'react-native';
+import type { IconName } from '../icon/names.ts';
 import type { SafeAreaInsets } from '../insets.ts';
 import { lineHeight } from '../theme.ts';
 
@@ -8,6 +9,7 @@ export type ToastTone = 'neutral' | 'success' | 'danger';
 export interface ToastAction {
   readonly label: string;
   readonly onPress: () => void;
+  readonly icon?: IconName;
 }
 
 export interface ToastOptions {
@@ -36,7 +38,7 @@ export interface ToastStyles {
   readonly viewport: ViewStyle;
   readonly toast: ViewStyle;
   readonly content: ViewStyle;
-  readonly mark: TextStyle;
+  readonly iconColor: string;
   readonly text: ViewStyle;
   readonly message: TextStyle;
   readonly description: TextStyle;
@@ -85,8 +87,14 @@ export function closeAction(closeLabel: string): AccessibilityActionInfo {
   return { name: 'close', label: closeLabel };
 }
 
-export function markOf(tone: ToastTone): string | undefined {
-  return { neutral: undefined, success: '✓', danger: '!' }[tone];
+const toneIcons: Record<ToastTone, IconName | undefined> = {
+  neutral: undefined,
+  success: 'circle-check',
+  danger: 'circle-alert',
+};
+
+export function iconOf(tone: ToastTone): IconName | undefined {
+  return toneIcons[tone];
 }
 
 export function swipeCloses(across: number, down: number, speed: number, width: number): boolean {
@@ -143,14 +151,7 @@ export function toastStyles(
       paddingLeft: tokens['space-4'],
       paddingRight: withAction ? tokens['space-2'] : tokens['space-4'],
     },
-    mark: {
-      width: tokens['size-icon-md'],
-      color: inverse,
-      fontSize: text,
-      fontWeight: tokens['font-weight-bold'],
-      lineHeight: tokens['size-icon-md'],
-      textAlign: 'center',
-    },
+    iconColor: inverse,
     text: { flex: 1, gap: tokens['space-1'] },
     message: words,
     description: {
@@ -159,7 +160,10 @@ export function toastStyles(
       lineHeight: lineHeight(small, tokens['font-line-height-snug']),
     },
     action: {
+      flexDirection: 'row',
+      alignItems: 'center',
       justifyContent: 'center',
+      gap: tokens['space-2'],
       minHeight: tokens['size-control-md'],
       paddingHorizontal: tokens['space-3'],
       borderRadius: tokens['radius-button'],

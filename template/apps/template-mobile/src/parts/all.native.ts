@@ -1,6 +1,7 @@
 export { alert } from './alert.native';
 export { button } from './button.native';
 export { checkbox } from './checkbox.native';
+export { icon } from './icon.native';
 export { pageTabs } from './page-tabs.native';
 export { sheet } from './sheet.native';
 export { switches } from './switch.native';

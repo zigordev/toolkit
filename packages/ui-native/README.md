@@ -151,8 +151,6 @@ The choices, lists and code of a screen:
 - **What the screen reader hears.** The title is a heading, and the close button reads `closeLabel`. While the sheet is open, VoiceOver stays inside it, and the escape gesture closes it. The grab bar is only drawn.
 - **Motion.** It slides up with the emphasized curve in 200 ms, and a card fades in from a little smaller. When the phone asks for less motion, it shows and hides at once.
 
-Until the icons come, the close button draws ✕ as text, and the screen reader hears its label instead.
-
 ### The toast
 
 `ToastProvider` goes once around the app, inside `ThemeProvider`, and `useToast` shows a toast from any screen:
@@ -162,17 +160,17 @@ const toast = useToast();
 toast.show({ message: 'Note deleted', action: { label: 'Undo', onPress: restore } });
 ```
 
-| Option        | What it does                                                                                                                                                           |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `message`     | What happened, in a few words, such as Note saved                                                                                                                      |
-| `description` | A second line, in smaller type                                                                                                                                         |
-| `tone`        | `neutral` by default, `success` with a check, or `danger` with an exclamation mark                                                                                     |
-| `action`      | One button, with its `label` and what runs on `onPress`. A press also closes the toast. It is 40 points high, as on a touch screen on the web, and takes a touch of 48 |
-| `timeout`     | How long this toast stays, in milliseconds, in place of the provider's                                                                                                 |
+| Option        | What it does                                                                                                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `message`     | What happened, in a few words, such as Note saved                                                                                                                                                                       |
+| `description` | A second line, in smaller type                                                                                                                                                                                          |
+| `tone`        | `neutral` by default, `success` with a check in a circle, or `danger` with an exclamation mark in a circle                                                                                                              |
+| `action`      | One button, with its `label`, an optional `icon` before it, such as `undo-2`, and what runs on `onPress`. A press also closes the toast. It is 40 points high, as on a touch screen on the web, and takes a touch of 48 |
+| `timeout`     | How long this toast stays, in milliseconds, in place of the provider's                                                                                                                                                  |
 
 - **Where it shows.** On a phone, the toasts fill the width at the bottom of the screen, 16 points from its edges, above the home indicator or the navigation bar. From 600 points they sit 384 points wide in the bottom corner, 24 points from the edges. A new toast comes in below the others. At most three show at once: a fourth hides the oldest, whose time keeps running, and it shows again if a newer one closes first, as on the web. A toast shows over the screen, not over an open sheet.
 - **How long it stays.** A toast closes by itself, after 5 seconds unless the app says otherwise. It waits while the app is in the background or a finger is on it, and gets its full time again when the app comes back or the finger lifts. While a screen reader is on, a toast with a button stays until it is closed, so there is time to reach the button. On Android the phone's own setting for the time to take action can make it longer. A swipe to the side or down closes it, and so do its button, the screen reader's close action, VoiceOver's escape gesture and `close` with its id. It fades out where it is, and its button does nothing more while it does. A timeout of 0 or less throws an error, because a message that has to stay belongs in an `Alert`.
-- **What the screen reader hears.** Each new toast is read politely, once the screen reader finishes what it is saying: Android reads the toasts' live region, and iOS gets an announcement in its queue, which ends with the button's label, such as Undo. On a toast's words, the screen reader's actions hold one that closes it, named by `closeLabel`, so a toast that waits for its button can close without it. The check and the exclamation mark are only drawn.
+- **What the screen reader hears.** Each new toast is read politely, once the screen reader finishes what it is saying: Android reads the toasts' live region, and iOS gets an announcement in its queue, which ends with the button's label, such as Undo. On a toast's words, the screen reader's actions hold one that closes it, named by `closeLabel`, so a toast that waits for its button can close without it. The icons are only drawn, as on the web.
 
 `ToastProvider` takes `closeLabel`, the name of that close action in the app's language, such as Close. It also takes `timeout`, 5,000 milliseconds by default, and `limit`, 3 by default. Unlike the web's, it takes no `label`. A phone has no named regions to jump between, and on Android a name on the toasts' live region would replace the words that TalkBack reads.
 

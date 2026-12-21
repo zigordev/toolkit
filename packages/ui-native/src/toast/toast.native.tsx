@@ -21,6 +21,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '../icon/icon.native.tsx';
 import { useReducedMotion } from '../motion.native.ts';
 import { useScreenReader } from '../screen-reader.native.ts';
 import { isWide } from '../sheet/style.ts';
@@ -29,7 +30,7 @@ import {
   checkTimeout,
   closeAction,
   holdsOpen,
-  markOf,
+  iconOf,
   type ShownToast,
   spokenText,
   swipeCloses,
@@ -154,7 +155,7 @@ function Toast({ toast, place, held, closeLabel, onClose, onGone }: ToastProps) 
     [swipe, width]
   );
 
-  const mark = markOf(toast.tone);
+  const icon = iconOf(toast.tone);
   const close = closeAction(closeLabel);
   const { action } = toast;
   return (
@@ -174,15 +175,7 @@ function Toast({ toast, place, held, closeLabel, onClose, onGone }: ToastProps) 
       ]}
     >
       <View style={styles.content}>
-        {mark === undefined ? null : (
-          <Text
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={styles.mark}
-          >
-            {mark}
-          </Text>
-        )}
+        {icon === undefined ? null : <Icon name={icon} color={styles.iconColor} />}
         <View
           accessible
           accessibilityActions={[close]}
@@ -210,11 +203,16 @@ function Toast({ toast, place, held, closeLabel, onClose, onGone }: ToastProps) 
             style={styles.action}
           >
             {({ pressed }) => (
-              <Text
-                style={[styles.actionLabel, pressed ? { textDecorationLine: 'underline' } : null]}
-              >
-                {action.label}
-              </Text>
+              <>
+                {action.icon === undefined ? null : (
+                  <Icon name={action.icon} size="sm" color={styles.iconColor} />
+                )}
+                <Text
+                  style={[styles.actionLabel, pressed ? { textDecorationLine: 'underline' } : null]}
+                >
+                  {action.label}
+                </Text>
+              </>
             )}
           </Pressable>
         )}

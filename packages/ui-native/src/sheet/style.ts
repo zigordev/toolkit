@@ -20,7 +20,6 @@ export interface SheetStyles {
   readonly heading: ViewStyle;
   readonly label: TextStyle;
   readonly title: TextStyle;
-  readonly close: TextStyle;
   readonly scroll: ViewStyle;
   readonly body: ViewStyle;
   readonly description: TextStyle;
@@ -131,11 +130,6 @@ export function sheetStyles(tokens: NativeTokens, look: SheetLook): SheetStyles 
       fontSize: big,
       fontWeight: tokens['font-weight-bold'],
       lineHeight: lineHeight(big, tokens['font-line-height-snug']),
-    },
-    close: {
-      color: tokens['color-fg-default'],
-      fontSize: tokens['font-size-lg'],
-      lineHeight: tokens['size-icon-md'],
     },
     scroll: { flexGrow: 0, flexShrink: 1 },
     body: {
