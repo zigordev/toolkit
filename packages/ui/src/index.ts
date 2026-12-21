@@ -54,6 +54,7 @@ export type {
 export { CommandPalette } from './command-palette/command-palette.tsx';
 export type {
   DescriptionItemProps,
+  DescriptionListLayout,
   DescriptionListProps,
 } from './description-list/description-list.tsx';
 export { DescriptionItem, DescriptionList } from './description-list/description-list.tsx';
@@ -89,7 +90,12 @@ export type { NavDrawerProps } from './nav-drawer/nav-drawer.tsx';
 export { NavDrawer } from './nav-drawer/nav-drawer.tsx';
 export type { NumberStepperProps, NumberStepperSize } from './number-stepper/number-stepper.tsx';
 export { NumberStepper } from './number-stepper/number-stepper.tsx';
-export type { PageHeaderProps, PageSectionProps, PageSectionVariant } from './page/page.tsx';
+export type {
+  PageHeaderProps,
+  PageHeaderSize,
+  PageSectionProps,
+  PageSectionVariant,
+} from './page/page.tsx';
 export { PageHeader, PageSection } from './page/page.tsx';
 export type { PageTabsProps } from './page-tabs/page-tabs.tsx';
 export { PageTabs } from './page-tabs/page-tabs.tsx';

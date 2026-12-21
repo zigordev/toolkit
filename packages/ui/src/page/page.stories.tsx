@@ -277,6 +277,101 @@ export const CardTitlesAsHeadings: Story = {
   },
 };
 
+const siteLabel: Look = {
+  size: '--ds-font-size-md',
+  weight: '--ds-font-weight-regular',
+  color: '--ds-color-fg-muted',
+};
+
+const siteTitle: Look = {
+  size: '--ds-font-size-3xl',
+  weight: '--ds-font-weight-bold',
+  color: '--ds-color-fg-default',
+};
+
+const intro =
+  'A football pool for a team of friends: everyone picks the scores before the deadline, and the standings move as the goals go in.';
+
+export const SitePageOnAPhone: Story = {
+  args: {
+    size: 'lg',
+    label: 'Case study',
+    title: 'Kini',
+    status: <Pill tone="success">Live</Pill>,
+    description: intro,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const header = one(canvasElement, '.ds-page-header');
+    const label = one(header, '.ds-page-header__label');
+    const status = one(header, '.ds-page-header__status');
+    const description = one(header, '.ds-page-header__description');
+    const title = canvas.getByRole('heading', { level: 1, name: 'Kini' });
+    await expect(one(header, '.ds-page-header__title-row')).toContainElement(title);
+    await expect(status).toContainElement(canvas.getByText('Live'));
+
+    await expectLook(title, siteTitle);
+    const titleStyle = getComputedStyle(title);
+    await expect(Number.parseFloat(titleStyle.letterSpacing)).toBeCloseTo(
+      rootNumber('--ds-font-tracking-tight') * Number.parseFloat(titleStyle.fontSize),
+      1
+    );
+    await expect(titleStyle.getPropertyValue('text-wrap-style')).toBe('balance');
+    await expectLook(label, siteLabel);
+    const introStyle = getComputedStyle(description);
+    await expect(introStyle.fontSize).toBe(tokenValue('font-size', '--ds-font-size-lg'));
+    await expect(introStyle.color).toBe(tokenValue('color', '--ds-color-fg-muted'));
+    await expect(introStyle.getPropertyValue('text-wrap-style')).toBe('pretty');
+
+    await expect(box(title).top - box(label).bottom).toBeCloseTo(space('--ds-space-2'), 0);
+    await expect(box(description).top - box(title).bottom).toBeCloseTo(space('--ds-space-3'), 0);
+    await expect(box(status).left - box(title).right).toBeCloseTo(space('--ds-space-4'), 0);
+    await expect(box(status).top + box(status).height / 2).toBeCloseTo(
+      box(title).top + box(title).height / 2,
+      0
+    );
+    await expectNoSidewaysScroll();
+  },
+};
+
+export const SitePageOnAComputer: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  args: {
+    size: 'lg',
+    label: 'Case study',
+    title: 'Kini',
+    status: <Pill tone="info">In development</Pill>,
+    description: `${intro} ${intro}`,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const title = canvas.getByRole('heading', { level: 1, name: 'Kini' });
+    await expectLook(title, { ...siteTitle, size: '--ds-font-size-display-min' });
+    const description = one(canvasElement, '.ds-page-header__description');
+    await expect(box(description).width).toBeCloseTo(
+      Number.parseFloat(tokenValue('max-inline-size', '--ds-size-measure')),
+      0
+    );
+    await expectNoSidewaysScroll();
+  },
+};
+
+export const LongSiteTitleOnAPhone: Story = {
+  args: {
+    size: 'lg',
+    title: 'A football pool that a team of friends runs together',
+    status: <Pill tone="neutral">Retired</Pill>,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const title = canvas.getByRole('heading', { level: 1 });
+    const status = one(canvasElement, '.ds-page-header__status');
+    await expect(box(status).top - box(title).bottom).toBeCloseTo(space('--ds-space-2'), 0);
+    await expect(box(status).left).toBeCloseTo(box(title).left, 0);
+    await expect(box(title).height).toBeGreaterThan(
+      Number.parseFloat(getComputedStyle(title).lineHeight) * 1.5
+    );
+    await expectNoSidewaysScroll();
+  },
+};
+
 export const ServerMarkup: Story = {
   play: async () => {
     await expect(renderToString(<PageHeader title="Standings" />)).toBe(
@@ -295,6 +390,13 @@ export const ServerMarkup: Story = {
       )
     ).toBe(
       '<header class="ds-page-header standings"><div class="ds-page-header__breadcrumbs"><a href="/pools">Pools</a></div><div class="ds-page-header__heading"><p class="ds-page-header__label">Round 31</p><h1 class="ds-page-header__title">Standings</h1><p class="ds-page-header__description">Updated at 18:00</p></div><div class="ds-page-header__end"><a href="/invite">Invite</a></div></header>'
+    );
+    await expect(
+      renderToString(
+        <PageHeader size="lg" title="Kini" status="Live" description="A football pool" />
+      )
+    ).toBe(
+      '<header class="ds-page-header" data-size="lg"><div class="ds-page-header__heading"><div class="ds-page-header__title-row"><h1 class="ds-page-header__title">Kini</h1><div class="ds-page-header__status">Live</div></div><p class="ds-page-header__description">A football pool</p></div></header>'
     );
     await expect(renderToString(<PageSection title="Members" />)).toBe(
       '<section class="ds-page-section" data-variant="title"><div class="ds-page-section__header"><h2 class="ds-page-section__title">Members</h2></div></section>'

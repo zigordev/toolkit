@@ -1,7 +1,10 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { classNames } from '../internal/class-names.ts';
 
+export type DescriptionListLayout = 'rows' | 'columns';
+
 export type DescriptionListProps = Omit<ComponentPropsWithRef<'dl'>, 'className' | 'children'> & {
+  layout?: DescriptionListLayout;
   className?: string;
   children: ReactNode;
 };
@@ -13,9 +16,18 @@ export type DescriptionItemProps = Omit<ComponentPropsWithRef<'div'>, 'className
   className?: string;
 };
 
-export function DescriptionList({ className, children, ...props }: DescriptionListProps) {
+export function DescriptionList({
+  layout = 'rows',
+  className,
+  children,
+  ...props
+}: DescriptionListProps) {
   return (
-    <dl {...props} className={classNames('ds-description-list', className)}>
+    <dl
+      {...props}
+      className={classNames('ds-description-list', className)}
+      data-layout={layout === 'columns' ? 'columns' : undefined}
+    >
       {children}
     </dl>
   );
