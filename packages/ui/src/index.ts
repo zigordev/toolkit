@@ -4,7 +4,7 @@ export type { ActivityItemProps, ActivityListProps } from './activity-list/activ
 export { ActivityItem, ActivityList } from './activity-list/activity-list.tsx';
 export type { AlertProps, AlertTone } from './alert/alert.tsx';
 export { Alert } from './alert/alert.tsx';
-export type { AppNavProps } from './app-shell/app-nav.tsx';
+export type { AppNavAction, AppNavProps } from './app-shell/app-nav.tsx';
 export { AppNav } from './app-shell/app-nav.tsx';
 export type { AppShellProps, SkipLinkProps, TopBarProps } from './app-shell/app-shell.tsx';
 export { AppShell, SkipLink, TopBar } from './app-shell/app-shell.tsx';
@@ -116,6 +116,17 @@ export type {
   RadioRowProps,
 } from './radio-group/radio-group.tsx';
 export { RadioCard, RadioGroup, RadioRow } from './radio-group/radio-group.tsx';
+export type { SearchAnswerProps, SearchSource } from './search-bar/search-answer.tsx';
+export { SearchAnswer } from './search-bar/search-answer.tsx';
+export type {
+  SearchAsk,
+  SearchBarProps,
+  SearchGroup,
+  SearchResult,
+} from './search-bar/search-bar.tsx';
+export { SearchBar } from './search-bar/search-bar.tsx';
+export type { SearchMatchProps } from './search-bar/search-match.tsx';
+export { foldForSearch, SearchMatch } from './search-bar/search-match.tsx';
 export type {
   SegmentButtonProps,
   SegmentedControlProps,
