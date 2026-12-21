@@ -21,6 +21,12 @@ The design system's components for React Native: the Button, the form fields, th
 | `Avatar`                               | A person's initials or photo in a circle, in one colour for everyone: the product's soft accent. In three sizes, and square for a group such as a team                                                                                                                                      |
 | `AvatarGroup`                          | Two or more avatars that overlap, such as a pair, which the screen reader reads as one picture with one name                                                                                                                                                                                |
 | `Badge`                                | A count, such as 3 picks missing, or a dot for something new, on an icon button. The screen reader skips it, so its words go into the button's label                                                                                                                                        |
+| `Sheet`                                | A short task or a choice over the screen: a panel that rises from the bottom of a phone, and a card in the middle from 600 points wide                                                                                                                                                      |
+| `ToastProvider`                        | The place for toasts, around the whole app: short messages after an action, such as Note saved, at the bottom of the screen. Some hold one button, such as Undo                                                                                                                             |
+| `useToast`                             | Shows a toast from any screen with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                                                                      |
+| `TopBar`                               | The bar at the top of the app: the logo at the start, and the group switcher and the account at the end. It reaches under the status bar                                                                                                                                                    |
+| `PageTabs`                             | A row of tabs between the sections of one page, such as Mustache's games, players and pairs. It scrolls sideways when they do not fit                                                                                                                                                       |
+| `currentHref`, `isCurrentPlace`        | Which link holds the page that shows, by its path, as on the web. `PageLink` is one link: its `href` and its `label`                                                                                                                                                                        |
 | `buttonStyles` and the other `…Styles` | What each component looks like in each state, as a pure function from the tokens to React Native's style objects                                                                                                                                                                            |
 | `lineHeight`, `resolveMode`            | Turn a line-height ratio of the tokens into whole pixels, and pick light or dark from a mode and the phone's setting                                                                                                                                                                        |
 | `initialsOf`                           | The initials an avatar shows: the first letters of the first and the last word of a name, as on the web                                                                                                                                                                                     |
@@ -41,10 +47,11 @@ The design system's components for React Native: the Button, the form fields, th
 - **The code input.** The web lines its digits up with its boxes through a font of one width, and the phones show the system font. So `CodeInput` lays one field the screen does not show over six boxes it draws, each with its digit. The one field keeps the phone's own code autofill, paste and delete. It keeps digits only, up to six, and a code the phone fills in twice stays one code. With no cursor to see, the box the next digit goes into takes the focus ring.
 - **What the phone leaves out.** A `Segment` and a `ListRow` are buttons with `onPress`, with no link form, because the app does its own navigation. A plain `ListRow`, without `onPress`, can hold a small button at its end, and a row that is a button holds none.
 - **The font.** The phones show the system font for now. Loading the font that the tokens name comes with a later part.
+- **The safe area.** The sheet, the toasts and the top bar sit outside the screen's scroll view, so they read the room that the phone's own bars take from `react-native-safe-area-context`, on both phones. Every Expo Router app has it, with its provider at the root.
 
 ## How to use it
 
-Add the package with the tokens it draws from. A mobile app has `react` and `react-native` already:
+Add the package with the tokens it draws from. A mobile app has `react` and `react-native` already, and an Expo Router app has `react-native-safe-area-context`:
 
 ```bash
 pnpm add @zigordev/ui-native @zigordev/tokens
@@ -119,6 +126,85 @@ The choices, lists and code of a screen:
 
 <CodeInput label="Code" description="We sent it to ane@example.com" value={code} onChangeText={setCode} />
 ```
+
+### The sheet
+
+`Sheet` takes the web's props: `title`, `closeLabel`, an optional `label` above the title, a `description`, the content, and optional buttons in `footer`. It opens from a `trigger`, such as a `Button`, or through `open` and `onOpenChange`, and `defaultOpen` opens it at once.
+
+```tsx
+<Sheet
+  title="Join a team"
+  closeLabel="Close"
+  trigger={<Button variant="soft">Join with a code</Button>}
+  footer={<Button onPress={join}>Join</Button>}
+>
+  <TextField label="Code" autoCapitalize="characters" />
+</Sheet>;
+```
+
+- **Where it shows.** On a phone it rises from the bottom over a scrim, with a grab bar at its top, and stays 48 points below the top of the screen. From 600 points wide it is a card, 512 points wide, or 384 with `size="sm"`, 48 points from the top, as on the web. Its content scrolls when it does not fit, and a sheet with fields stays above the keyboard.
+- **How it closes.** The close button, a tap on the scrim, the back button on Android, and a swipe down on the grab bar or the title close it. A swipe of more than a quarter of its height, or a quick flick, closes it, and a shorter one springs back.
+- **What the screen reader hears.** The title is a heading, and the close button reads `closeLabel`. While the sheet is open, VoiceOver stays inside it, and the escape gesture closes it. The grab bar is only drawn.
+- **Motion.** It slides up with the emphasized curve in 200 ms, and a card fades in from a little smaller. When the phone asks for less motion, it shows and hides at once.
+
+Until the icons come, the close button draws ✕ as text, and the screen reader hears its label instead.
+
+### The toast
+
+`ToastProvider` goes once around the app, inside `ThemeProvider`, and `useToast` shows a toast from any screen:
+
+```tsx
+const toast = useToast();
+toast.show({ message: 'Note deleted', action: { label: 'Undo', onPress: restore } });
+```
+
+| Option        | What it does                                                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `message`     | What happened, in a few words, such as Note saved                                                                                                                      |
+| `description` | A second line, in smaller type                                                                                                                                         |
+| `tone`        | `neutral` by default, `success` with a check, or `danger` with an exclamation mark                                                                                     |
+| `action`      | One button, with its `label` and what runs on `onPress`. A press also closes the toast. It is 40 points high, as on a touch screen on the web, and takes a touch of 48 |
+| `timeout`     | How long this toast stays, in milliseconds, in place of the provider's                                                                                                 |
+
+- **Where it shows.** On a phone, the toasts fill the width at the bottom of the screen, 16 points from its edges, above the home indicator or the navigation bar. From 600 points they sit 384 points wide in the bottom corner, 24 points from the edges. A new toast comes in below the others. At most three show at once: a fourth hides the oldest, whose time keeps running, and it shows again if a newer one closes first, as on the web. A toast shows over the screen, not over an open sheet.
+- **How long it stays.** A toast closes by itself, after 5 seconds unless the app says otherwise. It waits while the app is in the background, and gets its full time again when the app comes back. On Android the phone's own setting for the time to take action can make it longer. A swipe to the side or down closes it, and so does `close` with its id. It fades out where it is. A timeout of 0 or less throws an error, because a message that has to stay belongs in an `Alert`.
+- **What the screen reader hears.** Each new toast is read politely, once the screen reader finishes what it is saying: Android reads the toasts' live region, and iOS gets an announcement in its queue. The check and the exclamation mark are only drawn.
+
+`ToastProvider` takes `timeout`, 5,000 milliseconds by default, and `limit`, 3 by default. Unlike the web's, it takes no `label`. A phone has no named regions to jump between, and on Android a name on the toasts' live region would replace the words that TalkBack reads.
+
+### The top bar
+
+`TopBar` takes the web's `start`, `nav` and `end`. It is the header of Expo Router's tabs, so it adds the status bar's height above itself, and the room of a notch at either side:
+
+```tsx
+<Tabs screenOptions={{ header: () => <TopBar start={<Logo />} end={<AccountButton />} /> }} />;
+```
+
+- **Its look.** One row that wraps, with 12 points between the start, the nav and the end, and a hairline below, on the page colour, as on the web.
+- **What the screen reader hears.** The bar is a toolbar. Each control in it says its own role.
+
+### The page tabs
+
+`PageTabs` takes the web's `label`, `tabs` and `pathname`. In place of the web's links it takes `onSelect`, which gets the pressed tab:
+
+```tsx
+const pathname = usePathname();
+
+<PageTabs
+  label="Sections"
+  tabs={[
+    { href: '/games', label: 'Games' },
+    { href: '/players', label: 'Players' },
+  ]}
+  pathname={pathname}
+  onSelect={(tab) => router.navigate(tab.href)}
+/>;
+```
+
+- **Which tab is current.** The tab whose `href` holds the path, and the longest one when several do, as on the web. It is semibold, in the text colour, over a thick line in the accent. The others are muted until a press.
+- **When the tabs do not fit.** The row scrolls sideways, and it scrolls by itself to show the current tab.
+- **Touch.** Each tab is 48 points high, as on the web.
+- **What the screen reader hears.** The row is a tab list named by `label`, and each tab says whether it is selected.
 
 ## How to check that it works
 
