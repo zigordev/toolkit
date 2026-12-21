@@ -9,7 +9,7 @@ import type { Place } from './places.ts';
 export interface PlaceLinkProps {
   readonly block: string;
   readonly place: Place;
-  readonly current: boolean;
+  readonly current: boolean | 'location';
   readonly render: ReactElement | undefined;
   readonly onClick?: MouseEventHandler<HTMLAnchorElement> | undefined;
 }
@@ -23,7 +23,7 @@ export function PlaceLink({ block, place, current, render, onClick }: PlaceLinkP
     props: {
       href: place.href,
       className: `${block}__link`,
-      'aria-current': current ? 'page' : undefined,
+      'aria-current': current === 'location' ? 'location' : current ? 'page' : undefined,
       'aria-describedby': badge ? descriptionId : undefined,
       onClick,
       children: (

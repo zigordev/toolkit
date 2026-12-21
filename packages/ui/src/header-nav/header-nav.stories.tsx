@@ -2,10 +2,11 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ComponentPropsWithRef, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { expect, fn, screen, waitFor, within } from 'storybook/test';
+import { AppNav } from '../app-shell/app-nav.tsx';
 import { AppShell, TopBar } from '../app-shell/app-shell.tsx';
 import { Button, LinkButton } from '../button/button.tsx';
 import { LanguageSelector } from '../language-selector/language-selector.tsx';
-import type { PageLink } from '../places/places.ts';
+import type { PageLink, Place } from '../places/places.ts';
 import { HeaderNav, type HeaderNavProps } from './header-nav.tsx';
 
 const go = fn();
@@ -102,6 +103,69 @@ function Site(props: Partial<HeaderNavProps>) {
       <div style={{ padding: 'var(--ds-space-6) var(--ds-space-4)' }}>
         <h1 style={{ margin: 0 }}>Case studies</h1>
         <p>Shown: {pathname}</p>
+      </div>
+    </AppShell>
+  );
+}
+
+const sitePlaces: Place[] = [
+  { href: '/', label: 'Home', icon: 'house' },
+  { href: '/experience', label: 'Experience', icon: 'briefcase' },
+  { href: '/projects', label: 'Projects', icon: 'layers' },
+  { href: '/#contact', label: 'Contact', icon: 'mail' },
+];
+
+interface FloatingSiteProps {
+  readonly switchAt: 600 | 900;
+  readonly menu?: boolean;
+  readonly inView?: string;
+}
+
+function FloatingSite({ switchAt, menu = false, inView }: FloatingSiteProps) {
+  return (
+    <AppShell
+      skipLinkLabel="Skip to content"
+      topBar={
+        <TopBar
+          start={
+            <LinkButton href="#home" variant="ghost" tone="neutral">
+              Ada Lovelace
+            </LinkButton>
+          }
+          nav={
+            menu ? (
+              <HeaderNav
+                label="Main"
+                links={sitePlaces}
+                pathname="/"
+                switchAt={switchAt}
+                title="Ada Lovelace"
+                menuLabel="Menu"
+                closeLabel="Close"
+              />
+            ) : (
+              <HeaderNav label="Main" links={sitePlaces} pathname="/" switchAt={switchAt} />
+            )
+          }
+          end={<Languages />}
+        />
+      }
+      nav={
+        menu ? undefined : (
+          <AppNav
+            floating
+            switchAt={switchAt}
+            label="Main"
+            places={sitePlaces}
+            pathname="/"
+            inView={inView}
+          />
+        )
+      }
+    >
+      <div style={{ padding: 'var(--ds-space-6) var(--ds-space-4)' }}>
+        <h1 style={{ margin: 0 }}>Ada Lovelace</h1>
+        <p>Product engineer, building products end to end.</p>
       </div>
     </AppShell>
   );
@@ -295,5 +359,112 @@ export const ServerMarkup: Story = {
     await expect(html).toContain('aria-current="page"');
     await expect(html).not.toContain('data-folded');
     await expect(html).not.toContain('role="dialog"');
+  },
+};
+
+function floatingBar(canvasElement: HTMLElement) {
+  const bar = canvasElement.querySelector<HTMLElement>('.ds-app-nav');
+  if (!bar) throw new Error('The floating bar is missing');
+  return bar;
+}
+
+function bottomPadding(element: HTMLElement) {
+  return Number.parseFloat(getComputedStyle(element).paddingBlockEnd);
+}
+
+export const FloatingBarOnAPhone: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  render: () => <FloatingSite switchAt={900} inView="/#contact" />,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.queryByRole('button', { name: 'Menu' })).toBeNull();
+    const bar = floatingBar(canvasElement);
+    await expect(canvas.getAllByRole('navigation', { name: 'Main' })).toEqual([bar]);
+    await expect(within(bar).getByRole('link', { name: 'Home' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    await expect(within(bar).getByRole('link', { name: 'Contact' })).toHaveAttribute(
+      'aria-current',
+      'location'
+    );
+    await expect(within(bar).getByRole('link', { name: 'Projects' })).not.toHaveAttribute(
+      'aria-current'
+    );
+    const box = bar.getBoundingClientRect();
+    await expect(box.width).toBeLessThanOrEqual(440);
+    await expect(Math.abs(middleOf(box) - window.innerWidth / 2)).toBeLessThanOrEqual(1);
+    await expect(window.innerHeight - box.bottom).toBeGreaterThanOrEqual(8);
+    await expect(
+      Number.parseFloat(getComputedStyle(bar).borderTopLeftRadius)
+    ).toBeGreaterThanOrEqual(box.height / 2);
+    await expect(bottomPadding(canvas.getByRole('main'))).toBeGreaterThanOrEqual(box.height);
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  },
+};
+
+export const FloatingBarUntil900OnATablet: Story = {
+  globals: { viewport: { value: 'tablet', isRotated: false } },
+  render: () => <FloatingSite switchAt={900} />,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.queryByRole('button', { name: 'Menu' })).toBeNull();
+    const bar = floatingBar(canvasElement);
+    await expect(canvas.getAllByRole('navigation', { name: 'Main' })).toEqual([bar]);
+    const box = bar.getBoundingClientRect();
+    await expect(box.width).toBeCloseTo(440, 0);
+    await expect(Math.abs(middleOf(box) - window.innerWidth / 2)).toBeLessThanOrEqual(1);
+    await expect(canvas.getByRole('main').getBoundingClientRect().left).toBeCloseTo(0, 0);
+  },
+};
+
+export const LinksFrom900OnASmallComputer: Story = {
+  globals: { viewport: { value: 'laptop', isRotated: false } },
+  render: () => <FloatingSite switchAt={900} />,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.queryByRole('button', { name: 'Menu' })).toBeNull();
+    await expect(floatingBar(canvasElement)).not.toBeVisible();
+    const navs = canvas.getAllByRole('navigation', { name: 'Main' });
+    await expect(navs).toHaveLength(1);
+    await expect(
+      within(navs[0] as HTMLElement).getByRole('link', { name: 'Home' })
+    ).toHaveAttribute('aria-current', 'page');
+    await waitFor(() =>
+      expect(
+        Math.abs(
+          middleOf(linkRow(canvasElement)) -
+            middleOf(canvas.getByRole('banner').getBoundingClientRect())
+        )
+      ).toBeLessThanOrEqual(1)
+    );
+    await expect(bottomPadding(canvas.getByRole('main'))).toBe(0);
+  },
+};
+
+export const FloatingBarSwitchesAt600OnATablet: Story = {
+  globals: { viewport: { value: 'tablet', isRotated: false } },
+  render: () => <FloatingSite switchAt={600} />,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(floatingBar(canvasElement)).not.toBeVisible();
+    await expect(canvas.getAllByRole('navigation', { name: 'Main' })).toHaveLength(1);
+    await expect(canvas.queryByRole('button', { name: 'Menu' })).toBeNull();
+    await expect(bottomPadding(canvas.getByRole('main'))).toBe(0);
+  },
+};
+
+export const MenuUntil900OnATablet: Story = {
+  globals: { viewport: { value: 'tablet', isRotated: false } },
+  render: () => <FloatingSite switchAt={900} menu />,
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    const menu = canvas.getByRole('button', { name: 'Menu' });
+    await expect(menu).toBeVisible();
+    await expect(menu.getBoundingClientRect().left).toBeGreaterThan(
+      middleOf(canvas.getByRole('banner').getBoundingClientRect())
+    );
+    await userEvent.click(menu);
+    const sheet = await opened();
+    await expect(within(sheet).getByRole('link', { name: 'Home' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
   },
 };

@@ -9,17 +9,30 @@ import { classNames } from '../internal/class-names.ts';
 import { useMediaQuery } from '../internal/use-media-query.ts';
 import { currentHref, type PageLink } from '../places/places.ts';
 
-export interface HeaderNavProps {
+interface HeaderNavBaseProps {
   readonly label: string;
   readonly links: readonly PageLink[];
   readonly pathname: string;
+  readonly switchAt?: 600 | 900;
+  readonly renderLink?: (link: PageLink) => ReactElement;
+  readonly className?: string;
+}
+
+export interface HeaderNavWithMenuProps extends HeaderNavBaseProps {
   readonly title: string;
   readonly menuLabel: string;
   readonly closeLabel: string;
   readonly footer?: ReactNode;
-  readonly renderLink?: (link: PageLink) => ReactElement;
-  readonly className?: string;
 }
+
+export interface HeaderNavWithoutMenuProps extends HeaderNavBaseProps {
+  readonly title?: never;
+  readonly menuLabel?: never;
+  readonly closeLabel?: never;
+  readonly footer?: never;
+}
+
+export type HeaderNavProps = HeaderNavWithMenuProps | HeaderNavWithoutMenuProps;
 
 interface HeaderLinkProps {
   readonly block: string;
@@ -43,23 +56,16 @@ function HeaderLink({ block, link, current, render, onClick }: HeaderLinkProps) 
   });
 }
 
-export function HeaderNav({
-  label,
-  links,
-  pathname,
-  title,
-  menuLabel,
-  closeLabel,
-  footer,
-  renderLink,
-  className,
-}: HeaderNavProps) {
+export function HeaderNav(props: HeaderNavProps) {
+  const { label, links, pathname, switchAt = 600, renderLink, className } = props;
+  const menu = props.menuLabel === undefined ? undefined : props;
+  const folds = menu !== undefined;
   const box = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLUListElement>(null);
   const [folded, setFolded] = useState(false);
   const [open, setOpen] = useState(false);
   const [openedAt, setOpenedAt] = useState(pathname);
-  const phone = useMediaQuery('(width < 37.5rem)', true);
+  const narrow = useMediaQuery(switchAt === 900 ? '(width < 56.25rem)' : '(width < 37.5rem)', true);
   const current = currentHref(
     links.map((link) => link.href),
     pathname
@@ -68,24 +74,25 @@ export function HeaderNav({
     setOpenedAt(pathname);
     setOpen(false);
   }
-  if (open && !phone && !folded) {
+  if (open && !narrow && !folded) {
     setOpen(false);
   }
 
   useEffect(() => {
     const room = box.current;
     const list = row.current;
-    if (!room || !list) return;
+    if (!folds || !room || !list) return;
     const observer = new ResizeObserver(() => setFolded(list.scrollWidth > room.clientWidth));
     observer.observe(room);
     return () => observer.disconnect();
-  }, []);
+  }, [folds]);
 
   return (
     <div
       ref={box}
       className={classNames('ds-header-nav', className)}
-      data-folded={folded ? '' : undefined}
+      data-folded={folds && folded ? '' : undefined}
+      data-switch-at={switchAt === 900 ? '900' : undefined}
     >
       <nav aria-label={label} className="ds-header-nav__links">
         <ul ref={row} className="ds-header-nav__list">
@@ -101,60 +108,62 @@ export function HeaderNav({
           ))}
         </ul>
       </nav>
-      <Drawer.Root open={open} onOpenChange={setOpen} swipeDirection="up">
-        <Drawer.Trigger
-          render={
-            <Button
-              iconOnly
-              aria-label={menuLabel}
-              variant="ghost"
-              tone="neutral"
-              size="lg"
-              className="ds-header-nav__menu"
-            >
-              <Icon name="menu" />
-            </Button>
-          }
-        />
-        <Drawer.Portal>
-          <Drawer.Viewport className="ds-menu-sheet__viewport">
-            <Drawer.Popup className="ds-menu-sheet">
-              <div className="ds-menu-sheet__head">
-                <Drawer.Title className="ds-menu-sheet__title">{title}</Drawer.Title>
-                <Drawer.Close
-                  render={
-                    <Button
-                      iconOnly
-                      aria-label={closeLabel}
-                      variant="ghost"
-                      tone="neutral"
-                      size="lg"
-                    >
-                      <Icon name="x" />
-                    </Button>
-                  }
-                />
-              </div>
-              <nav aria-label={label} className="ds-menu-sheet__nav">
-                <ul className="ds-menu-sheet__list">
-                  {links.map((link) => (
-                    <li key={link.href} className="ds-menu-sheet__item">
-                      <HeaderLink
-                        block="ds-menu-sheet"
-                        link={link}
-                        current={link.href === current}
-                        render={renderLink?.(link)}
-                        onClick={() => setOpen(false)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-              {footer ? <div className="ds-menu-sheet__foot">{footer}</div> : null}
-            </Drawer.Popup>
-          </Drawer.Viewport>
-        </Drawer.Portal>
-      </Drawer.Root>
+      {menu ? (
+        <Drawer.Root open={open} onOpenChange={setOpen} swipeDirection="up">
+          <Drawer.Trigger
+            render={
+              <Button
+                iconOnly
+                aria-label={menu.menuLabel}
+                variant="ghost"
+                tone="neutral"
+                size="lg"
+                className="ds-header-nav__menu"
+              >
+                <Icon name="menu" />
+              </Button>
+            }
+          />
+          <Drawer.Portal>
+            <Drawer.Viewport className="ds-menu-sheet__viewport">
+              <Drawer.Popup className="ds-menu-sheet">
+                <div className="ds-menu-sheet__head">
+                  <Drawer.Title className="ds-menu-sheet__title">{menu.title}</Drawer.Title>
+                  <Drawer.Close
+                    render={
+                      <Button
+                        iconOnly
+                        aria-label={menu.closeLabel}
+                        variant="ghost"
+                        tone="neutral"
+                        size="lg"
+                      >
+                        <Icon name="x" />
+                      </Button>
+                    }
+                  />
+                </div>
+                <nav aria-label={label} className="ds-menu-sheet__nav">
+                  <ul className="ds-menu-sheet__list">
+                    {links.map((link) => (
+                      <li key={link.href} className="ds-menu-sheet__item">
+                        <HeaderLink
+                          block="ds-menu-sheet"
+                          link={link}
+                          current={link.href === current}
+                          render={renderLink?.(link)}
+                          onClick={() => setOpen(false)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+                {menu.footer ? <div className="ds-menu-sheet__foot">{menu.footer}</div> : null}
+              </Drawer.Popup>
+            </Drawer.Viewport>
+          </Drawer.Portal>
+        </Drawer.Root>
+      ) : null}
     </div>
   );
 }
