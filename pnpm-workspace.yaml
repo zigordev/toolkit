@@ -118,6 +118,7 @@ overrides:
   "@expo/fingerprint>minimatch": 11.0.19
   "@joshwooding/vite-plugin-react-docgen-typescript>glob": 14.0.9
   archiver-utils>glob: 14.0.9
+  css-select>css-what: 8.1.0
   katex: 0.19.1
 
 peerDependencyRules:
