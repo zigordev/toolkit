@@ -256,9 +256,9 @@ Every group and every action is a link, through the router's own link when the a
 
 ### The icons
 
-`Icon` draws one of Lucide's icons, under the ISC licence, by its Lucide name, such as `house` or `notebook-pen`. `@zigordev/ui` lists the names it offers in `src/icon/icon.tsx`: the template's, and those that the plans of Kini, Co-Live, Gpool, Mustache and the trading bot draw, 84 on 2026-12-18. A product that needs another adds it there, in toolkit, as it adds its colours. The story `EveryIcon` checks that each name draws Lucide's icon of that name. An icon is decorative: it says `aria-hidden`, and the text beside it names the action.
+`Icon` draws one of Lucide's icons, under the ISC licence, by its Lucide name, such as `house` or `notebook-pen`. `@zigordev/ui` lists the names it offers in `src/icon/icon.tsx`: the template's, and those that the plans of Kini, Co-Live, Gpool, Mustache, the trading bot and the CV draw, 91 on 2026-12-21. A product that needs another adds it there, in toolkit, as it adds its colours. The story `EveryIcon` checks that each name draws Lucide's icon of that name. An icon is decorative: it says `aria-hidden`, and the text beside it names the action.
 
-The list is one object, so an app that draws any icon ships every icon on the list, even those it never shows: about 10 KB of compressed script for the 84, where the first 22 took 3.5 KB. So a name joins the list when a product draws it, never in advance.
+The list is one object, so an app that draws any icon ships every icon on the list, even those it never shows: about 10.4 KB of compressed script for the 91, where the first 22 took 3.5 KB. So a name joins the list when a product draws it, never in advance.
 
 Lucide 1 renamed some icons and kept their old names as aliases. A name on the list is Lucide's own or one of those aliases, as the products' plans write them: `history` is Lucide's `rotate-ccw-clock`, and `circle-help` its `circle-question-mark`. In Lucide 1, `trash` is the bin with two lines inside, which Lucide 0 called `trash-2`.
 
