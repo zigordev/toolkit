@@ -35,6 +35,16 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  button.ds-app-nav__link {
+    box-sizing: border-box;
+    inline-size: 100%;
+    margin: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
   .ds-app-nav__indicator {
     position: relative;
     display: grid;

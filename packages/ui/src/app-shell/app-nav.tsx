@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactElement } from 'react';
+import { Icon, type IconName } from '../icon/icon.tsx';
 import { classNames } from '../internal/class-names.ts';
 import { PlaceLink } from '../places/place-link.tsx';
 import { currentHref, type Place } from '../places/places.ts';
@@ -14,16 +15,25 @@ interface AppNavBaseProps {
   readonly className?: string;
 }
 
+export interface AppNavAction {
+  readonly label: string;
+  readonly icon: IconName;
+  readonly onClick: () => void;
+  readonly popup?: 'dialog';
+}
+
 export interface DockedAppNavProps extends AppNavBaseProps {
   readonly floating?: false;
   readonly rail?: boolean;
   readonly switchAt?: never;
+  readonly action?: never;
 }
 
 export interface FloatingAppNavProps extends AppNavBaseProps {
   readonly floating: true;
   readonly rail?: never;
   readonly switchAt?: 600 | 900;
+  readonly action?: AppNavAction;
 }
 
 export type AppNavProps = DockedAppNavProps | FloatingAppNavProps;
@@ -53,6 +63,21 @@ export function AppNav(props: AppNavProps) {
             />
           </li>
         ))}
+        {props.floating && props.action ? (
+          <li className="ds-app-nav__item">
+            <button
+              type="button"
+              className="ds-app-nav__link"
+              aria-haspopup={props.action.popup}
+              onClick={props.action.onClick}
+            >
+              <span className="ds-app-nav__indicator">
+                <Icon name={props.action.icon} className="ds-app-nav__icon" />
+              </span>
+              <span className="ds-app-nav__label">{props.action.label}</span>
+            </button>
+          </li>
+        ) : null}
       </ul>
     </nav>
   );
