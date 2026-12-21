@@ -1,0 +1,46 @@
+@layer ds.utilities {
+  @media print {
+    :root {
+      color-scheme: light;
+    }
+
+    .ds-app-shell {
+      display: block;
+    }
+
+    .ds-skip-link,
+    .ds-app-shell__top,
+    .ds-app-shell__nav,
+    .ds-top-bar,
+    .ds-app-nav,
+    .ds-side-nav,
+    .ds-nav-drawer,
+    .ds-sheet,
+    .ds-command-palette,
+    .ds-language-selector,
+    .ds-toast-viewport,
+    .ds-button {
+      display: none;
+    }
+
+    .ds-card,
+    .ds-tile,
+    .ds-disclosure,
+    .ds-table {
+      border-color: transparent;
+      background-color: transparent;
+    }
+
+    .ds-card,
+    .ds-tile,
+    .ds-disclosure,
+    .ds-timeline__item,
+    .ds-description-list__item {
+      break-inside: avoid;
+    }
+
+    :is(h1, h2, h3, h4) {
+      break-after: avoid;
+    }
+  }
+}

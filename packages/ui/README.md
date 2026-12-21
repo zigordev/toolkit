@@ -123,6 +123,17 @@ Visually hidden text suits words that the page shows in another way, such as a m
 
 The text sits in a box of 1 px, the hairline's width, clipped to nothing, in one line, so a screen reader keeps the spaces between its words. A text that is hidden from everyone, such as a closed panel, takes `hidden` instead. A control's whole name can take `aria-label` instead: the class is for words inside a larger text, or a name that should translate with the page.
 
+### Printing
+
+A printed page, or a PDF made by printing it, keeps what a reader needs on paper:
+
+- It takes the light colours, whatever mode the page is in, because the tokens print in light, and the browser's own controls follow.
+- The skip link, the top bar, the bottom bar, the side navigation, the drawers and sheets, the command palette, the language selector, the toasts and every button are left out.
+- Cards, tiles, disclosures and tables lose their fill and their border, so they print as plain text.
+- A card, a tile, a disclosure, a timeline's entry or a row of facts never splits across two pages, and a heading stays with what follows it.
+
+The print styles sit in `print.css`, in the layer `ds.utilities`, so they win over every component's own look.
+
 ### The app shell and the navigation
 
 Every app frames its pages the same way, as [record 0060](../../docs/adr/0060-every-app-navigates-from-one-list-of-places.md) says. `AppShell` lays out four parts:

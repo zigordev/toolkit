@@ -10,6 +10,7 @@ export type Palette = 'default' | Product;
 type Kind = 'string' | 'number' | 'weight' | 'easing';
 
 const blockPattern = /(:root(?:\[data-[a-z]+="[^"]+"\])?)\s*\{([^{}]*)\}/g;
+const mediaPattern = /@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g;
 const declarationPattern = /(--ds-[\w-]+)\s*:\s*([^;]+);/g;
 const variablePattern = /var\((--ds-[\w-]+)\)/g;
 const colourPattern = /oklch\(\s*([\d.]+)%\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+))?\s*\)/g;
@@ -23,7 +24,7 @@ const genericFamilies = new Set(['system-ui', '-apple-system', 'sans-serif', 'se
 
 export function parseBlocks(css: string): Map<string, Declarations> {
   const blocks = new Map<string, Declarations>();
-  for (const [, selector = '', body = ''] of css.matchAll(blockPattern)) {
+  for (const [, selector = '', body = ''] of css.replace(mediaPattern, '').matchAll(blockPattern)) {
     const declarations: Declarations = { ...blocks.get(selector) };
     for (const [, name = '', value = ''] of body.matchAll(declarationPattern)) {
       declarations[name] = value.trim();

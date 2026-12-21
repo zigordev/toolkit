@@ -56,6 +56,7 @@ Around the patterns:
 - Content has no shadows. A shadow belongs to what floats over the page: a menu, a dialog, a drawer.
 - A list, a card or a search with nothing to show uses the empty state. It says what is missing and what will show there, and offers the action that adds the first entry.
 - Every token is a role, so each product's colours and both modes come with no extra work. The soft fills and their text colours are built to read at 4.6:1 or better, the generator's rule in [`@zigordev/tokens`](../../packages/tokens/README.md).
+- A printed page takes the light colours and leaves out the bars and the buttons. Surfaces lose their fill and their border, and an entry never splits across two pages.
 
 The components of `@zigordev/ui` came on 2026-11-28, when the owner chose to build the four the template could use at once. Their [README](../../packages/ui/README.md#the-content-of-a-page) says how each behaves, and the template's notes list uses all four. `List` and `ListRow` came on 2026-12-17, as the first of the parts that the product plans lacked. `PageHeader` and `PageSection` came on 2026-12-18. The page title had been drawn at the start of the top bar, but the template and all five product plans put it at the top of the page, so this page now says the same. `Hero` came on 2026-12-18, for the first pages of Kini and Mustache, and the CV will use it too. The phone apps get the same patterns in `@zigordev/ui-native`.
 

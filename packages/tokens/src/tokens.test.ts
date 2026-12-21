@@ -59,6 +59,14 @@ describe('tokens.css', () => {
     );
   });
 
+  it('prints in the light colours, whatever mode the page is in', () => {
+    const print = block('@media print');
+    expect(value(print, '--ds-color-scale-neutral-1')).toBe(
+      'var(--ds-color-palette-neutral-light-1)'
+    );
+    expect(names(print)).toEqual(names(light));
+  });
+
   it('keeps the shared look: the precise corners and Mona Sans', () => {
     expect(value(root, '--ds-color-accent-solid')).toBe('var(--ds-color-scale-accent-9)');
     expect(value(root, '--ds-radius-button')).toBe('var(--ds-radius-sm)');

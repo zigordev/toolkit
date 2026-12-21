@@ -115,3 +115,13 @@ describe('the native tokens', () => {
     expect(() => nativeModule(broken)).toThrow(/differ in their names/);
   });
 });
+
+describe('parseBlocks', () => {
+  it('leaves out what only a media query applies, such as the colours of a printed page', () => {
+    const blocks = parseBlocks(
+      ':root { --ds-a: dark; }\n@media print {\n  :root { --ds-a: light; }\n}\n:root[data-mode="light"] { --ds-a: light; }'
+    );
+    expect(blocks.get(':root')).toEqual({ '--ds-a': 'dark' });
+    expect(blocks.get(':root[data-mode="light"]')).toEqual({ '--ds-a': 'light' });
+  });
+});
