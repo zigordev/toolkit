@@ -37,6 +37,10 @@ function middle(element: Element): number {
   return (box(element).top + box(element).bottom) / 2;
 }
 
+function centre(element: Element): number {
+  return (box(element).left + box(element).right) / 2;
+}
+
 async function expectNoSidewaysScroll() {
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 }
@@ -167,9 +171,13 @@ export const StatementOnly: Story = {
     ),
     media: undefined,
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvas, canvasElement }) => {
     const hero = one(canvasElement, '.ds-hero');
     const text = one(hero, '.ds-hero__text');
+    await expectStatement(
+      canvas.getByRole('heading', { level: 1 }),
+      length('--ds-font-size-display-max')
+    );
     await expect(hero.querySelector('.ds-hero__media')).toBeNull();
     await expect(hero.querySelector('.ds-hero__description')).toBeNull();
     await expect(getComputedStyle(hero).gridTemplateColumns.split(' ')).toHaveLength(1);
@@ -208,10 +216,83 @@ export const WithALead: Story = {
   },
 };
 
+const searchSample = (
+  <span
+    aria-hidden="true"
+    style={{
+      display: 'block',
+      blockSize: 'var(--ds-size-control-lg)',
+      borderRadius: 'var(--ds-radius-card)',
+      border: '1px solid var(--ds-color-fg-muted)',
+    }}
+  />
+);
+
+const centred = {
+  align: 'center',
+  label: 'Product engineer',
+  title:
+    'Web products that teams can run on their own, from the first sketch to the alert at night.',
+  description: 'Ask about the work, or search it.',
+  search: searchSample,
+  media: undefined,
+} satisfies Partial<Story['args']>;
+
+export const CentredWithASearch: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  args: centred,
+  play: async ({ canvas, canvasElement }) => {
+    const hero = one(canvasElement, '.ds-hero');
+    const text = one(hero, '.ds-hero__text');
+    const title = canvas.getByRole('heading', { level: 1 });
+    const description = one(text, '.ds-hero__description');
+    const search = one(text, '.ds-hero__search');
+    const buttons = one(text, '.ds-hero__actions');
+
+    await expect(hero).toHaveAttribute('data-align', 'center');
+    await expectStatement(title, length('--ds-font-size-display-max'));
+    await expect(getComputedStyle(text).textAlign).toBe('center');
+    await expect(box(text).width).toBeCloseTo(length('--ds-size-measure'), 0);
+    await expect(centre(text)).toBeCloseTo(centre(hero), 0);
+    await expect(box(search).width).toBeCloseTo(length('--ds-size-container-sm'), 0);
+    await expect(centre(search)).toBeCloseTo(centre(hero), 0);
+    await expect(centre(buttons)).toBeCloseTo(centre(hero), 0);
+    await expect(box(search).top - box(description).bottom).toBeCloseTo(length('--ds-space-8'), 0);
+    await expect(box(buttons).top - box(search).bottom).toBeCloseTo(length('--ds-space-8'), 0);
+    await expectNoSidewaysScroll();
+  },
+};
+
+export const CentredOnAPhone: Story = {
+  args: centred,
+  play: async ({ canvas, canvasElement }) => {
+    const hero = one(canvasElement, '.ds-hero');
+    const text = one(hero, '.ds-hero__text');
+    const search = one(text, '.ds-hero__search');
+    const buttons = one(text, '.ds-hero__actions');
+
+    await expectStatement(
+      canvas.getByRole('heading', { level: 1 }),
+      length('--ds-font-size-display-min')
+    );
+    await expect(getComputedStyle(text).textAlign).toBe('start');
+    await expect(box(text).left).toBeCloseTo(box(hero).left, 0);
+    await expect(box(search).left).toBeCloseTo(box(text).left, 0);
+    await expect(box(search).width).toBeCloseTo(box(text).width, 0);
+    await expect(box(buttons).left).toBeCloseTo(box(text).left, 0);
+    await expectNoSidewaysScroll();
+  },
+};
+
 export const ServerMarkup: Story = {
   play: async () => {
     await expect(renderToString(<Hero title="Keep score." />)).toBe(
       '<section class="ds-hero"><div class="ds-hero__text"><h1 class="ds-hero__title">Keep score.</h1></div></section>'
+    );
+    await expect(
+      renderToString(<Hero align="center" title="Keep score." search={<span>Search</span>} />)
+    ).toBe(
+      '<section class="ds-hero" data-align="center"><div class="ds-hero__text"><h1 class="ds-hero__title">Keep score.</h1><div class="ds-hero__search"><span>Search</span></div></div></section>'
     );
     await expect(
       renderToString(
