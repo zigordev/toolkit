@@ -20,18 +20,31 @@ appId: com.zigordev.template
     timeout: 30000
 - copyTextFrom:
     id: parts-count
-- evalScript: ${output.parts = parseInt(maestro.copiedText, 10); output.part = 1}
+- evalScript: ${output.parts = parseInt(maestro.copiedText, 10); output.part = 1; output.opens = ['sheet']}
 - repeat:
     while:
       true: ${output.part <= output.parts}
     commands:
       - copyTextFrom:
           id: part-${output.part}-title
-      - evalScript: ${output.picture = 'parts-' + MODE + '-' + ('0' + output.part).slice(-2) + '-' + maestro.copiedText.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase()).replace(/^-/, '')}
+      - evalScript: ${output.slug = maestro.copiedText.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase()).replace(/^-/, '')}
+      - evalScript: ${output.picture = 'parts-' + MODE + '-' + ('0' + output.part).slice(-2) + '-' + output.slug}
       - takeScreenshot:
           path: ${output.picture}
           cropOn:
             id: part-${output.part}
+      - runFlow:
+          when:
+            true: ${output.opens.indexOf(output.slug) !== -1}
+          commands:
+            - tapOn:
+                id: ${output.slug}-open
+            - waitForAnimationToEnd
+            - takeScreenshot:
+                path: ${output.picture}-open
+            - tapOn:
+                id: ${output.slug}-close
+            - waitForAnimationToEnd
       - runFlow:
           when:
             true: ${output.part < output.parts}
