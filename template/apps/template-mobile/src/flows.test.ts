@@ -114,8 +114,4 @@ describe('the screen test flows', () => {
       expect(foreignLinks(readFileSync(new URL(name, folder), 'utf8'), scheme)).toEqual([]);
     }
   );
-
-  it('photograph the parts screen', () => {
-    expect(flowFiles()).toContain('parts.yaml');
-  });
 });

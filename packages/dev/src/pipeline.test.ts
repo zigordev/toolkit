@@ -552,6 +552,16 @@ describe('the screen tests of a mobile app', () => {
     }
   });
 
+  it("photograph the parts of toolkit's template app, under the names that the jobs keep", () => {
+    const flows = '../../../template/apps/template-mobile/maestro/flows/';
+
+    expect(read(`${flows}parts.yaml`)).toContain('file: steps/photograph-parts.yaml\n');
+    expect(read(`${flows}steps/photograph-parts.yaml`)).toContain(
+      "output.picture = 'parts-' + MODE + '-'"
+    );
+    expect(read(`${flows}steps/photograph-parts.yaml`)).toContain('- takeScreenshot:\n');
+  });
+
   it('build both phone apps with the parts screen switched on, in their build steps alone', () => {
     const builds = {
       'screens-ios': '      - name: Build the app and put it on the simulator\n',

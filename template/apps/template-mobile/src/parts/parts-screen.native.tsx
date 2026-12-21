@@ -82,7 +82,7 @@ function Gallery({ mode }: { readonly mode: ThemeMode }) {
           Next part
         </Button>
       </View>
-      <ScrollView ref={scroller} testID="parts">
+      <ScrollView ref={scroller} testID="parts" showsVerticalScrollIndicator={false}>
         {parts.map((part, index) => (
           <View
             key={part.name}
