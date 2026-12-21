@@ -26,6 +26,7 @@ The design system's components for React Native: the Button, the form fields, th
 | `ToastProvider`                        | The place for toasts, around the whole app: short messages after an action, such as Note saved, at the bottom of the screen. Some hold one button, such as Undo                                                                                                                             |
 | `useToast`                             | Shows a toast from any screen with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                                                                      |
 | `TopBar`                               | The bar at the top of the app: the logo at the start, and the group switcher and the account at the end. It reaches under the status bar                                                                                                                                                    |
+| `AppNav`                               | The bar of an app's main places: along the bottom of a phone, and a rail at the side from 600 points. `Place` is one place, with its `icon`                                                                                                                                                 |
 | `PageTabs`                             | A row of tabs between the sections of one page, such as Mustache's games, players and pairs. It scrolls sideways when they do not fit                                                                                                                                                       |
 | `currentHref`, `isCurrentPlace`        | Which link holds the page that shows, by its path, as on the web. `PageLink` is one link: its `href` and its `label`                                                                                                                                                                        |
 | `buttonStyles` and the other `…Styles` | What each component looks like in each state, as a pure function from the tokens to React Native's style objects                                                                                                                                                                            |
@@ -184,6 +185,51 @@ toast.show({ message: 'Note deleted', action: { label: 'Undo', onPress: restore 
 
 - **Its look.** One row that wraps, with 12 points between the start, the nav and the end, and a hairline below, on the page colour, as on the web.
 - **What the screen reader hears.** The bar is a toolbar. Each control in it says its own role.
+
+### The bottom bar
+
+`AppNav` takes the web's `label`, `places`, `pathname` and `rail`. In place of the web's links it takes `onSelect`, which gets the pressed place. An app gives it to Expo Router's tabs as their `tabBar`, and handles a press as Expo Router's own bar does: it sends the `tabPress` event through the bar's `emitter`, and then moves with `navigateToTab`. A press on the tab that shows already only sends the event, which scrolls its screen back to the top with `useScrollToTop`, or takes its stack back to its first screen. Expo Router names a tab's route after its file, so the place `/picks` is the route `picks`, and `/` is `index`:
+
+```tsx
+export default function TabsLayout() {
+  const pathname = usePathname();
+  const wide = useWindowDimensions().width >= 600;
+  return (
+    <Tabs
+      screenOptions={{ tabBarPosition: wide ? 'left' : 'bottom' }}
+      tabBar={({ state, emitter, navigateToTab }) => (
+        <AppNav
+          label="Main"
+          places={places}
+          pathname={pathname}
+          onSelect={(place) => {
+            const name = place.href === '/' ? 'index' : place.href.slice(1);
+            const route = state.routes.find((one) => one.name === name);
+            if (route === undefined) {
+              return;
+            }
+            const event = emitter.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            const showing = state.routes[state.index]?.key === route.key;
+            if (!showing && !event.defaultPrevented) {
+              navigateToTab(route.key);
+            }
+          }}
+        />
+      )}
+    />
+  );
+}
+```
+
+- **Where it shows.** On a phone it is a bar along the bottom, above the home indicator, with each place as wide as the others. From 600 points it is a rail 80 points wide at the start, beside the screens, unless `rail` is false, as on the web.
+- **Its look.** Each place is its icon, 24 points, over its label, in the muted colour. The current place has the soft accent behind its icon, the accent text colour and a semibold label. A press fills the space behind the icon with the colour the web uses for a hover.
+- **Badges.** A place's `badge` shows its `count`, or a dot without one, where the web puts it on the icon.
+- **What the screen reader hears.** The bar is a tab list named by `label`. Each place is a tab that says whether it is selected, and its badge's `label` follows its name.
+- **The toasts.** As a bar along the bottom, it lifts the toasts above itself.
 
 ### The page tabs
 

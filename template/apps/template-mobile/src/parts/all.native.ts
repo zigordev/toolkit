@@ -1,4 +1,5 @@
 export { alert } from './alert.native';
+export { appNav } from './app-nav.native';
 export { avatar } from './avatar.native';
 export { badge } from './badge.native';
 export { button } from './button.native';
