@@ -229,7 +229,7 @@ export default function TabsLayout() {
 - **Where it shows.** On a phone it is a bar along the bottom, above the home indicator, with each place as wide as the others. From 600 points it is a rail 80 points wide at the start, beside the screens, unless `rail` is false, as on the web.
 - **Its look.** Each place is its icon, 24 points, over its label, in the muted colour. The current place has the soft accent behind its icon, the accent text colour and a semibold label. A press fills the space behind the icon with the colour the web uses for a hover.
 - **Badges.** A place's `badge` shows its `count`, or a dot without one, where the web puts it on the icon.
-- **What the screen reader hears.** The bar is a tab list named by `label`. Each place is a tab that says whether it is selected, and its badge's `label` follows its name.
+- **What the screen reader hears.** On Android the bar is a tab list named by `label`, and TalkBack hears each place as a tab. iOS has no role for a tab, so VoiceOver hears each place as a button, as in Expo Router's own tab bar. Each place says whether it is selected, and its badge's `label` follows its name.
 - **The toasts.** As a bar along the bottom, it lifts the toasts above itself.
 
 ### The group switcher

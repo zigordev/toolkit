@@ -1,10 +1,10 @@
 import { useContext, useEffect } from 'react';
-import { Pressable, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, BadgeAnchorContext } from '../badge/badge.native.tsx';
 import { showsBadge } from '../badge/style.ts';
 import { Icon } from '../icon/icon.native.tsx';
-import { currentHref, type Place } from '../places/places.ts';
+import { currentHref, type Place, tabRole } from '../places/places.ts';
 import { isWide } from '../sheet/style.ts';
 import { useTokens } from '../theme.native.tsx';
 import { BottomBarContext } from '../toast/toast.native.tsx';
@@ -31,7 +31,7 @@ function PlaceTab({ place, current, style, onSelect }: PlaceTabProps) {
   const badge = place.badge && showsBadge(place.badge.count) ? place.badge : undefined;
   return (
     <Pressable
-      accessibilityRole="tab"
+      accessibilityRole={tabRole(Platform.OS)}
       accessibilityState={{ selected: current }}
       accessibilityLabel={badge ? `${place.label}, ${badge.label}` : place.label}
       onPress={() => onSelect(place)}
@@ -84,6 +84,7 @@ export function AppNav({ label, places, pathname, rail = true, onSelect, testID 
     <View
       accessibilityRole="tablist"
       accessibilityLabel={label}
+      collapsable={false}
       style={styles.bar}
       onLayout={
         wide ? undefined : (event) => report(barHeight(event.nativeEvent.layout.height, insets))
