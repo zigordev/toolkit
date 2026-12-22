@@ -16,7 +16,7 @@ trading-bot, plum and copper. In light: [trading-bot](images/product-look-tradin
 
 ![The CV on a computer, in dark: links in the top bar, a muted label, a large statement and one button](images/product-look-cv-dark.png)
 
-The CV, midnight and lavender. In light: [the CV](images/product-look-cv-light.png).
+The CV, midnight and ink. The pictures still show its first accent, lavender, until pictures of the CV's own pages replace them. In light: [the CV](images/product-look-cv-light.png).
 
 | Product     | What its main content shows                                                                                                                                                         |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

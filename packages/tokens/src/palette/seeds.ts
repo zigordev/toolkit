@@ -47,6 +47,13 @@ export const accents = {
   lavender: brightInDark({ l: 0.76, c: 0.12, h: 295 }, 0.85),
   mint: brightInDark({ l: 0.81, c: 0.105, h: 175 }, 0.85),
   copper: brightInDark({ l: 0.62, c: 0.14, h: 52 }, 0.85),
+  ink: {
+    seed: { l: 0.3, c: 0.03, h: 262 },
+    overrides: {
+      light: { 11: { l: 0.32 } },
+      dark: { 9: { l: 0.93, c: 0.015 }, 10: { l: 0.86, c: 0.015 }, 11: { l: 0.9, c: 0.02 } },
+    },
+  },
 };
 
 const status: Record<StatusRamp, Oklch> = {
@@ -80,7 +87,7 @@ export const palettes: Record<Palette, Colours> = {
   'trading-bot': colours(backgrounds.plum, accents.copper, {
     danger: { l: 0.6, c: 0.2, h: 12 },
   }),
-  cv: colours(backgrounds.midnight, accents.lavender),
+  cv: colours(backgrounds.midnight, accents.ink),
 };
 
 export const statusInkHue = 270;

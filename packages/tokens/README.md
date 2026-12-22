@@ -21,12 +21,14 @@ A design token is one named design value, such as `--ds-color-accent-solid` or `
 
 Every app shares one set of components, with the same type, spacing and corners: 4 px on buttons and fields, 6 px on cards, and Mona Sans as the typeface. Each product has its own colours, the owner's decision of 2026-11-27 in [record 0058](../../docs/adr/0058-each-product-wears-its-own-colours.md):
 
-| Product                  | Background                    | Accent   |
-| ------------------------ | ----------------------------- | -------- |
-| The template, by default | Anthracite, a blue-grey slate | Lavender |
-| gpool                    | Pine, a dark green-grey       | Mint     |
-| trading-bot              | Plum, an aubergine grey       | Copper   |
-| cv                       | Midnight, a deep navy         | Lavender |
+| Product                  | Background                    | Accent                                                |
+| ------------------------ | ----------------------------- | ----------------------------------------------------- |
+| The template, by default | Anthracite, a blue-grey slate | Lavender                                              |
+| gpool                    | Pine, a dark green-grey       | Mint                                                  |
+| trading-bot              | Plum, an aubergine grey       | Copper                                                |
+| cv                       | Midnight, a deep navy         | Ink: a near-black navy in light, a near-white in dark |
+
+The CV wears ink and no colour, the owner's choice of 2026-12-13 for the CV.
 
 Without the tokens, each app would copy the values, and the copies would drift.
 

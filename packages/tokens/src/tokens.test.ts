@@ -86,7 +86,7 @@ describe('tokens.css', () => {
   it.each([
     ['gpool', 'mint', 175, 'pine', 168],
     ['trading-bot', 'copper', 52, 'plum', 318],
-    ['cv', 'lavender', 295, 'midnight', 262],
+    ['cv', 'ink', 262, 'midnight', 262],
   ])(
     'dresses %s in its own colours: a %s accent on %s',
     (product, _accent, accentHue, _bg, bgHue) => {
