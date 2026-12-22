@@ -1,0 +1,59 @@
+name: Re-run
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  unstarted:
+    name: Jobs no machine picked up
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 6
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Re-run the jobs that no machine picked up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          PULL_REQUEST: ${{ github.event.workflow_run.pull_requests[0].number }}
+        run: |
+          say() {
+            echo "$1"
+            echo "$1" >>"$GITHUB_STEP_SUMMARY"
+          }
+          if [ -z "$PULL_REQUEST" ]; then
+            say "Run $RUN_ID belongs to no pull request of this repo, so nothing runs again."
+            exit 0
+          fi
+          pull="$(gh api "repos/$GH_REPO/pulls/$PULL_REQUEST")"
+          if [ "$(jq -r .state <<<"$pull")" != open ] || [ "$(jq -r .head.sha <<<"$pull")" != "$HEAD_SHA" ]; then
+            say "Pull request #$PULL_REQUEST has moved on from run $RUN_ID, so nothing runs again."
+            exit 0
+          fi
+          runs="$(gh api "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs?head_sha=$HEAD_SHA&per_page=100")"
+          if [ "$(jq '[.workflow_runs[].id] | max' <<<"$runs")" != "$RUN_ID" ]; then
+            say "A newer run of the same commit exists, so run $RUN_ID stays as it is."
+            exit 0
+          fi
+          jobs="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100")"
+          unstarted="$(jq -r '[.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0) | .name] | join(", ")' <<<"$jobs")"
+          failed="$(jq -r '[.jobs[] | select(.name != "check") | select(.conclusion == "failure" or .conclusion == "timed_out" or (.conclusion == "cancelled" and (.steps | length) > 0)) | .name] | join(", ")' <<<"$jobs")"
+          if [ -z "$unstarted" ]; then
+            say "Every job of run $RUN_ID got a machine, so nothing runs again."
+            exit 0
+          fi
+          if [ -n "$failed" ]; then
+            say "In run $RUN_ID, $failed failed after starting, so nothing runs again."
+            exit 0
+          fi
+          say "No machine picked up $unstarted in attempt $ATTEMPT of run $RUN_ID, so its failed jobs run again."
+          gh api --method POST "repos/$GH_REPO/actions/runs/$RUN_ID/rerun-failed-jobs"

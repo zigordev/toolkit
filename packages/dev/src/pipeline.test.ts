@@ -15,6 +15,8 @@ const publish = read('../../../.github/workflows/publish.yml');
 const deploy = read('../../../.github/workflows/deploy.yml');
 const caller = read('../../../.github/workflows/ci.yml');
 const product = read('../../../template/.github/workflows/ci.yml');
+const rerun = read('../../../.github/workflows/rerun.yml');
+const productRerun = read('../../../template/.github/workflows/rerun.yml');
 const template = JSON.parse(read('../../../template/package.json')) as {
   readonly scripts: Readonly<Record<string, string>>;
 };
@@ -72,12 +74,14 @@ describe('the machines of the pipeline', () => {
     'publish.yml': publish,
     'deploy.yml': deploy,
     'ci.yml': caller,
+    'rerun.yml': rerun,
     'template/.github/workflows/ci.yml': product,
+    'template/.github/workflows/rerun.yml': productRerun,
   };
   const arm = new Set(['contract', 'journeys', 'image']);
   const mac = new Set(['screens-ios']);
 
-  it('reads every job of the five workflows', () => {
+  it("reads every job of the six workflows and of the template's two", () => {
     expect(jobs(workflow)).toEqual([
       'quality',
       'contract',
@@ -94,7 +98,9 @@ describe('the machines of the pipeline', () => {
     expect(jobs(publish)).toEqual(['plan', 'image']);
     expect(jobs(deploy)).toEqual(['deploy']);
     expect(jobs(caller)).toEqual(['pipeline', 'check', 'release']);
+    expect(jobs(rerun)).toEqual(['unstarted']);
     expect(jobs(product)).toEqual(['pipeline', 'check', 'publish', 'deploy']);
+    expect(jobs(productRerun)).toEqual(['unstarted']);
   });
 
   it('name Ubuntu 26.04 exactly on every job, macOS 26 for the iPhone, or call a workflow of this repo that does', () => {
@@ -137,6 +143,186 @@ describe('the runs of one pull request', () => {
   it('cancel the run in progress only on a new push, so the run of an edit waits for it, here and in the template, as record 0092 says', () => {
     expect(caller).toContain(rule);
     expect(product).toContain(rule);
+  });
+});
+
+describe('the re-run of the jobs that no machine picked up', () => {
+  const script = stepScript(rerun, 'Re-run the jobs that no machine picked up');
+  const head = '8f9ef26c2a4bd1e3f5a6b7c8d9e0f1a2b3c4d5e6';
+  const env = {
+    GH_REPO: 'zigordev/toolkit',
+    WORKFLOW_ID: '426707230',
+    RUN_ID: '51086192931',
+    ATTEMPT: '3',
+    HEAD_SHA: head,
+    PULL_REQUEST: '320',
+  };
+  const pull = 'repos/zigordev/toolkit/pulls/320';
+  const runs = `repos/zigordev/toolkit/actions/workflows/426707230/runs?head_sha=${head}&per_page=100`;
+  const attempt = 'repos/zigordev/toolkit/actions/runs/51086192931/attempts/3/jobs?per_page=100';
+  const again = {
+    tool: 'gh',
+    args: [
+      'api',
+      '--method',
+      'POST',
+      'repos/zigordev/toolkit/actions/runs/51086192931/rerun-failed-jobs',
+    ],
+  };
+
+  function listed(name: string, conclusion: string, steps: number) {
+    return {
+      name,
+      conclusion,
+      steps: Array.from({ length: steps }, (_, index) => ({ number: index + 1 })),
+    };
+  }
+
+  const missed = [
+    listed('Pipeline / Quality', 'success', 8),
+    listed('Pipeline / Screens (iOS)', 'cancelled', 0),
+    listed('Pipeline / Screens (Android)', 'success', 17),
+    listed('check', 'failure', 3),
+    listed('Release', 'skipped', 0),
+  ];
+
+  function answers(
+    jobs: readonly unknown[],
+    instead: Readonly<Record<string, unknown>> = {}
+  ): Record<string, unknown> {
+    return {
+      [pull]: { state: 'open', head: { sha: head } },
+      [runs]: { workflow_runs: [{ id: 51086192931 }, { id: 51066115913 }] },
+      [attempt]: { jobs },
+      ...instead,
+    };
+  }
+
+  function said(ran: StepRun): string {
+    return `${ran.stdout}\n${ran.stderr}`;
+  }
+
+  it('is one file, the same here and in the template, so every product made from it has it', () => {
+    expect(productRerun).toBe(rerun);
+  });
+
+  it('starts when a run of CI ends, and acts only on a failed run of a pull request before its sixth attempt, as record 0095 says', () => {
+    expect(rerun).toContain(
+      '\non:\n  workflow_run: # zizmor: ignore[dangerous-triggers]\n    workflows: [CI]\n    types: [completed]\n'
+    );
+    expect(job(rerun, 'unstarted')).toContain(
+      "    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 6\n"
+    );
+    expect(caller).toMatch(/^name: CI$/m);
+    expect(product).toMatch(/^name: CI$/m);
+  });
+
+  it('may run jobs again and nothing else: it checks out no code and reads no secret', () => {
+    expect(rerun).toContain('\npermissions: {}\n');
+    expect(permissions(job(rerun, 'unstarted'))).toEqual(['actions: write']);
+    expect(rerun).not.toMatch(/actions\/checkout|secrets\./);
+  });
+
+  it("runs the failed jobs again when no machine picked up a job and nothing else failed, as with toolkit#320's iPhone job on 2026-12-22", () => {
+    const ran = runStep(script, { cwd: tmpdir(), env, scenario: { api: answers(missed) } });
+
+    expect(ran.code, said(ran)).toBe(0);
+    expect(ran.calls).toContainEqual(again);
+    expect(ran.summary).toContain(
+      'No machine picked up Pipeline / Screens (iOS) in attempt 3 of run 51086192931, so its failed jobs run again.'
+    );
+  });
+
+  it('runs nothing again when a job failed, was cancelled or ran out of time after it started, because then the code ran', () => {
+    for (const failed of [
+      listed('Pipeline / Journeys', 'failure', 11),
+      listed('Pipeline / Browser', 'cancelled', 10),
+      listed('Pipeline / Contract', 'timed_out', 8),
+    ]) {
+      const ran = runStep(script, {
+        cwd: tmpdir(),
+        env,
+        scenario: { api: answers([...missed, failed]) },
+      });
+
+      expect(ran.code, said(ran)).toBe(0);
+      expect(ran.calls).not.toContainEqual(again);
+      expect(ran.summary).toContain(
+        `In run 51086192931, ${failed.name} failed after starting, so nothing runs again.`
+      );
+    }
+  });
+
+  it('runs nothing again when every job got a machine, as when a test fails', () => {
+    const ran = runStep(script, {
+      cwd: tmpdir(),
+      env,
+      scenario: {
+        api: answers([listed('Pipeline / Quality', 'failure', 8), listed('check', 'failure', 3)]),
+      },
+    });
+
+    expect(ran.code, said(ran)).toBe(0);
+    expect(ran.calls).not.toContainEqual(again);
+    expect(ran.summary).toContain(
+      'Every job of run 51086192931 got a machine, so nothing runs again.'
+    );
+  });
+
+  it('leaves an old run alone when its pull request has a newer commit or is closed', () => {
+    for (const moved of [
+      { state: 'open', head: { sha: 'a'.repeat(40) } },
+      { state: 'closed', head: { sha: head } },
+    ]) {
+      const ran = runStep(script, {
+        cwd: tmpdir(),
+        env,
+        scenario: { api: answers(missed, { [pull]: moved }) },
+      });
+
+      expect(ran.code, said(ran)).toBe(0);
+      expect(ran.calls).not.toContainEqual(again);
+      expect(ran.summary).toContain(
+        'Pull request #320 has moved on from run 51086192931, so nothing runs again.'
+      );
+    }
+  });
+
+  it('leaves a run alone when a newer run of the same commit exists, so that a re-run never cancels the newer one', () => {
+    const newer = { workflow_runs: [{ id: 51086192931 }, { id: 51099999999 }] };
+    const ran = runStep(script, {
+      cwd: tmpdir(),
+      env,
+      scenario: { api: answers(missed, { [runs]: newer }) },
+    });
+
+    expect(ran.code, said(ran)).toBe(0);
+    expect(ran.calls).not.toContainEqual(again);
+    expect(ran.summary).toContain(
+      'A newer run of the same commit exists, so run 51086192931 stays as it is.'
+    );
+  });
+
+  it('asks GitHub nothing about a run that belongs to no pull request of this repo, such as one from a fork', () => {
+    const ran = runStep(script, {
+      cwd: tmpdir(),
+      env: { ...env, PULL_REQUEST: '' },
+      scenario: { api: answers(missed) },
+    });
+
+    expect(ran.code, said(ran)).toBe(0);
+    expect(ran.calls).toEqual([]);
+    expect(ran.summary).toContain(
+      'Run 51086192931 belongs to no pull request of this repo, so nothing runs again.'
+    );
+  });
+
+  it('fails and runs nothing again when GitHub does not answer', () => {
+    const ran = runStep(script, { cwd: tmpdir(), env, scenario: { api: {} } });
+
+    expect(ran.code).not.toBe(0);
+    expect(ran.calls).not.toContainEqual(again);
+    expect(ran.stderr).toContain('gh: Not Found (HTTP 404)');
   });
 });
 
