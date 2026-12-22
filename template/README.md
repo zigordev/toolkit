@@ -572,6 +572,22 @@ Slice 7 needs the people of slice 3 and the notes pages of slice 5, so a product
 
 Slice 6 carries the emails of slice 3, so a product that leaves out slice 3 leaves out slice 6 too. A product that leaves out slice 6 alone gets back the emails that slice 3 held in the API, and its sign-in then runs only on the laptop.
 
+Slice 8 is left out as "A product without a phone app" says below, not by putting its pull request back, because the phone app has grown a lot since it.
+
+### A product without a phone app
+
+A product with pages and no phone app drops the phone app and keeps the rest. Beyond the copy and the rename, it changes these by hand:
+
+| File                  | What changes                                                                                                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/<name>-mobile`  | Not copied                                                                                                                                                                                                          |
+| `logo/made.json`      | Without the lines of `apps/<name>-mobile`. `zigordev logo` writes this record and never reads it, and run again it makes only the web app's files                                                                   |
+| `README.md`           | Without the phone app's own parts: its rows under "What it is built with", the section "The mobile app", its line under "The logo", and the lines that point at its screens, such as the account screen's test push |
+| `docs/user-manual.md` | Without the phone app's parts                                                                                                                                                                                       |
+| `pnpm-workspace.yaml` | No `mobile` catalog, and no entry for Expo or React Native, since the catalogs take exactly the dependencies in use                                                                                                 |
+
+The API keeps its parts for phones: the routes of "The phones for push", and sign-in's trust of the `<name>://` address. Without a phone app nothing calls them, and a phone app can come later without a change to the API. The pipeline runs the screen tests only for the app that `mobile-app:` names in `.github/workflows/ci.yml`, and the template's names none, so it needs no change.
+
 ### A product with only an API
 
 A product without pages, such as `notifications`, drops the web app. Beyond the copy and the rename, it changes these by hand:
