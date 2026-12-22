@@ -398,8 +398,9 @@ describe('the Journeys job', () => {
     expect(steps.match(/inputs\.product-folder/g)).toHaveLength(1);
   });
 
-  it('is asked for by this repo, for the product template', () => {
+  it('is asked for by this repo and by the template, whose web app has a journey', () => {
     expect(job(caller, 'pipeline')).toContain('      journeys: true\n');
+    expect(job(product, 'pipeline')).toContain('      journeys: true\n');
   });
 
   it("finds, in the template, the script that runs its web app's journeys", () => {
