@@ -44,18 +44,15 @@ function entries(canvasElement: HTMLElement): HTMLElement[] {
   ];
 }
 
-function ringCentre(item: HTMLElement): number {
+async function expectRingAroundLine(item: HTMLElement, line: HTMLElement) {
   const ring = getComputedStyle(item, '::before');
-  return (
-    box(item).left +
-    px(getComputedStyle(item).borderInlineStartWidth) +
-    px(ring.left) +
-    px(ring.width) / 2
-  );
-}
-
-function lineCentre(element: HTMLElement): number {
-  return box(element).left + px(getComputedStyle(element).borderInlineStartWidth) / 2;
+  const ringStart =
+    box(item).left + px(getComputedStyle(item).borderInlineStartWidth) + px(ring.left);
+  const lineStart = box(line).left;
+  const lineEnd = lineStart + px(getComputedStyle(line).borderInlineStartWidth);
+  const beyond = length('--ds-space-4') / 2;
+  await expect(lineStart - ringStart).toBeCloseTo(beyond, 3);
+  await expect(ringStart + px(ring.width) - lineEnd).toBeCloseTo(beyond, 3);
 }
 
 async function expectNoSidewaysScroll() {
@@ -67,10 +64,11 @@ async function expectRings(list: HTMLElement[]) {
   const latest = getComputedStyle(at(list, 0), '::before');
   await expect(latest.backgroundColor).toBe(accent);
   await expect(latest.borderTopColor).toBe(accent);
+  const size = length('--ds-space-4') + length('--ds-border-width-hairline');
   for (const item of list) {
     const ring = getComputedStyle(item, '::before');
-    await expect(px(ring.width)).toBeCloseTo(length('--ds-space-4'), 1);
-    await expect(px(ring.height)).toBeCloseTo(length('--ds-space-4'), 1);
+    await expect(px(ring.width)).toBeCloseTo(size, 1);
+    await expect(px(ring.height)).toBeCloseTo(size, 1);
     await expect(px(ring.borderTopWidth)).toBeCloseTo(length('--ds-border-width-thick'), 1);
   }
   for (const item of list.slice(1)) {
@@ -155,7 +153,7 @@ export const OnAPhone: Story = {
       const title = one(item, '.ds-timeline__title');
       await expect(box(title).top).toBeGreaterThanOrEqual(box(dates).bottom);
       await expect(box(dates).left).toBeCloseTo(box(title).left, 0);
-      await expect(ringCentre(item)).toBeCloseTo(lineCentre(item), 0);
+      await expectRingAroundLine(item, item);
     }
 
     const latest = at(list, 0);
@@ -209,7 +207,7 @@ export const OnAComputer: Story = {
       await expect(getComputedStyle(dates).textAlign).toBe('end');
       await expect(box(dates).top).toBeCloseTo(box(title).top, 0);
       await expect(getComputedStyle(item).borderInlineStartWidth).toBe('0px');
-      await expect(ringCentre(item)).toBeCloseTo(lineCentre(entry), 0);
+      await expectRingAroundLine(item, entry);
     }
 
     const latest = one(at(list, 0), '.ds-timeline__entry');
