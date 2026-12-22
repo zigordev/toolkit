@@ -837,21 +837,32 @@ describe('the screen tests of a mobile app', () => {
     expect(steps).toContain('        run: tail -n 80 "$RUNNER_TEMP/emulator.log"\n');
   });
 
-  it("switch the Android emulator's Wi-Fi off and wait until the phone reaches the API's address before the build, because the emulator can start its Wi-Fi with no route", () => {
+  it("switch the Android emulator's Wi-Fi off only once its mobile network is up, and restart the Wi-Fi when the phone cannot reach the API's address before the build, because the Wi-Fi can start with no route and the mobile network not at all", () => {
     const steps = job(workflow, 'screens-android');
     const named = steps.indexOf('      - name: Wait for the emulator\n');
-    const off = steps.indexOf('          adb shell svc wifi disable\n');
-    const wait = steps.indexOf(
-      'until adb shell ping -c 1 -W 2 "$1" > /dev/null 2>&1; do sleep 2; done\' wait "$api_host"; then\n'
+    const mobile = steps.indexOf('          if wait_for 60 mobile_up; then\n');
+    const off = steps.indexOf('            adb shell svc wifi disable\n', mobile);
+    const kept = steps.indexOf(
+      '            echo "The phone has no mobile network after 60 seconds, so it keeps its Wi-Fi."\n            data_reasons\n'
     );
+    const reach = steps.indexOf('          if ! wait_for 30 reaches_api; then\n');
+    const restart = steps.indexOf(
+      '            adb shell svc wifi disable\n            sleep 3\n            adb shell svc wifi enable\n'
+    );
+    const again = steps.indexOf('            if ! wait_for 90 reaches_api; then\n');
     const routes = steps.indexOf(
-      "          adb shell ip route show table all | grep -v -E '^(local|broadcast|multicast) ' || true\n"
+      "              adb shell ip route show table all | grep -v -E '^(local|broadcast|multicast) ' || true\n              data_reasons\n              exit 1\n"
     );
     const build = steps.indexOf('      - name: Build the app and put it on the emulator\n');
 
-    expect(off).toBeGreaterThan(named);
-    expect(wait).toBeGreaterThan(off);
-    expect(routes).toBeGreaterThan(wait);
+    expect(mobile).toBeGreaterThan(named);
+    expect(steps.slice(named, mobile)).not.toContain('svc wifi');
+    expect(off).toBeGreaterThan(mobile);
+    expect(kept).toBeGreaterThan(off);
+    expect(reach).toBeGreaterThan(kept);
+    expect(restart).toBeGreaterThan(reach);
+    expect(again).toBeGreaterThan(restart);
+    expect(routes).toBeGreaterThan(again);
     expect(build).toBeGreaterThan(routes);
   });
 
