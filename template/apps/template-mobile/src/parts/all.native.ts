@@ -1,8 +1,11 @@
 export { alert } from './alert.native';
+export { avatar } from './avatar.native';
+export { badge } from './badge.native';
 export { button } from './button.native';
 export { checkbox } from './checkbox.native';
 export { icon } from './icon.native';
 export { pageTabs } from './page-tabs.native';
+export { pill } from './pill.native';
 export { sheet } from './sheet.native';
 export { switches } from './switch.native';
 export { textArea } from './text-area.native';
