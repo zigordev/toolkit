@@ -1,4 +1,5 @@
 import { createLogger } from '@zigordev/otel';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { libraryLogger, maskEmails, maskedError } from './library-logger.ts';
 
@@ -36,6 +37,23 @@ describe('maskedError', () => {
     expect(masked.name).toBe('TypeError');
     expect(masked.message).toBe('no user [email]');
     expect(masked.stack).not.toMatch(/ada@example\.com/);
+  });
+
+  it('writes the values of a failed query as redacted', () => {
+    const query = 'insert into "session" ("token", "ip_address", "user_agent") values ($1, $2, $3)';
+    const error = new DrizzleQueryError(
+      query,
+      ['a-session-token', '203.0.113.7', 'Mozilla/5.0 of ada@example.com'],
+      new Error('duplicate key value violates unique constraint "session_token_key"')
+    );
+
+    const masked = maskedError(error);
+
+    expect(masked.message).toBe(`Failed query: ${query}\nparams: [redacted]`);
+    expect(masked.stack).toContain('params: [redacted]');
+    expect(JSON.stringify(masked)).not.toMatch(
+      /a-session-token|203\.0\.113\.7|Mozilla|example\.com/
+    );
   });
 
   it('leaves the stack out when the error has none', () => {

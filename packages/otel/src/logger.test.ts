@@ -2,7 +2,7 @@ import { context, trace } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { AlwaysOffSampler, AlwaysOnSampler, TracerProvider } from '@opentelemetry/sdk-trace';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createLogger, type LoggerOptions } from './index.ts';
+import { createLogger, errorFields, type LoggerOptions } from './index.ts';
 import { createProcessLogger } from './logger.ts';
 
 interface LineStream {
@@ -121,6 +121,120 @@ describe('createLogger', () => {
         stack: expect.stringContaining('TypeError: boom'),
       },
     });
+  });
+
+  it('writes the values of a failed query as redacted, in the message and in the stack', () => {
+    const { logger, output } = setup();
+    const query = 'insert into "messages" ("name", "body") values ($1, $2)';
+
+    logger.error({
+      event: 'request.failed',
+      error: new Error(`Failed query: ${query}\nparams: Ada Lovelace,a first line\na second line`),
+    });
+
+    expect(output.lines[0]).not.toMatch(/Ada Lovelace|a first line|a second line/);
+    expect(records(output)[0]).toMatchObject({
+      error: {
+        name: 'Error',
+        message: `Failed query: ${query}\nparams: [redacted]`,
+        stack: expect.stringMatching(
+          /^Error: Failed query: insert into .+\nparams: \[redacted\]\n {4}at /
+        ),
+      },
+    });
+  });
+
+  it('redacts the values of a failed query that another error quotes', () => {
+    const { logger, output } = setup();
+
+    logger.error({
+      error: new Error('Could not save the message. Failed query: select $1\nparams: Ada Lovelace'),
+    });
+
+    expect(output.lines[0]).not.toContain('Ada Lovelace');
+    expect(records(output)[0]).toMatchObject({
+      error: { message: 'Could not save the message. Failed query: select $1\nparams: [redacted]' },
+    });
+  });
+
+  it('redacts the values of a failed query in the message of the line, and nothing else', () => {
+    const { logger, output } = setup();
+
+    logger.warn('Failed query: select $1\nparams: Ada Lovelace');
+    logger.error({ message: 'Failed query: select $1\nparams: Grace Hopper' });
+    logger.info('Saved the message');
+    logger.info({ message: 42 });
+
+    expect(records(output).map((record) => record.message)).toEqual([
+      'Failed query: select $1\nparams: [redacted]',
+      'Failed query: select $1\nparams: [redacted]',
+      'Saved the message',
+      42,
+    ]);
+  });
+
+  it('writes an error under err as it writes one under error, without its other fields', () => {
+    const { logger, output } = setup();
+    const failure = Object.assign(new Error('Failed query: select $1\nparams: Ada Lovelace'), {
+      query: 'select $1',
+      params: ['Ada Lovelace'],
+    });
+
+    logger.error({ err: failure }, 'Request errored');
+
+    expect(output.lines[0]).not.toContain('Ada Lovelace');
+    expect(records(output)[0]).toMatchObject({
+      message: 'Request errored',
+      err: { name: 'Error', message: 'Failed query: select $1\nparams: [redacted]' },
+    });
+    expect(records(output)[0]?.err).not.toHaveProperty('params');
+  });
+
+  it.each([
+    [
+      'holds only the message',
+      'Error: Failed query: select $1\nparams: Ada Lovelace',
+      'Error: Failed query: select $1\nparams: [redacted]',
+    ],
+    [
+      'no longer holds the message',
+      'Error: an older text on Ada Lovelace\n    at somewhere',
+      undefined,
+    ],
+    [
+      'holds more than the message',
+      'Error: Failed query: select $1\nparams: Ada Lovelace,Grace Hopper\n    at somewhere',
+      undefined,
+    ],
+    ['is missing', undefined, undefined],
+  ])(
+    'keeps the stack of a failed query only where it can redact it, when the stack %s',
+    (_, stack, kept) => {
+      const failure = new Error('Failed query: select $1\nparams: Ada Lovelace');
+      failure.stack = stack;
+
+      expect(errorFields(failure)).toEqual({
+        name: 'Error',
+        message: 'Failed query: select $1\nparams: [redacted]',
+        ...(kept === undefined ? {} : { stack: kept }),
+      });
+    }
+  );
+
+  it('leaves an error as it is when it holds no values of a failed query', () => {
+    const plain = new Error('Failed query: select 1');
+    const bare = new Error('no stack');
+    bare.stack = undefined;
+    const odd = new Error('placeholder');
+    Reflect.set(odd, 'message', 42);
+
+    expect(errorFields(plain)).toEqual({
+      name: 'Error',
+      message: 'Failed query: select 1',
+      stack: plain.stack,
+    });
+    expect(errorFields(bare)).toEqual({ name: 'Error', message: 'no stack' });
+    expect(errorFields(odd)).toMatchObject({ name: 'Error', message: 42 });
   });
 
   it('passes a non-error value under error through unchanged', () => {

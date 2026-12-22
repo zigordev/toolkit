@@ -1,4 +1,4 @@
-import type { Logger } from '@zigordev/otel';
+import { errorFields, type Logger } from '@zigordev/otel';
 
 export type LibraryLogLevel = 'debug' | 'info' | 'success' | 'warn' | 'error';
 
@@ -16,10 +16,11 @@ export function maskEmails(text: string): string {
 
 export function maskedError(error: unknown): MaskedError {
   if (error instanceof Error) {
+    const { name, message, stack } = errorFields(error);
     return {
-      name: error.name,
-      message: maskEmails(error.message),
-      ...(error.stack === undefined ? {} : { stack: maskEmails(error.stack) }),
+      name,
+      message: maskEmails(message),
+      ...(stack === undefined ? {} : { stack: maskEmails(stack) }),
     };
   }
   return { name: 'Error', message: maskEmails(String(error)) };
