@@ -220,7 +220,7 @@ The results are Base UI's autocomplete. The first row is highlighted, the arrow 
 
 `SearchAnswer` shows the question, a line that says who answered, then the answer. With `pending`, the waiting text shows in a muted colour, with no sources. Its `sources` link to the pages the answer used, through the router's own link with `renderLink`, and `note` holds the fine print. It is a polite live region, so assistive technology reads the answer when it arrives.
 
-The server renders both forms of the field, and the stylesheet shows the one for the width, so nothing jumps when the page starts.
+The server renders both forms of the field, and the stylesheet shows the one for the width, so nothing jumps when the page starts. Base UI's autocomplete renders a hidden input with an inline `style` attribute, which the strict content security policy of the web apps blocks. So the server sends a read-only copy of the wide field instead, as `Select` does, and the autocomplete takes its place once the page starts. A visitor who clicked into the copy early keeps the focus.
 
 ### The links in the top bar and the menu sheet
 
