@@ -131,6 +131,15 @@ describe('the machines of the pipeline', () => {
   });
 });
 
+describe('the runs of one pull request', () => {
+  const rule = `concurrency:\n  group: ci-\${{ github.ref }}\n  cancel-in-progress: \${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}\n`;
+
+  it('cancel the run in progress only on a new push, so the run of an edit waits for it, here and in the template, as record 0092 says', () => {
+    expect(caller).toContain(rule);
+    expect(product).toContain(rule);
+  });
+});
+
 describe("the template's caller, which every product copies", () => {
   const pins = [
     ...product.matchAll(
