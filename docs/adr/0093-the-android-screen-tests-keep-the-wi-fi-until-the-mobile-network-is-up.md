@@ -1,6 +1,6 @@
 # 0093. The Android screen tests keep the Wi-Fi until the mobile network is up
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-22
 - Supersedes: [0091](0091-the-android-screen-tests-switch-the-phones-wi-fi-off.md)
 
@@ -17,6 +17,8 @@ The same day, the laptop's Android 15 emulator showed why:
 - On both, the phone asked for those settings, asked again 1 and 2 milliseconds later as it unlocked, and dropped the first answer as "stale". A healthy phone unlocked 215 milliseconds after it asked, and logged no such line.
 - The stuck phone that kept its Wi-Fi reached `10.0.2.2` through it 4 seconds after it started.
 - The pipeline does not keep the phone's radio log, so the failure on #320 is not proven to be this one. It looks the same: no mobile network, and the Wi-Fi off.
+
+The pipeline met such a phone again on 2026-12-22 at 15:58 UTC, in run 51101943609 of toolkit#347, which brings this record. The phone had no mobile network after 60 seconds, and its radio log gave "DATA_CONFIG_NOT_READY DEFAULT_DATA_UNSELECTED SIM_NOT_READY NO_SUITABLE_DATA_PROFILE". The new step kept its Wi-Fi, the phone reached `10.0.2.2` at the first ping, and both flows passed.
 
 So neither network can be trusted alone: the Wi-Fi can start with no route, and the mobile network not at all.
 
