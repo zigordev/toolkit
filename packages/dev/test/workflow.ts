@@ -45,6 +45,7 @@ export interface Scenario {
   readonly commands?: Readonly<Record<string, HostCommand>>;
   readonly health?: readonly { readonly status: number; readonly body?: string }[];
   readonly sleepFactor?: number;
+  readonly api?: Readonly<Record<string, unknown>>;
 }
 
 export interface StepOptions {
@@ -111,6 +112,11 @@ function lay(folder: string, scenario: Scenario): void {
   put('docker', `${realDocker}\n`);
   put('sleep-factor', `${scenario.sleepFactor ?? 1}\n`);
   put('clock', `${start}\n`);
+  const answers = Object.entries(scenario.api ?? {});
+  put('api-paths', answers.map(([path]) => `${path}\n`).join(''));
+  answers.forEach(([, answer], index) => {
+    put(`api-${index}`, `${JSON.stringify(answer)}\n`);
+  });
   put(
     'digests',
     Object.entries(scenario.digests ?? {})

@@ -20,6 +20,7 @@ A product on the platform is an API and a web app that is one of its clients. Th
 | `.env.production.example`            | The names of the secrets that production needs. Only the names: the values live in AWS Parameter Store                                                                                                                                                                      |
 | `docs/user-manual.md`                | The user manual: every part of the app, screen by screen and flow by flow, as the people who use it see it. A product starts its own from this one                                                                                                                          |
 | `.github/workflows/ci.yml`           | The product's caller: the pipeline on every pull request, then publish and deploy on every merge to `main`                                                                                                                                                                  |
+| `.github/workflows/rerun.yml`        | Runs a pull request's jobs again when none of GitHub's machines picked them up, as toolkit's record 0095 says. toolkit holds the same file                                                                                                                                  |
 
 Its product name is `template`, so its apps are `template-api` and `template-web`. Every app has one name, in its folder, its package, its compose service, its image and its telemetry.
 

@@ -121,7 +121,38 @@ stand_in_docker() {
   esac
 }
 
+stand_in_gh_api() {
+  local method=GET path="" index=0 item
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --method)
+        method="$2"
+        shift
+        ;;
+      *) path="$1" ;;
+    esac
+    shift
+  done
+  if [ "$method" != GET ]; then
+    return
+  fi
+  while IFS= read -r item || [ -n "$item" ]; do
+    if [ "$item" = "$path" ]; then
+      cat "$folder/api-$index"
+      return
+    fi
+    index=$((index + 1))
+  done <"$folder/api-paths"
+  echo "gh: Not Found (HTTP 404)" >&2
+  exit 1
+}
+
 stand_in_gh() {
+  if [ "$1" = api ]; then
+    shift
+    stand_in_gh_api "$@"
+    return
+  fi
   local subject="${3#oci://}" item
   while IFS= read -r item; do
     if [ "$item" = "$subject" ]; then
