@@ -558,7 +558,7 @@ In the bottom bar and the rail, the badge sits on the icon's top corner at the e
 - `place` is the muted line under the title: the company or the school in a `strong`, which shows in the normal text colour, then the town, as in "**Harbour Labs** · Remote".
 - The content is what was done: paragraphs, and lists whose points are muted.
 
-A line runs down the start, with a ring for each entry, and the first ring, the latest entry's, is filled with the accent. Up to 840 px wide the dates sit above the title. From 840 px they sit in a column 12 rem wide at the start, aligned to its end, and the line runs between them and the entries. The rings are only drawn, so assistive technology skips them and reads the list, with its number of entries. The timeline holds no state, so a server component can render it.
+A line runs down the start, with a ring for each entry, and the first ring, the latest entry's, is filled with the accent. Each ring reaches 8 px beyond each side of the line, 17 px in all, so its edges fall on whole pixels as the line's do, and the browser draws it centred on the line at every screen density. A ring an even number of pixels wide would sit half a pixel to one side of a 1 px line. Up to 840 px wide the dates sit above the title. From 840 px they sit in a column 12 rem wide at the start, aligned to its end, and the line runs between them and the entries. The rings are only drawn, so assistive technology skips them and reads the list, with its number of entries. The timeline holds no state, so a server component can render it.
 
 ### The stories, which are the tests
 

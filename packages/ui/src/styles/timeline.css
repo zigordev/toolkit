@@ -21,10 +21,10 @@
   .ds-timeline__item::before {
     position: absolute;
     inset-block-start: var(--ds-space-1);
-    inset-inline-start: calc(-1 * var(--ds-space-4) / 2 - var(--ds-border-width-hairline) / 2);
+    inset-inline-start: calc(-1 * var(--ds-space-4) / 2 - var(--ds-border-width-hairline));
     box-sizing: border-box;
-    inline-size: var(--ds-space-4);
-    block-size: var(--ds-space-4);
+    inline-size: calc(var(--ds-space-4) + var(--ds-border-width-hairline));
+    block-size: calc(var(--ds-space-4) + var(--ds-border-width-hairline));
     border: var(--ds-border-width-thick) solid var(--ds-color-border-field);
     border-radius: var(--ds-radius-full);
     background-color: var(--ds-color-bg-page);
@@ -100,9 +100,7 @@
     .ds-timeline__item::before {
       inset-inline-start: calc(
         var(--ds-size-column-sm) +
-        var(--ds-space-10) +
-        var(--ds-border-width-hairline) /
-        2 -
+        var(--ds-space-10) -
         var(--ds-space-4) /
         2
       );
