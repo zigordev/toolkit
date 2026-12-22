@@ -43,7 +43,7 @@ A link inside the app uses `Link` from `src/lib/link.ts`. A move uses `useRouter
 
 The page's `<html lang>` follows the language, so a screen reader reads it right. The selector's languages are links to the same page in each language, with its query. Like every menu of the top bar, it needs the page's script to open.
 
-Serve the app on `localhost` or a name, never on `127.0.0.1`. Next writes `127.0.0.1` as `localhost` in the middleware's copy of the address but not in its own, so the rewrite to English loops. The container starts Next with no host, and the dev server and the page check use `localhost`.
+Serve the app on `localhost` or a name, never on `127.0.0.1`. Next writes `127.0.0.1` as `localhost` in the middleware's copy of the address but not in its own, so the rewrite to English loops. The container starts Next with no host, and the dev server and the page check use `localhost`. A test that starts the app on `localhost` takes a port that is free on every address `localhost` names, `::1` and `127.0.0.1`. A client falls back from one address to the other, so a stand-in server that holds the same port on the other address would answer for the app while it still starts.
 
 ### The pages, on the design system
 
