@@ -651,6 +651,24 @@ describe('the screen tests of a mobile app', () => {
     expect(steps).toContain('        run: tail -n 80 "$RUNNER_TEMP/emulator.log"\n');
   });
 
+  it("switch the Android emulator's Wi-Fi off and wait until the phone reaches the API's address before the build, because the emulator can start its Wi-Fi with no route", () => {
+    const steps = job(workflow, 'screens-android');
+    const named = steps.indexOf('      - name: Wait for the emulator\n');
+    const off = steps.indexOf('          adb shell svc wifi disable\n');
+    const wait = steps.indexOf(
+      'until adb shell ping -c 1 -W 2 "$1" > /dev/null 2>&1; do sleep 2; done\' wait "$api_host"; then\n'
+    );
+    const routes = steps.indexOf(
+      "          adb shell ip route show table all | grep -v -E '^(local|broadcast|multicast) ' || true\n"
+    );
+    const build = steps.indexOf('      - name: Build the app and put it on the emulator\n');
+
+    expect(off).toBeGreaterThan(named);
+    expect(wait).toBeGreaterThan(off);
+    expect(routes).toBeGreaterThan(wait);
+    expect(build).toBeGreaterThan(routes);
+  });
+
   it("build the Android app for the emulator's ABI alone, x86_64, because a release build compiles the native code for four", () => {
     const steps = job(workflow, 'screens-android');
     const image = /^ {6}SYSTEM_IMAGE: system-images;android-\d+;[\w-]+;(\S+)$/m.exec(steps)?.[1];
