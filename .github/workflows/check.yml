@@ -338,14 +338,37 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-          adb shell svc wifi disable
           api_host="${EXPO_PUBLIC_API_URL#*://}"
           api_host="${api_host%%[:/]*}"
-          if ! timeout 120 sh -c 'until adb shell ping -c 1 -W 2 "$1" > /dev/null 2>&1; do sleep 2; done' wait "$api_host"; then
-            printf 'The phone could not reach %s, the address of the API, within 2 minutes. Its networks and routes:\n' "$api_host"
-            adb shell dumpsys connectivity | grep -E 'Active default network|NetworkAgentInfo' || true
-            adb shell ip route show table all | grep -v -E '^(local|broadcast|multicast) ' || true
-            exit 1
+          mobile_up() { adb shell dumpsys connectivity | grep 'ni{MOBILE[^}]* CONNECTED' > /dev/null; }
+          reaches_api() { adb shell ping -c 1 -W 2 "$api_host" > /dev/null 2>&1; }
+          data_reasons() { adb logcat -d -b radio | sed -n 's/.*Data disallowed reasons: \([^,]*\),.*/Mobile data is not allowed: \1/p' | tail -n 1; }
+          wait_for() {
+            SECONDS=0
+            until "$2"; do
+              if [ "$SECONDS" -ge "$1" ]; then return 1; fi
+              sleep 2
+            done
+          }
+          if wait_for 60 mobile_up; then
+            echo "The phone's mobile network is up after $SECONDS seconds, so its Wi-Fi is switched off."
+            adb shell svc wifi disable
+          else
+            echo "The phone has no mobile network after 60 seconds, so it keeps its Wi-Fi."
+            data_reasons
+          fi
+          if ! wait_for 30 reaches_api; then
+            echo "The phone could not reach $api_host within 30 seconds, so its Wi-Fi is switched off and on again."
+            adb shell svc wifi disable
+            sleep 3
+            adb shell svc wifi enable
+            if ! wait_for 90 reaches_api; then
+              printf 'The phone could not reach %s, the address of the API, even after its Wi-Fi restarted. Its networks, routes and mobile data:\n' "$api_host"
+              adb shell dumpsys connectivity | grep -E 'Active default network|NetworkAgentInfo' || true
+              adb shell ip route show table all | grep -v -E '^(local|broadcast|multicast) ' || true
+              data_reasons
+              exit 1
+            fi
           fi
 
       - name: Build the app and put it on the emulator
