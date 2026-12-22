@@ -338,6 +338,15 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
+          adb shell svc wifi disable
+          api_host="${EXPO_PUBLIC_API_URL#*://}"
+          api_host="${api_host%%[:/]*}"
+          if ! timeout 120 sh -c 'until adb shell ping -c 1 -W 2 "$1" > /dev/null 2>&1; do sleep 2; done' wait "$api_host"; then
+            printf 'The phone could not reach %s, the address of the API, within 2 minutes. Its networks and routes:\n' "$api_host"
+            adb shell dumpsys connectivity | grep -E 'Active default network|NetworkAgentInfo' || true
+            adb shell ip route show table all | grep -v -E '^(local|broadcast|multicast) ' || true
+            exit 1
+          fi
 
       - name: Build the app and put it on the emulator
         env:
