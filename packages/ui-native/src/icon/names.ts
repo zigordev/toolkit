@@ -1,9 +1,13 @@
 export const iconNames = [
   'arrow-down',
+  'arrow-left',
+  'arrow-right',
   'arrow-up',
+  'arrow-up-right',
   'bath',
   'bell',
   'bell-ring',
+  'briefcase',
   'building',
   'calendar-days',
   'chart-candlestick',
@@ -31,6 +35,7 @@ export const iconNames = [
   'flame',
   'flower-2',
   'gift',
+  'graduation-cap',
   'grip-vertical',
   'hand-heart',
   'heart',
@@ -42,6 +47,7 @@ export const iconNames = [
   'info',
   'key-round',
   'languages',
+  'layers',
   'layout-dashboard',
   'link',
   'list-checks',
@@ -82,6 +88,7 @@ export const iconNames = [
   'undo-2',
   'user-plus',
   'users',
+  'wrench',
   'x',
 ] as const;
 

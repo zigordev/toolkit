@@ -6,7 +6,7 @@
 
 ## Context
 
-The web draws its icons from Lucide, through `lucide-react`, as [record 0060](0060-every-app-navigates-from-one-list-of-places.md) says. `@zigordev/ui` offers 84 of them by Lucide's own names, in one list, and a product names each icon once, in its list of places.
+The web draws its icons from Lucide, through `lucide-react`, as [record 0060](0060-every-app-navigates-from-one-list-of-places.md) says. `@zigordev/ui` offers 91 of them by Lucide's own names, in one list, and a product names each icon once, in its list of places.
 
 The phone versions of the design system's parts, which the owner asked for on 2026-12-18, need the same icons: the bottom bar's places, the group switcher's actions, the sheet's close button, the toasts' marks, the chips' check mark and the stepper's minus and plus. Until now `@zigordev/ui-native` drew text marks in their place, such as ✕, hidden from the screen reader.
 
@@ -28,7 +28,7 @@ The owner chose Lucide for the phones on 2026-12-21.
 
 - A product names an icon once, and its web app and its phone app draw the same shape.
 - Renovate's weekly batch of minor and patch updates moves both Lucide packages in one pull request, so the test holds. A new major version of Lucide moves both by hand, as every major version does. `react-native-svg` moves with Expo's group, as the other `react-native-*` libraries do.
-- Every phone app carries all 84 icons, as every web page that shows an `Icon` does, because `Icon` imports its whole list. Each one is a few SVG paths.
+- Every phone app carries all 91 icons, as every web page that shows an `Icon` does, because `Icon` imports its whole list. Each one is a few SVG paths.
 - The parts that drew text marks switch to `Icon`: the sheet and the toasts with their next change, and the chips and the stepper once `Icon` is in main.
 
 ## Alternatives considered

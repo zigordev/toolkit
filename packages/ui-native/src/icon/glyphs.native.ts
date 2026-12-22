@@ -1,8 +1,12 @@
 import ArrowDown from 'lucide-react-native/icons/arrow-down';
+import ArrowLeft from 'lucide-react-native/icons/arrow-left';
+import ArrowRight from 'lucide-react-native/icons/arrow-right';
 import ArrowUp from 'lucide-react-native/icons/arrow-up';
+import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import Bath from 'lucide-react-native/icons/bath';
 import Bell from 'lucide-react-native/icons/bell';
 import BellRing from 'lucide-react-native/icons/bell-ring';
+import Briefcase from 'lucide-react-native/icons/briefcase';
 import Building from 'lucide-react-native/icons/building';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import ChartCandlestick from 'lucide-react-native/icons/chart-candlestick';
@@ -30,6 +34,7 @@ import Flag from 'lucide-react-native/icons/flag';
 import Flame from 'lucide-react-native/icons/flame';
 import Flower2 from 'lucide-react-native/icons/flower-2';
 import Gift from 'lucide-react-native/icons/gift';
+import GraduationCap from 'lucide-react-native/icons/graduation-cap';
 import GripVertical from 'lucide-react-native/icons/grip-vertical';
 import HandHeart from 'lucide-react-native/icons/hand-heart';
 import Heart from 'lucide-react-native/icons/heart';
@@ -41,6 +46,7 @@ import HousePlus from 'lucide-react-native/icons/house-plus';
 import Info from 'lucide-react-native/icons/info';
 import KeyRound from 'lucide-react-native/icons/key-round';
 import Languages from 'lucide-react-native/icons/languages';
+import Layers from 'lucide-react-native/icons/layers';
 import LayoutDashboard from 'lucide-react-native/icons/layout-dashboard';
 import Link from 'lucide-react-native/icons/link';
 import ListChecks from 'lucide-react-native/icons/list-checks';
@@ -81,6 +87,7 @@ import Trophy from 'lucide-react-native/icons/trophy';
 import Undo2 from 'lucide-react-native/icons/undo-2';
 import UserPlus from 'lucide-react-native/icons/user-plus';
 import Users from 'lucide-react-native/icons/users';
+import Wrench from 'lucide-react-native/icons/wrench';
 import X from 'lucide-react-native/icons/x';
 import type { ComponentType } from 'react';
 import type { IconName } from './names.ts';
@@ -92,10 +99,14 @@ export interface GlyphProps {
 
 export const glyphs: Record<IconName, ComponentType<GlyphProps>> = {
   'arrow-down': ArrowDown,
+  'arrow-left': ArrowLeft,
+  'arrow-right': ArrowRight,
   'arrow-up': ArrowUp,
+  'arrow-up-right': ArrowUpRight,
   bath: Bath,
   bell: Bell,
   'bell-ring': BellRing,
+  briefcase: Briefcase,
   building: Building,
   'calendar-days': CalendarDays,
   'chart-candlestick': ChartCandlestick,
@@ -123,6 +134,7 @@ export const glyphs: Record<IconName, ComponentType<GlyphProps>> = {
   flame: Flame,
   'flower-2': Flower2,
   gift: Gift,
+  'graduation-cap': GraduationCap,
   'grip-vertical': GripVertical,
   'hand-heart': HandHeart,
   heart: Heart,
@@ -134,6 +146,7 @@ export const glyphs: Record<IconName, ComponentType<GlyphProps>> = {
   info: Info,
   'key-round': KeyRound,
   languages: Languages,
+  layers: Layers,
   'layout-dashboard': LayoutDashboard,
   link: Link,
   'list-checks': ListChecks,
@@ -174,5 +187,6 @@ export const glyphs: Record<IconName, ComponentType<GlyphProps>> = {
   'undo-2': Undo2,
   'user-plus': UserPlus,
   users: Users,
+  wrench: Wrench,
   x: X,
 };
