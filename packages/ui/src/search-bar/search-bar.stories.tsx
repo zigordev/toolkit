@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ComponentPropsWithRef, useMemo, useState } from 'react';
+import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import { AppNav } from '../app-shell/app-nav.tsx';
@@ -652,7 +653,8 @@ export const SearchInTheFloatingBar: Story = {
 };
 
 export const ServerMarkup: Story = {
-  play: async () => {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  play: async ({ canvasElement }) => {
     const html = renderToString(
       <SearchBar
         label="Search"
@@ -669,6 +671,50 @@ export const ServerMarkup: Story = {
     await expect(html).toContain('class="ds-search-bar__field ds-search-bar__input-group"');
     await expect(html).not.toContain('role="dialog"');
     await expect(html).not.toContain('role="listbox"');
+    await expect(html).not.toContain('style=');
+
+    const element = (
+      <SearchBar
+        label="Search"
+        placeholder="Search or ask about my work"
+        closeLabel="Close"
+        emptyLabel="Nothing here matches."
+        value="Kafka"
+        onValueChange={fn()}
+        groups={suggestions}
+        onSelect={fn()}
+        askLabel="Ask"
+        onAsk={fn()}
+      />
+    );
+    const markup = renderToString(element);
+    await expect(markup).not.toContain('style=');
+    const host = document.createElement('div');
+    host.innerHTML = markup;
+    canvasElement.append(host);
+    const before = within(host).getByRole('combobox', { name: 'Search' });
+    await expect(before).toHaveValue('Kafka');
+    await expect(before).toHaveAttribute('readonly');
+    await expect(within(host).getByRole('button', { name: 'Ask' })).toBeVisible();
+    const shape = fieldBox(host).getBoundingClientRect();
+    before.focus();
+
+    const errors: unknown[] = [];
+    const root = hydrateRoot(host, element, {
+      onRecoverableError: (error) => errors.push(error),
+    });
+    await waitFor(() => expect(host.querySelector('input[type="hidden"]')).not.toBeNull());
+    await expect(errors).toEqual([]);
+    const after = host.querySelector<HTMLInputElement>('input[role="combobox"]');
+    await expect(after).not.toBe(before);
+    await expect(after).not.toHaveAttribute('readonly');
+    await expect(after).toHaveValue('Kafka');
+    await waitFor(() => expect(after).toHaveFocus());
+    const now = fieldBox(host).getBoundingClientRect();
+    await expect(now.width).toBeCloseTo(shape.width, 0);
+    await expect(now.height).toBeCloseTo(shape.height, 0);
+    root.unmount();
+    host.remove();
   },
 };
 

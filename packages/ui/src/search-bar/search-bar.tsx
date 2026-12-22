@@ -2,10 +2,11 @@
 
 import { Autocomplete } from '@base-ui/react/autocomplete';
 import { Drawer } from '@base-ui/react/drawer';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../button/button.tsx';
 import { Icon, type IconName } from '../icon/icon.tsx';
 import { classNames } from '../internal/class-names.ts';
+import { useInTheBrowser } from '../internal/use-in-the-browser.ts';
 import { useMediaQuery } from '../internal/use-media-query.ts';
 import { Pill } from '../pill/pill.tsx';
 
@@ -90,6 +91,8 @@ export function SearchBar({
   const [ownOpen, setOwnOpen] = useState(false);
   const open = openProp ?? ownOpen;
   const narrow = useMediaQuery(switchAt === 600 ? '(width < 37.5rem)' : '(width < 56.25rem)', true);
+  const live = useInTheBrowser();
+  const focusedEarly = useRef(false);
   const sheetOpen = open && (narrow || !field);
   const dropdownOpen = open && field && !narrow;
   const anchor = useRef<HTMLDivElement>(null);
@@ -118,6 +121,12 @@ export function SearchBar({
     }
     answered.current = Boolean(answer);
   }, [answer, open, sheetOpen]);
+
+  useEffect(() => {
+    if (!live || !focusedEarly.current) return;
+    focusedEarly.current = false;
+    fieldInput.current?.focus();
+  }, [live]);
 
   function setOpen(next: boolean) {
     if (next === open) return;
@@ -224,7 +233,16 @@ export function SearchBar({
       data-switch-at={switchAt === 600 ? '600' : undefined}
       hidden={field ? undefined : true}
     >
-      {field ? (
+      {field && !live ? (
+        <FieldBeforeStart
+          label={label}
+          placeholder={placeholder}
+          value={value}
+          askLabel={canAsk ? askLabel : undefined}
+          focused={focusedEarly}
+        />
+      ) : null}
+      {field && live ? (
         <Autocomplete.Root
           items={sections}
           mode="none"
@@ -346,6 +364,46 @@ export function SearchBar({
           </Drawer.Viewport>
         </Drawer.Portal>
       </Drawer.Root>
+    </div>
+  );
+}
+
+interface FieldBeforeStartProps {
+  readonly label: string;
+  readonly placeholder: string;
+  readonly value: string;
+  readonly askLabel: string | undefined;
+  readonly focused: RefObject<boolean>;
+}
+
+function FieldBeforeStart({ label, placeholder, value, askLabel, focused }: FieldBeforeStartProps) {
+  return (
+    <div className="ds-search-bar__field ds-search-bar__input-group">
+      <Icon name="search" className="ds-search-bar__icon" />
+      <input
+        ref={(input) => () => {
+          focused.current = input !== null && input === document.activeElement;
+        }}
+        className="ds-command-palette__input ds-search-bar__input"
+        role="combobox"
+        aria-expanded={false}
+        aria-haspopup="listbox"
+        aria-autocomplete="none"
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        readOnly
+      />
+      {askLabel !== undefined ? (
+        <Button variant="solid" tone="accent" size="md" className="ds-search-bar__ask">
+          <Icon name="sparkles" />
+          {askLabel}
+        </Button>
+      ) : null}
     </div>
   );
 }
