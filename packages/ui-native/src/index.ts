@@ -64,6 +64,10 @@ export type {
   SegmentStyles,
 } from './segmented-control/style.ts';
 export { segmentedControlStyles, segmentStyles } from './segmented-control/style.ts';
+export type { SwitchLook, SwitchPlatform, SwitchStyles } from './switch/style.ts';
+export { switchStyles } from './switch/style.ts';
+export type { SwitchProps, SwitchRowProps } from './switch/switch.native.tsx';
+export { Switch, SwitchRow } from './switch/switch.native.tsx';
 export type { FieldLook, FieldStyles } from './text-field/style.ts';
 export { fieldStyles } from './text-field/style.ts';
 export type { TextFieldProps } from './text-field/text-field.native.tsx';
