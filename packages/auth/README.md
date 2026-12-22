@@ -64,25 +64,25 @@ Every message has `to`, `name`, `idempotencyKey` and the `request`, whose header
 
 ### What it reports
 
-| Event                                        | Level       | When                                                                  |
-| -------------------------------------------- | ----------- | --------------------------------------------------------------------- |
-| `auth.signed_up`                             | info        | an account is created, with `method` and `userId`                     |
-| `auth.signed_in`                             | info        | a user signs in, after any second factor, with `method` and `userId`  |
-| `auth.sign_in_failed`                        | warn        | a sign-in or its second factor is refused, with `method` and `reason` |
-| `auth.signed_out`                            | info        | a user signs out                                                      |
-| `auth.email_verified`                        | info        | a user confirms their email                                           |
-| `auth.password_reset`                        | info        | a user sets a new password from a reset link                          |
-| `auth.account_linked`                        | info        | a second method joins an account                                      |
-| `auth.passkey_added`, `auth.passkey_removed` | info        | a user adds or removes a passkey                                      |
-| `auth.two_factor_enabled`                    | info        | a user finishes turning on two-factor                                 |
-| `auth.two_factor_disabled`                   | info        | a user turns two-factor off                                           |
-| `auth.account_deleted`                       | info        | a user confirmed, and the account is gone                             |
-| `auth.account_deletion_failed`               | error       | `deleteUserData` threw, so the account stays                          |
-| `auth.email_failed`                          | error       | `sendEmail` threw, with `kind`                                        |
-| `auth.rate_limited`                          | warn        | a request got 429, with its route                                     |
-| `auth.api_unreachable`                       | error       | the web app could not reach the API                                   |
-| `auth.google_stand_in_enabled`               | warn        | at start, when Google points at a stand-in                            |
-| `auth.library_error`, `auth.library_warning` | error, warn | Better Auth's own messages, with addresses masked                     |
+| Event                                        | Level       | When                                                                                   |
+| -------------------------------------------- | ----------- | -------------------------------------------------------------------------------------- |
+| `auth.signed_up`                             | info        | an account is created, with `method` and `userId`                                      |
+| `auth.signed_in`                             | info        | a user signs in, after any second factor, with `method` and `userId`                   |
+| `auth.sign_in_failed`                        | warn        | a sign-in or its second factor is refused, with `method` and `reason`                  |
+| `auth.signed_out`                            | info        | a user signs out                                                                       |
+| `auth.email_verified`                        | info        | a user confirms their email                                                            |
+| `auth.password_reset`                        | info        | a user sets a new password from a reset link                                           |
+| `auth.account_linked`                        | info        | a second method joins an account                                                       |
+| `auth.passkey_added`, `auth.passkey_removed` | info        | a user adds or removes a passkey                                                       |
+| `auth.two_factor_enabled`                    | info        | a user finishes turning on two-factor                                                  |
+| `auth.two_factor_disabled`                   | info        | a user turns two-factor off                                                            |
+| `auth.account_deleted`                       | info        | a user confirmed, and the account is gone                                              |
+| `auth.account_deletion_failed`               | error       | `deleteUserData` threw, so the account stays                                           |
+| `auth.email_failed`                          | error       | `sendEmail` threw, with `kind`                                                         |
+| `auth.rate_limited`                          | warn        | a request got 429, with its route                                                      |
+| `auth.api_unreachable`                       | error       | the web app could not reach the API                                                    |
+| `auth.google_stand_in_enabled`               | warn        | at start, when Google points at a stand-in                                             |
+| `auth.library_error`, `auth.library_warning` | error, warn | Better Auth's own messages, with addresses masked and a failed query's values redacted |
 
 Events carry the user's id, a random UUID, and never an email, a name, an IP address or a user agent. The counters `auth.user.sign_ins` (`method`, `outcome`), `auth.user.sign_ups` (`method`) and `auth.email.sends` (`kind`, `outcome`) start at zero for every method the app turns on, and `auth.user.deletions` when deletion is on.
 

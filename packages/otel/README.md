@@ -14,19 +14,20 @@ Telemetry is what a running app reports about itself. It comes in three kinds:
 
 OpenTelemetry is the open standard for traces and metrics, and the library that records them. pino is the logger that writes the JSON lines. This package sets both up one way, so a service does not.
 
-| Export                                             | What it does                                                                                              |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `@zigordev/otel/register`                          | Captures the output and starts telemetry when Node.js loads it with `--import`, before the app's own code |
-| `startTelemetry(options?)`                         | The same start, for an app that adds an instrumentation of its own                                        |
-| `shutdownTelemetry()`                              | Sends what the service still holds, then stops. A service calls it before it exits                        |
-| `createLogger(options)`                            | The logger: one JSON line per event, on standard output                                                   |
-| `logStarted`, `logStopping`, `logProcessCrashes`   | The standard events that every service writes                                                             |
-| `captureOutput(logger?)`                           | Turns what `console` prints, and what Node.js warns of, into JSON lines. The register entry calls it      |
-| `checkHealth(options)`                             | Works out the answer of `GET /health` from the parts the service depends on                               |
-| `createCounterAtZero(meter, name, options, known)` | A counter whose known series all start at 0                                                               |
-| `nameRoute(route)`                                 | Tells telemetry which route the request in progress matched, such as `/api/v1/pools/:poolId`              |
-| `isProbeRequest(url)`                              | Says whether a path is a probe, which leaves no trace                                                     |
-| `isUntracedRequest(url)`                           | Says whether a path leaves no trace: a probe, or a live-update stream from `streamPaths`                  |
+| Export                                             | What it does                                                                                                     |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `@zigordev/otel/register`                          | Captures the output and starts telemetry when Node.js loads it with `--import`, before the app's own code        |
+| `startTelemetry(options?)`                         | The same start, for an app that adds an instrumentation of its own                                               |
+| `shutdownTelemetry()`                              | Sends what the service still holds, then stops. A service calls it before it exits                               |
+| `createLogger(options)`                            | The logger: one JSON line per event, on standard output                                                          |
+| `errorFields(error)`                               | An error's `name`, `message` and `stack` as a log line writes them, with a failed query's values as `[redacted]` |
+| `logStarted`, `logStopping`, `logProcessCrashes`   | The standard events that every service writes                                                                    |
+| `captureOutput(logger?)`                           | Turns what `console` prints, and what Node.js warns of, into JSON lines. The register entry calls it             |
+| `checkHealth(options)`                             | Works out the answer of `GET /health` from the parts the service depends on                                      |
+| `createCounterAtZero(meter, name, options, known)` | A counter whose known series all start at 0                                                                      |
+| `nameRoute(route)`                                 | Tells telemetry which route the request in progress matched, such as `/api/v1/pools/:poolId`                     |
+| `isProbeRequest(url)`                              | Says whether a path is a probe, which leaves no trace                                                            |
+| `isUntracedRequest(url)`                           | Says whether a path leaves no trace: a probe, or a live-update stream from `streamPaths`                         |
 
 An instrumentation is code that records telemetry for a library, such as the database driver, without the app writing any. A probe is a request that only asks whether the app is alive.
 
@@ -89,6 +90,7 @@ Every span and every metric says who sent it, and nothing more. The start names 
 - **Background work starts no trace.** A query or an outgoing request gets a span only inside another span, so a timer that polls does not fill the store. A background task that is worth a trace starts its own span.
 - **Every trace is kept.** Nothing is sampled, so `OTEL_TRACES_SAMPLER` is not read.
 - **Nothing identifies a visitor.** Before a span leaves the service, it loses the visitor's address, the user agent and the query string. A web address keeps only what comes before its `?`.
+- **A failed query's values stay out of the logs.** Drizzle puts the values of a failed query in its error, after `params:`, and they are often a person's data: a name, an address, a message, a session token. A log line keeps the query and writes the values as `[redacted]`, in the line's `message`, in `error` and in `err`. When the stack holds more than the message, the line leaves the stack out. `@zigordev/auth` writes its errors through `errorFields`, so its lines keep the same rule.
 - **Nothing names the machine or its user.** The facts that go with every span and metric name no host, user, command or path.
 - **Starting twice does nothing.** The second call returns the first one's handle.
 - **A stop never fails over telemetry.** `shutdownTelemetry()` sends what the service still holds. When the agent cannot be reached, it waits until the send gives up, says so in a line at the level `warn`, and returns as usual.
@@ -100,18 +102,18 @@ The attributes a span loses are `client.address`, `client.port`, `network.peer.a
 
 Each line is one JSON object on standard output:
 
-| Field       | Present                                               | Holds                                           |
-| ----------- | ----------------------------------------------------- | ----------------------------------------------- |
-| `timestamp` | Always                                                | The time in UTC, as ISO 8601                    |
-| `level`     | Always                                                | `debug`, `info`, `warn` or `error`              |
-| `service`   | Always                                                | The app's name, the same as `OTEL_SERVICE_NAME` |
-| `release`   | When it is given                                      | The version, the same as `OTEL_SERVICE_VERSION` |
-| `event`     | On an event line                                      | The event's name                                |
-| `message`   | On a message line                                     | Free text                                       |
-| `traceId`   | Inside a request                                      | The trace this line belongs to                  |
-| `spanId`    | Inside a request                                      | The step of that trace                          |
-| `error`     | On a failure                                          | The error's `name`, `message` and `stack`       |
-| `source`    | On a line that the service's own logger did not write | `console` or `opentelemetry`                    |
+| Field       | Present                                               | Holds                                                                                                     |
+| ----------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `timestamp` | Always                                                | The time in UTC, as ISO 8601                                                                              |
+| `level`     | Always                                                | `debug`, `info`, `warn` or `error`                                                                        |
+| `service`   | Always                                                | The app's name, the same as `OTEL_SERVICE_NAME`                                                           |
+| `release`   | When it is given                                      | The version, the same as `OTEL_SERVICE_VERSION`                                                           |
+| `event`     | On an event line                                      | The event's name                                                                                          |
+| `message`   | On a message line                                     | Free text                                                                                                 |
+| `traceId`   | Inside a request                                      | The trace this line belongs to                                                                            |
+| `spanId`    | Inside a request                                      | The step of that trace                                                                                    |
+| `error`     | On a failure                                          | The error's `name`, `message` and `stack`. Fastify writes its own failures under `err`, in the same shape |
+| `source`    | On a line that the service's own logger did not write | `console` or `opentelemetry`                                                                              |
 
 Any other field that the code passes sits at the top level, beside these.
 

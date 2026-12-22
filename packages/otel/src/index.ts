@@ -7,8 +7,8 @@ export type {
   HealthStatus,
 } from './health.ts';
 export { checkHealth } from './health.ts';
-export type { Logger, LoggerOptions, LogLevel } from './logger.ts';
-export { createLogger } from './logger.ts';
+export type { ErrorFields, Logger, LoggerOptions, LogLevel } from './logger.ts';
+export { createLogger, errorFields } from './logger.ts';
 export { createCounterAtZero } from './metrics.ts';
 export type { RestoreOutput } from './output.ts';
 export { captureOutput } from './output.ts';

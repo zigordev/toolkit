@@ -119,3 +119,48 @@ describe('keyset paging', () => {
     expect(afterCursor([things.name, things.id], 'asc', undefined)).toBeUndefined();
   });
 });
+
+describe('a failed query', () => {
+  it('reaches the log with its values redacted', async () => {
+    const lines: string[] = [];
+    const app = await createApi({
+      service: 'things-api',
+      logger: createLogger({
+        service: 'things-api',
+        destination: { write: (line: string) => lines.push(line) },
+      }),
+      docs: { title: 'Things', description: 'Things', version: '1.0.0' },
+    });
+    const db = addDatabase(app, { url: database.url, schema: { things } });
+    app.post(
+      '/things/:id',
+      { config: { public: true }, schema: { hide: true } },
+      async (request) => {
+        const { id } = request.params as { id: string };
+        await db.insert(things).values({ id, name: 'Ada Lovelace' });
+        return { id };
+      }
+    );
+    await app.ready();
+    onTestFinished(async () => {
+      await app.close();
+    });
+    const [taken] = await db.insert(things).values({ name: 'taken' }).returning({ id: things.id });
+
+    const response = await app.inject({ method: 'POST', url: `/things/${taken?.id}` });
+
+    expect(response.statusCode).toBe(500);
+    expect(lines.join('\n')).not.toContain('Ada Lovelace');
+    const failed = lines
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .find((line) => line.event === 'request.failed');
+    expect(failed).toMatchObject({
+      error: {
+        message: expect.stringMatching(
+          /^Failed query: insert into "things" .+\nparams: \[redacted\]$/
+        ),
+        stack: expect.stringContaining('\nparams: [redacted]\n    at '),
+      },
+    });
+  });
+});
