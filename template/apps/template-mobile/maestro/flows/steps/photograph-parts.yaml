@@ -39,6 +39,7 @@ appId: com.zigordev.template
           commands:
             - tapOn:
                 id: ${output.slug}-open
+            - waitForAnimationToEnd
             - extendedWaitUntil:
                 visible:
                   id: ${output.slug}-close
@@ -48,11 +49,11 @@ appId: com.zigordev.template
                 path: ${output.picture}-open
             - tapOn:
                 id: ${output.slug}-close
+            - waitForAnimationToEnd
             - extendedWaitUntil:
                 notVisible:
                   id: ${output.slug}-close
                 timeout: 10000
-            - waitForAnimationToEnd
       - runFlow:
           when:
             true: ${output.part < output.parts}
