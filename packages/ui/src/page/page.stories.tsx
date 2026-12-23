@@ -4,8 +4,10 @@ import { expect } from 'storybook/test';
 import { Breadcrumbs } from '../breadcrumbs/breadcrumbs.tsx';
 import { Button } from '../button/button.tsx';
 import { Card } from '../card/card.tsx';
+import { DescriptionItem, DescriptionList } from '../description-list/description-list.tsx';
 import { List, ListRow } from '../list/list.tsx';
 import { Pill } from '../pill/pill.tsx';
+import { Timeline, TimelineItem } from '../timeline/timeline.tsx';
 import { PageHeader, PageSection } from './page.tsx';
 
 function tokenValue(property: string, token: string): string {
@@ -410,5 +412,141 @@ export const ServerMarkup: Story = {
     ).toBe(
       '<section class="ds-page-section chores" data-variant="label"><div class="ds-page-section__header"><h2 class="ds-page-section__title">Still to do</h2><div class="ds-page-section__end">2 tasks</div></div><span>Kitchen</span></section>'
     );
+  },
+};
+
+function Editorial() {
+  return (
+    <main>
+      <PageSection variant="label" layout="aside" title="Experience" end="Since 2017">
+        <p style={{ margin: 0 }}>
+          Product engineer at a small studio, building web apps end to end.
+        </p>
+        <p style={{ margin: 0 }}>Web developer at an agency before that.</p>
+      </PageSection>
+      <PageSection variant="label" layout="aside" title="Contact">
+        <p style={{ margin: 0 }}>Write from the contact page, in English or Spanish.</p>
+      </PageSection>
+    </main>
+  );
+}
+
+async function expectRule(section: HTMLElement, padding: string) {
+  const style = getComputedStyle(section);
+  await expect(style.borderBlockStartColor).toBe(tokenValue('color', '--ds-color-border-default'));
+  await expect(Number.parseFloat(style.borderBlockStartWidth)).toBeGreaterThan(0);
+  await expect(Number.parseFloat(style.paddingBlockStart)).toBeCloseTo(space(padding), 0);
+  await expect(Number.parseFloat(style.paddingBlockEnd)).toBeCloseTo(space(padding), 0);
+}
+
+export const AsideOnAComputer: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => <Editorial />,
+  play: async ({ canvas, canvasElement }) => {
+    const [experience, contact] = all(canvasElement, '.ds-page-section');
+    if (!experience || !contact) throw new Error('Two sections expected');
+    await expect(experience.dataset.layout).toBe('aside');
+    const header = one(experience, '.ds-page-section__header');
+    const body = one(experience, '.ds-page-section__body');
+    await expect(box(header).width).toBeCloseTo(space('--ds-size-column-sm'), 0);
+    await expect(box(body).left - box(header).right).toBeCloseTo(space('--ds-space-8'), 0);
+    await expect(box(header).top).toBeCloseTo(box(body).top, 0);
+    await expect(all(body, 'p')).toHaveLength(2);
+
+    const title = canvas.getByRole('heading', { level: 2, name: 'Experience' });
+    await expectLook(title, {
+      size: '--ds-font-size-sm',
+      weight: '--ds-font-weight-semibold',
+      color: '--ds-color-fg-muted',
+    });
+    const since = one(header, '.ds-page-section__end');
+    await expect(box(since).top).toBeGreaterThanOrEqual(box(title).bottom);
+    await expect(box(since).left).toBeCloseTo(box(title).left, 0);
+    await expectRule(experience, '--ds-space-12');
+    await expectRule(contact, '--ds-space-12');
+
+    await expect(
+      renderToString(
+        <PageSection title="Experience" variant="label" layout="aside">
+          <p>Jobs</p>
+        </PageSection>
+      )
+    ).toBe(
+      '<section class="ds-page-section" data-variant="label" data-layout="aside"><div class="ds-page-section__header"><h2 class="ds-page-section__title">Experience</h2></div><div class="ds-page-section__body"><p>Jobs</p></div></section>'
+    );
+    await expectNoSidewaysScroll();
+  },
+};
+
+export const AsideOnAPhone: Story = {
+  render: () => <Editorial />,
+  play: async ({ canvasElement }) => {
+    const [experience] = all(canvasElement, '.ds-page-section');
+    if (!experience) throw new Error('A section expected');
+    const header = one(experience, '.ds-page-section__header');
+    const body = one(experience, '.ds-page-section__body');
+    await expect(box(body).top - box(header).bottom).toBeCloseTo(space('--ds-space-4'), 0);
+    await expect(box(body).left).toBeCloseTo(box(header).left, 0);
+    await expect(box(body).width).toBeCloseTo(box(header).width, 0);
+    await expect(box(one(header, '.ds-page-section__end')).right).toBeCloseTo(box(header).right, 0);
+    await expectRule(experience, '--ds-space-10');
+    await expectNoSidewaysScroll();
+  },
+};
+
+export const ChaptersOfALongPage: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => (
+    <main>
+      <PageSection variant="label" layout="aside" title="Experience" end="Since 2019">
+        <Timeline variant="rows">
+          <TimelineItem
+            dates={<time dateTime="2023-04">April 2023 – now</time>}
+            title="Product engineer"
+            place={
+              <>
+                <strong>Harbour Labs</strong> · Remote
+              </>
+            }
+          >
+            <p>Builds the booking app end to end, from its API to its pages.</p>
+          </TimelineItem>
+          <TimelineItem
+            dates={<time dateTime="2019-09">September 2019 – March 2023</time>}
+            title="Web developer"
+            place={
+              <>
+                <strong>Northwind</strong> · Bilbao
+              </>
+            }
+          />
+        </Timeline>
+      </PageSection>
+      <PageSection variant="label" layout="aside" title="Languages">
+        <DescriptionList>
+          <DescriptionItem label="Spanish" value="Native" />
+          <DescriptionItem label="English" value="Fluent" />
+        </DescriptionList>
+      </PageSection>
+    </main>
+  ),
+  play: async ({ canvasElement }) => {
+    const [experience, languages] = all(canvasElement, '.ds-page-section');
+    if (!experience || !languages) throw new Error('Two sections expected');
+    const body = one(experience, '.ds-page-section__body');
+    const titles = all(experience, '.ds-timeline__title');
+    const dates = all(experience, '.ds-timeline__dates');
+    await expect(dates).toHaveLength(2);
+    for (const [index, when] of dates.entries()) {
+      const title = titles[index];
+      if (!title) throw new Error('A title for each date expected');
+      await expect(box(when).right).toBeCloseTo(box(body).right, 0);
+      await expect(box(title).left).toBeCloseTo(box(body).left, 0);
+    }
+    await expect(box(one(languages, '.ds-description-list')).left).toBeCloseTo(
+      box(one(languages, '.ds-page-section__body')).left,
+      0
+    );
+    await expectNoSidewaysScroll();
   },
 };

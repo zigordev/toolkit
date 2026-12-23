@@ -250,3 +250,71 @@ export const ServerMarkup: Story = {
     );
   },
 };
+
+async function expectRows(list: HTMLElement[]) {
+  await expect(getComputedStyle(at(list, 0)).borderBlockStartWidth).toBe('0px');
+  await expect(getComputedStyle(at(list, 0)).paddingBlockStart).toBe('0px');
+  await expect(getComputedStyle(at(list, 2)).paddingBlockEnd).toBe('0px');
+  for (const item of list.slice(1)) {
+    const style = getComputedStyle(item);
+    await expect(style.borderBlockStartColor).toBe(tokenValue('color', '--ds-color-border-subtle'));
+    await expect(px(style.borderBlockStartWidth)).toBeGreaterThan(0);
+    await expect(px(style.paddingBlockStart)).toBeCloseTo(length('--ds-space-5'), 1);
+  }
+  for (const item of list) {
+    await expect(getComputedStyle(item, '::before').content).toBe('none');
+    await expect(getComputedStyle(item).borderInlineStartWidth).toBe('0px');
+    const dates = getComputedStyle(one(item, '.ds-timeline__dates'));
+    await expect(dates.fontFamily).toBe(tokenValue('font-family', '--ds-font-family-mono'));
+    await expect(dates.whiteSpace).toBe('nowrap');
+  }
+}
+
+export const RowsOnAPhone: Story = {
+  args: { variant: 'rows' },
+  play: async ({ canvasElement }) => {
+    await expect(one(canvasElement, '.ds-timeline')).toHaveAttribute('data-variant', 'rows');
+    const list = entries(canvasElement);
+    for (const item of list) {
+      const dates = one(item, '.ds-timeline__dates');
+      const title = one(item, '.ds-timeline__title');
+      await expect(box(title).top).toBeGreaterThanOrEqual(box(dates).bottom);
+      await expect(box(dates).left).toBeCloseTo(box(item).left, 0);
+      await expect(box(title).left).toBeCloseTo(box(item).left, 0);
+    }
+    await expectRows(list);
+    await expectNoSidewaysScroll();
+  },
+};
+
+export const RowsOnAComputer: Story = {
+  args: { variant: 'rows' },
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const list = entries(canvasElement);
+    for (const item of list) {
+      const dates = one(item, '.ds-timeline__dates');
+      const entry = one(item, '.ds-timeline__entry');
+      const title = one(item, '.ds-timeline__title');
+      await expect(box(entry).left).toBeCloseTo(box(item).left, 0);
+      await expect(box(dates).right).toBeCloseTo(box(item).right, 0);
+      await expect(box(dates).left - box(entry).right).toBeGreaterThanOrEqual(
+        length('--ds-space-6') - 1
+      );
+      await expect(box(dates).top).toBeGreaterThanOrEqual(box(title).top);
+      await expect(box(dates).top).toBeLessThan(box(title).bottom);
+      await expect(getComputedStyle(entry).borderInlineStartWidth).toBe('0px');
+    }
+    await expectRows(list);
+    await expect(
+      renderToString(
+        <Timeline variant="rows">
+          <TimelineItem dates="2019" title="Degree" />
+        </Timeline>
+      )
+    ).toBe(
+      '<ol class="ds-timeline" data-variant="rows"><li class="ds-timeline__item"><p class="ds-timeline__dates">2019</p><div class="ds-timeline__entry"><h3 class="ds-timeline__title">Degree</h3></div></li></ol>'
+    );
+    await expectNoSidewaysScroll();
+  },
+};
