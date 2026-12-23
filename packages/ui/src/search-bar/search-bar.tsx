@@ -2,10 +2,20 @@
 
 import { Autocomplete } from '@base-ui/react/autocomplete';
 import { Drawer } from '@base-ui/react/drawer';
-import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { flushSync } from 'react-dom';
 import { Button } from '../button/button.tsx';
 import { Icon, type IconName } from '../icon/icon.tsx';
 import { classNames } from '../internal/class-names.ts';
+import { nextTabStopAfter, tabStopsIn } from '../internal/tab-stops.ts';
 import { useInTheBrowser } from '../internal/use-in-the-browser.ts';
 import { useMediaQuery } from '../internal/use-media-query.ts';
 import { Pill } from '../pill/pill.tsx';
@@ -98,6 +108,7 @@ export function SearchBar({
   const anchor = useRef<HTMLDivElement>(null);
   const fieldInput = useRef<HTMLInputElement>(null);
   const sheetInput = useRef<HTMLInputElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
   const answered = useRef(false);
   const sections = useMemo<Section[]>(() => {
     const found: Section[] = [];
@@ -159,6 +170,41 @@ export function SearchBar({
     if (question === '') return;
     setOpen(true);
     onAsk?.(question);
+  }
+
+  function closeBeforeLeaving() {
+    flushSync(() => setOpen(false));
+  }
+
+  function tabFromTheField(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== 'Tab' || !dropdownOpen) return;
+    const [first] = event.shiftKey || !popup.current ? [] : tabStopsIn(popup.current);
+    if (first) {
+      event.preventDefault();
+      first.focus();
+      return;
+    }
+    closeBeforeLeaving();
+  }
+
+  function keyInThePopup(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape') {
+      fieldInput.current?.focus();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const stops = tabStopsIn(event.currentTarget);
+    if (event.target !== (event.shiftKey ? stops[0] : stops.at(-1))) return;
+    if (event.shiftKey) {
+      event.preventDefault();
+      fieldInput.current?.focus();
+      return;
+    }
+    closeBeforeLeaving();
+    const next = nextTabStopAfter(fieldInput.current, event.currentTarget);
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
   }
 
   function rowView(row: Row) {
@@ -265,7 +311,10 @@ export function SearchBar({
               aria-label={label}
               {...(answer ? collapsed : {})}
               placeholder={placeholder}
-              onFocus={() => setOpen(true)}
+              onFocus={(event) => {
+                if (!popup.current?.contains(event.relatedTarget)) setOpen(true);
+              }}
+              onKeyDown={tabFromTheField}
             />
             {canAsk ? (
               <Button
@@ -288,7 +337,13 @@ export function SearchBar({
               sideOffset={8}
               align="start"
             >
-              <Autocomplete.Popup className="ds-search-bar__popup">{results()}</Autocomplete.Popup>
+              <Autocomplete.Popup
+                ref={popup}
+                className="ds-search-bar__popup"
+                onKeyDown={keyInThePopup}
+              >
+                {results()}
+              </Autocomplete.Popup>
             </Autocomplete.Positioner>
           </Autocomplete.Portal>
         </Autocomplete.Root>
