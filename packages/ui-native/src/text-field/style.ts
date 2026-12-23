@@ -53,7 +53,7 @@ export function fieldStyles(tokens: NativeTokens, look: FieldLook): FieldStyles 
       backgroundColor: look.disabled ? tokens['color-bg-disabled'] : tokens['color-bg-field'],
       color: look.disabled ? tokens['color-fg-disabled'] : tokens['color-fg-default'],
       fontSize: fieldSize,
-      lineHeight: line,
+      ...(look.multiline ? { lineHeight: line } : {}),
       textAlignVertical: look.multiline ? 'top' : 'center',
     },
     inputHitSlop: reach,

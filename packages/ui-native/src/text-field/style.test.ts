@@ -33,6 +33,11 @@ describe('fieldStyles', () => {
     expect(disabled.input.color).toBe(tokens['color-fg-disabled']);
   });
 
+  it('gives a line height to a text area only, as iOS draws a single line at the bottom of a taller one', () => {
+    expect(fieldStyles(tokens, base).input).not.toHaveProperty('lineHeight');
+    expect(fieldStyles(tokens, { ...base, multiline: true }).input.lineHeight).toBe(24);
+  });
+
   it('gives a text area room for four lines, from the top', () => {
     const area = fieldStyles(tokens, { ...base, multiline: true });
 
