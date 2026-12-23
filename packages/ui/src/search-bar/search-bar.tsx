@@ -44,7 +44,7 @@ export interface SearchBarProps {
   readonly placeholder: string;
   readonly shortPlaceholder?: string | undefined;
   readonly closeLabel: string;
-  readonly emptyLabel: string;
+  readonly emptyLabel?: string | undefined;
   readonly value: string;
   readonly onValueChange: (value: string) => void;
   readonly groups: readonly SearchGroup[];
@@ -267,7 +267,9 @@ export function SearchBar({
             </Autocomplete.Group>
           )}
         </Autocomplete.List>
-        {nothing ? <p className="ds-command-palette__empty">{emptyLabel}</p> : null}
+        {nothing && emptyLabel !== undefined ? (
+          <p className="ds-command-palette__empty">{emptyLabel}</p>
+        ) : null}
       </div>
     );
   }
