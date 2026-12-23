@@ -222,6 +222,8 @@ Before its first deploy, a product needs four things, and none of them is in the
 
 A product that sends email, as one made from the template does once sign-in is on, also needs its Kafka user, its topics and their rules in `platform`, and then its line in the `producers.json` of the notifications service, in that order: the service stops reading every request topic while one of them is missing, as [the template's README](../../template/README.md#what-the-broker-and-the-service-need-first) says. Its Kafka password is one of the names in step 3: `KAFKA_PASSWORD`, at `/<product>/KAFKA_PASSWORD`, which the shared services read as well.
 
+A product leaves in the opposite order, as platform's runbook [Retire a product](https://github.com/zigordev/platform/blob/main/docs/runbooks/retire-a-product.md) says: its line in `producers.json` goes and deploys before its Kafka parts are removed, and its deploy record goes before what it left on the host. [Record 0098](../adr/0098-the-playground-is-retired-and-new-work-is-built-in-the-products.md) says why the playground, the first product to leave, was retired.
+
 `platform` deploys the shared services through the same workflow, with no images of its own and no outside check:
 
 ```yaml
