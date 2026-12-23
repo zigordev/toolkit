@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ComponentPropsWithRef } from 'react';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
-import { expect, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import { Button, LinkButton } from '../button/button.tsx';
 import { currentHref, isCurrentPlace, type Place, type PlaceGroup } from '../places/places.ts';
 import { SideNav } from '../side-nav/side-nav.tsx';
@@ -61,6 +61,49 @@ function Page({
   );
 }
 
+const chapters = ['Plans', 'Launch', 'Venue', 'Guests', 'Budget', 'Follow-up'];
+
+function LongPage() {
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gap: 'var(--ds-space-6)',
+        padding: 'var(--ds-space-6) var(--ds-space-4)',
+      }}
+    >
+      <h1>Notes</h1>
+      {chapters.map((chapter) => {
+        const id = chapter.toLowerCase();
+        return (
+          <section
+            key={id}
+            id={id}
+            aria-labelledby={`${id}-title`}
+            style={{ minBlockSize: '24rem' }}
+          >
+            <h2 id={`${id}-title`}>{chapter}</h2>
+            <p>Plan the launch on 2026-12-04, write the release notes and book the venue.</p>
+            <Button size="sm" variant="soft" tone="neutral">
+              Edit {id}
+            </Button>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+async function scrolledTo(top: number) {
+  const target = Math.round(top);
+  window.scrollTo({ top: target, behavior: 'instant' });
+  await waitFor(() => expect(Math.abs(window.scrollY - target)).toBeLessThanOrEqual(1));
+}
+
+function backToTheTop() {
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
 function PoolNav({ pathname }: { readonly pathname: string }) {
   return (
     <>
@@ -112,9 +155,11 @@ function Pool({ pathname }: { readonly pathname: string }) {
 function Demo({
   pathname,
   label = 'Main',
+  children = <Page />,
 }: {
   readonly pathname: string;
   readonly label?: string;
+  readonly children?: ReactNode;
 }) {
   return (
     <AppShell
@@ -135,7 +180,7 @@ function Demo({
       }
       nav={<AppNav label={label} places={places} pathname={pathname} renderLink={routerLink} />}
     >
-      <Page />
+      {children}
     </AppShell>
   );
 }
@@ -220,10 +265,115 @@ export const SkipLink: Story = {
     await expect(skip.getBoundingClientRect().bottom).toBeLessThanOrEqual(0);
     await userEvent.tab();
     await expect(skip).toHaveFocus();
-    await expect(skip.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+    const shown = skip.getBoundingClientRect();
+    await expect(shown.top).toBeGreaterThanOrEqual(0);
+    await expect(
+      document.elementFromPoint(shown.left + shown.width / 2, shown.top + shown.height / 2)
+    ).toBe(skip);
     const main = canvas.getByRole('main');
     await expect(main).toHaveAttribute('id', 'main');
     await expect(main).toHaveAttribute('tabindex', '-1');
+  },
+};
+
+export const TopBarStaysOnAComputer: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => (
+    <Demo pathname="/notes">
+      <LongPage />
+    </Demo>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const banner = canvas.getByRole('banner');
+    const top = part(canvasElement, '.ds-app-shell__top');
+    try {
+      await scrolledTo(900);
+      const box = banner.getBoundingClientRect();
+      await expect(box.top).toBeCloseTo(0, 0);
+      await expect(
+        top.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 2))
+      ).toBe(true);
+      await expect(getComputedStyle(top).backgroundColor).toBe(
+        getComputedStyle(part(canvasElement, '.ds-app-shell')).backgroundColor
+      );
+      await expect(boxes(canvasElement).nav.right).toBeLessThanOrEqual(box.left + 1);
+    } finally {
+      backToTheTop();
+    }
+  },
+};
+
+export const TopBarStaysOnAPhone: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  render: () => (
+    <Demo pathname="/notes">
+      <LongPage />
+    </Demo>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    try {
+      await scrolledTo(900);
+      await expect(canvas.getByRole('banner').getBoundingClientRect().top).toBeCloseTo(0, 0);
+      await expect(boxes(canvasElement).nav.bottom).toBeCloseTo(window.innerHeight, 0);
+    } finally {
+      backToTheTop();
+    }
+  },
+};
+
+export const TopBarScrollsAwayOnALowScreen: Story = {
+  globals: { viewport: { value: 'sideways', isRotated: false } },
+  render: () => (
+    <Demo pathname="/notes">
+      <LongPage />
+    </Demo>
+  ),
+  play: async ({ canvas }) => {
+    await expect(window.innerHeight).toBeLessThan(480);
+    try {
+      await scrolledTo(900);
+      await expect(canvas.getByRole('banner').getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        0
+      );
+      await expect(getComputedStyle(document.documentElement).scrollPaddingBlockStart).toBe('auto');
+    } finally {
+      backToTheTop();
+    }
+  },
+};
+
+export const LinksAndFocusLandBelowTheTopBar: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => (
+    <Demo pathname="/notes">
+      <LongPage />
+    </Demo>
+  ),
+  play: async ({ canvas }) => {
+    const banner = canvas.getByRole('banner');
+    try {
+      const venue = canvas.getByRole('region', { name: 'Venue' });
+      venue.scrollIntoView({ block: 'start', behavior: 'instant' });
+      await waitFor(() => expect(window.scrollY).toBeGreaterThan(0));
+      await expect(venue.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        banner.getBoundingClientRect().bottom
+      );
+
+      const edit = canvas.getByRole('button', { name: 'Edit guests' });
+      await scrolledTo(window.scrollY + edit.getBoundingClientRect().top - 8);
+      await expect(edit.getBoundingClientRect().top).toBeLessThan(
+        banner.getBoundingClientRect().bottom
+      );
+      edit.focus();
+      await expect(edit).toHaveFocus();
+      await waitFor(() =>
+        expect(edit.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+          banner.getBoundingClientRect().bottom
+        )
+      );
+    } finally {
+      backToTheTop();
+    }
   },
 };
 

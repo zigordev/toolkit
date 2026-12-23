@@ -138,6 +138,7 @@ function FloatingSite({ switchAt, menu = false, inView }: FloatingSiteProps) {
                 label="Main"
                 links={sitePlaces}
                 pathname="/"
+                inView={inView}
                 switchAt={switchAt}
                 title="Ada Lovelace"
                 menuLabel="Menu"
@@ -466,5 +467,52 @@ export const MenuUntil900OnATablet: Story = {
       'aria-current',
       'page'
     );
+  },
+};
+
+function sameMark(marked: HTMLElement, current: HTMLElement) {
+  const one = getComputedStyle(marked);
+  const other = getComputedStyle(current);
+  return expect([one.backgroundColor, one.color, one.fontWeight]).toEqual([
+    other.backgroundColor,
+    other.color,
+    other.fontWeight,
+  ]);
+}
+
+export const SectionInViewInTheTopBar: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => <FloatingSite switchAt={900} menu inView="/#contact" />,
+  play: async ({ canvas, canvasElement }) => {
+    await waitFor(() => expect(headerNav(canvasElement)).not.toHaveAttribute('data-folded'));
+    const nav = canvas.getByRole('navigation', { name: 'Main' });
+    const contact = within(nav).getByRole('link', { name: 'Contact' });
+    const home = within(nav).getByRole('link', { name: 'Home' });
+    await expect(contact).toHaveAttribute('aria-current', 'location');
+    await expect(home).toHaveAttribute('aria-current', 'page');
+    await expect(within(nav).getByRole('link', { name: 'Projects' })).not.toHaveAttribute(
+      'aria-current'
+    );
+    await sameMark(contact, home);
+    const markup = renderToString(
+      <HeaderNav label="Main" links={sitePlaces} pathname="/" inView="/#contact" />
+    );
+    await expect(markup.match(/aria-current="location"/g)).toHaveLength(1);
+  },
+};
+
+export const SectionInViewInTheMenu: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  render: () => <FloatingSite switchAt={900} menu inView="/#contact" />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Menu' }));
+    const sheet = await opened();
+    const contact = within(sheet).getByRole('link', { name: 'Contact' });
+    const home = within(sheet).getByRole('link', { name: 'Home' });
+    await expect(contact).toHaveAttribute('aria-current', 'location');
+    await expect(home).toHaveAttribute('aria-current', 'page');
+    await sameMark(contact, home);
+    await userEvent.keyboard('{Escape}');
+    await closed();
   },
 };
