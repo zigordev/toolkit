@@ -5,7 +5,7 @@ description: Make a new product, or a new shared service, from the template in t
 
 # Make a new product
 
-A product starts as a copy of `template/` in toolkit at one release, with every `template` renamed to the product's name. The section "Making a product from it" of the template's README holds the background: the packages to check, the slices and how to leave one out, and the hand edits for a product without a phone app and for one with only an API. `zigordev/playground` and `zigordev/notifications` were made this way, and the first pull request of each shows the result.
+A product starts as a copy of `template/` in toolkit at one release, with every `template` renamed to the product's name. The section "Making a product from it" of the template's README holds the background: the packages to check, the slices and how to leave one out, and the hand edits for a product without a phone app and for one with only an API. `zigordev/notifications` and `zigordev/cv` were made this way, and the first pull request of each shows the result.
 
 ## Before anything
 

@@ -16,11 +16,11 @@ A package's README follows the same five headings, so for a package the README i
 
 Each repo has a page that takes a laptop with nothing installed to that repo working, in 10 to 20 minutes, most of them downloads. Each page stands on its own. Followed in this order, they set up the base first, then the shared services, then a product:
 
-| Step | Page                                                                                                                 | It ends with                                                                  |
-| ---- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 1    | [Run toolkit on a clean laptop](../local-first-start.md)                                                             | A passing `pnpm check` in `toolkit`                                           |
-| 2    | [Run platform on a clean laptop](https://github.com/zigordev/platform/blob/main/docs/local-first-start.md)           | A passing `pnpm check` in `platform`, and the shared services running         |
-| 3    | [Start the playground on a clean laptop](https://github.com/zigordev/playground/blob/main/docs/local-first-start.md) | The playground running in containers, with its telemetry in the local Grafana |
+| Step | Page                                                                                                       | It ends with                                                          |
+| ---- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 1    | [Run toolkit on a clean laptop](../local-first-start.md)                                                   | A passing `pnpm check` in `toolkit`                                   |
+| 2    | [Run platform on a clean laptop](https://github.com/zigordev/platform/blob/main/docs/local-first-start.md) | A passing `pnpm check` in `platform`, and the shared services running |
+| 3    | [Start the CV on a clean laptop](https://github.com/zigordev/cv/blob/main/docs/local-first-start.md)       | The CV running in containers, with its telemetry in the local Grafana |
 
 The notifications service has the same page: [Start notifications on a clean laptop](https://github.com/zigordev/notifications/blob/main/docs/local-first-start.md).
 
