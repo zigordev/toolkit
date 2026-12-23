@@ -16,10 +16,16 @@ const groups: readonly SwitcherGroup[] = [
     detail: '9 members',
     status: { label: 'Invited', tone: 'warning' },
   },
+  {
+    href: '/groups/long',
+    label: 'The friends of the bar on the corner of the square',
+    detail: '6 members',
+    status: { label: 'Invited', tone: 'warning' },
+  },
 ];
 
-function GroupSwitchers() {
-  const [current, setCurrent] = useState('/groups/olaso');
+function Switcher({ start, testID }: { readonly start: string; readonly testID?: string }) {
+  const [current, setCurrent] = useState(start);
   return (
     <GroupSwitcher
       label="Home"
@@ -36,8 +42,17 @@ function GroupSwitchers() {
           setCurrent(link.href);
         }
       }}
-      testID="group-switcher"
+      {...(testID === undefined ? {} : { testID })}
     />
+  );
+}
+
+function GroupSwitchers() {
+  return (
+    <>
+      <Switcher start="/groups/olaso" testID="group-switcher" />
+      <Switcher start="/groups/long" />
+    </>
   );
 }
 

@@ -1,12 +1,30 @@
 import { nativeTokens } from '@zigordev/tokens/native';
 import { describe, expect, it } from 'vitest';
-import { groupRowLabel, groupRowStyles, groupSwitcherStyles } from './style.ts';
+import { buttonStyles } from '../button/style.ts';
+import { groupRowLabel, groupRowStyles, groupSwitcherStyles, switcherButton } from './style.ts';
 
 const light = nativeTokens.default.light;
 const dark = nativeTokens.default.dark;
 const plain = { chosen: false, pressed: false, wide: false };
 
 describe('groupSwitcherStyles', () => {
+  it('keeps the button to 256 points, and lets a longer name shrink inside it, as on the web', () => {
+    const { holder, name } = groupSwitcherStyles(light, false);
+
+    expect(holder).toEqual({
+      flexDirection: 'row',
+      flexShrink: 1,
+      maxWidth: light['size-column-md'],
+    });
+    expect(name.flexShrink).toBe(1);
+  });
+
+  it('writes the name as any button of its look writes its words', () => {
+    const look = { ...switcherButton, iconOnly: false, disabled: false, pressed: false };
+
+    expect(groupSwitcherStyles(dark, false).name).toMatchObject(buttonStyles(dark, look).label);
+  });
+
   it('runs the rows from one side of the sheet to the other, past its padding, as on the web', () => {
     expect(groupSwitcherStyles(light, false).list.marginHorizontal).toBe(-light['space-4']);
     expect(groupSwitcherStyles(light, true).list.marginHorizontal).toBe(-light['space-5']);
@@ -69,6 +87,13 @@ describe('groupRowStyles', () => {
     expect(detail.color).toBe(light['color-fg-muted']);
     expect(detail.fontSize).toBe(light['font-size-sm']);
     expect(checkColor).toBe(light['color-accent-text']);
+  });
+
+  it('never shrinks the status, so a long name gives way to it, as on the web', () => {
+    const { text, status } = groupRowStyles(light, plain);
+
+    expect(status.flexShrink).toBe(0);
+    expect(text).toMatchObject({ flexShrink: 1, minWidth: 0 });
   });
 
   it('takes the dark colours in dark mode', () => {

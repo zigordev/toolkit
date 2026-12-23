@@ -236,8 +236,8 @@ export default function TabsLayout() {
 
 `GroupSwitcher` takes the web's `label`, `title`, `closeLabel`, `groups`, `current` and `actions`, and `onSelect` in place of the web's links.
 
-- **Its button** shows the current group's name, with `label` before it for the screen reader.
-- **Its sheet** opens on a press, with one row for each group: its initials, its name, its `detail`, its `status` as a pill, and a check on the current one. The `actions`, such as a new group, are buttons at the foot of the sheet.
+- **Its button** shows the current group's name, with `label` before it for the screen reader. It is 256 points wide at most, and a longer name is cut with an ellipsis, as on the web.
+- **Its sheet** opens on a press, with one row for each group: its initials, its name, its `detail`, its `status` as a pill, and a check on the current one. A long name or detail gives way to the pill. The `actions`, such as a new group, are buttons at the foot of the sheet.
 - **A choice** closes the sheet and passes the group or the action to `onSelect`.
 - **From 600 points** the web shows a menu. A phone has no menu, so the sheet takes its own wide form, a dialog in the middle.
 - **Its tests** find its button as `<testID>-open` and the sheet's close button as `<testID>-close`.

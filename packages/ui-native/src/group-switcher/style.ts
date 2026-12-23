@@ -1,5 +1,6 @@
 import type { NativeTokens } from '@zigordev/tokens/native';
 import type { TextStyle, ViewStyle } from 'react-native';
+import { buttonStyles } from '../button/style.ts';
 import type { PillTone } from '../pill/style.ts';
 import type { PageLink } from '../places/places.ts';
 import { sheetEdge } from '../sheet/style.ts';
@@ -16,6 +17,8 @@ export interface SwitcherGroup extends PageLink {
 }
 
 export interface GroupSwitcherStyles {
+  readonly holder: ViewStyle;
+  readonly name: TextStyle;
   readonly list: ViewStyle;
   readonly action: ViewStyle;
 }
@@ -33,11 +36,22 @@ export interface GroupRowStyles {
   readonly text: ViewStyle;
   readonly label: TextStyle;
   readonly detail: TextStyle;
+  readonly status: ViewStyle;
   readonly checkColor: string;
 }
 
+export const switcherButton = { variant: 'outline', tone: 'neutral', size: 'md' } as const;
+
 export function groupSwitcherStyles(tokens: NativeTokens, wide: boolean): GroupSwitcherStyles {
+  const { label } = buttonStyles(tokens, {
+    ...switcherButton,
+    iconOnly: false,
+    disabled: false,
+    pressed: false,
+  });
   return {
+    holder: { flexDirection: 'row', flexShrink: 1, maxWidth: tokens['size-column-md'] },
+    name: { ...label, flexShrink: 1 },
     list: { marginHorizontal: -sheetEdge(tokens, wide) },
     action: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
   };
@@ -92,6 +106,7 @@ export function groupRowStyles(tokens: NativeTokens, look: GroupRowLook): GroupR
       fontSize: detail,
       lineHeight: lineHeight(detail, tokens['font-line-height-snug']),
     },
+    status: { flexShrink: 0 },
     checkColor: tokens['color-accent-text'],
   };
 }

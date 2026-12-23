@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import {
+  type GestureResponderEvent,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { initialsOf } from '../avatar/initials.ts';
 import { Button } from '../button/button.native.tsx';
 import { Icon } from '../icon/icon.native.tsx';
@@ -8,7 +14,14 @@ import type { PageLink, Place } from '../places/places.ts';
 import { Sheet } from '../sheet/sheet.native.tsx';
 import { isWide } from '../sheet/style.ts';
 import { useTokens } from '../theme.native.tsx';
-import { groupRowLabel, groupRowStyles, groupSwitcherStyles, type SwitcherGroup } from './style.ts';
+import {
+  type GroupSwitcherStyles,
+  groupRowLabel,
+  groupRowStyles,
+  groupSwitcherStyles,
+  type SwitcherGroup,
+  switcherButton,
+} from './style.ts';
 
 export interface GroupSwitcherProps {
   readonly label: string;
@@ -19,6 +32,32 @@ export interface GroupSwitcherProps {
   readonly actions?: readonly Place[];
   readonly onSelect: (link: PageLink) => void;
   readonly testID?: string;
+}
+
+interface SwitcherButtonProps {
+  readonly label: string;
+  readonly name: string;
+  readonly styles: GroupSwitcherStyles;
+  readonly onPress?: (event: GestureResponderEvent) => void;
+  readonly testID?: string | undefined;
+}
+
+function SwitcherButton({ label, name, styles, onPress, testID }: SwitcherButtonProps) {
+  return (
+    <View style={styles.holder}>
+      <Button
+        {...switcherButton}
+        accessibilityLabel={`${label}: ${name}`}
+        endIcon={<Icon name="chevrons-up-down" />}
+        {...(onPress === undefined ? {} : { onPress })}
+        {...(testID === undefined ? {} : { testID })}
+      >
+        <Text numberOfLines={1} style={styles.name}>
+          {name}
+        </Text>
+      </Button>
+    </View>
+  );
 }
 
 interface GroupRowProps {
@@ -55,7 +94,9 @@ function GroupRow({ group, chosen, wide, onPress }: GroupRowProps) {
               ) : null}
             </View>
             {group.status ? (
-              <Pill tone={group.status.tone ?? 'neutral'}>{group.status.label}</Pill>
+              <View style={look.status}>
+                <Pill tone={group.status.tone ?? 'neutral'}>{group.status.label}</Pill>
+              </View>
             ) : null}
             {chosen ? <Icon name="check" color={look.checkColor} /> : null}
           </View>
@@ -93,15 +134,12 @@ export function GroupSwitcher({
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <Button
-          variant="outline"
-          tone="neutral"
-          accessibilityLabel={`${label}: ${name}`}
-          endIcon={<Icon name="chevrons-up-down" />}
-          {...(testID === undefined ? {} : { testID: `${testID}-open` })}
-        >
-          {name}
-        </Button>
+        <SwitcherButton
+          label={label}
+          name={name}
+          styles={styles}
+          testID={testID === undefined ? undefined : `${testID}-open`}
+        />
       }
       footer={
         actions.length > 0
