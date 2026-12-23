@@ -6,32 +6,43 @@
   }
 
   .ds-timeline__item {
+    --_ring: calc(var(--ds-space-4) + var(--ds-border-width-hairline));
+    --_centre: calc(var(--ds-space-1) + var(--_ring) / 2);
+
     position: relative;
     margin-inline-start: calc(var(--ds-space-4) / 2);
     padding-block-end: var(--ds-space-8);
     padding-inline-start: var(--ds-space-6);
-    border-inline-start: var(--ds-border-width-hairline) solid var(--ds-color-border-default);
+    border-inline-start: var(--ds-border-width-hairline) solid transparent;
   }
 
   .ds-timeline__item:last-child {
     padding-block-end: 0;
-    border-inline-start-color: transparent;
   }
 
-  .ds-timeline__item::before {
+  .ds-timeline__item:not(:last-child)::before {
+    position: absolute;
+    inset-block: var(--_centre) calc(-1 * var(--_centre));
+    inset-inline-start: calc(-1 * var(--ds-border-width-hairline));
+    inline-size: var(--ds-border-width-hairline);
+    background-color: var(--ds-color-border-default);
+    content: "";
+  }
+
+  .ds-timeline__item::after {
     position: absolute;
     inset-block-start: var(--ds-space-1);
     inset-inline-start: calc(-1 * var(--ds-space-4) / 2 - var(--ds-border-width-hairline));
     box-sizing: border-box;
-    inline-size: calc(var(--ds-space-4) + var(--ds-border-width-hairline));
-    block-size: calc(var(--ds-space-4) + var(--ds-border-width-hairline));
+    inline-size: var(--_ring);
+    block-size: var(--_ring);
     border: var(--ds-border-width-thick) solid var(--ds-color-border-field);
     border-radius: var(--ds-radius-full);
     background-color: var(--ds-color-bg-page);
     content: "";
   }
 
-  .ds-timeline__item:first-child::before {
+  .ds-timeline__item:first-child::after {
     border-color: var(--ds-color-accent-solid);
     background-color: var(--ds-color-accent-solid);
   }
@@ -97,7 +108,11 @@
       border-inline-start: 0;
     }
 
-    .ds-timeline__item::before {
+    .ds-timeline__item:not(:last-child)::before {
+      inset-inline-start: calc(var(--ds-size-column-sm) + var(--ds-space-10));
+    }
+
+    .ds-timeline__item::after {
       inset-inline-start: calc(
         var(--ds-size-column-sm) +
         var(--ds-space-10) -
@@ -114,12 +129,11 @@
     .ds-timeline__entry {
       padding-block-end: var(--ds-space-10);
       padding-inline-start: var(--ds-space-6);
-      border-inline-start: var(--ds-border-width-hairline) solid var(--ds-color-border-default);
+      border-inline-start: var(--ds-border-width-hairline) solid transparent;
     }
 
     .ds-timeline__item:last-child .ds-timeline__entry {
       padding-block-end: 0;
-      border-inline-start-color: transparent;
     }
   }
 }

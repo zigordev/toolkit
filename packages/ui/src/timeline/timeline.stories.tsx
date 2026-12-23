@@ -44,15 +44,52 @@ function entries(canvasElement: HTMLElement): HTMLElement[] {
   ];
 }
 
-async function expectRingAroundLine(item: HTMLElement, line: HTMLElement) {
-  const ring = getComputedStyle(item, '::before');
-  const ringStart =
-    box(item).left + px(getComputedStyle(item).borderInlineStartWidth) + px(ring.left);
-  const lineStart = box(line).left;
-  const lineEnd = lineStart + px(getComputedStyle(line).borderInlineStartWidth);
-  const beyond = length('--ds-space-4') / 2;
-  await expect(lineStart - ringStart).toBeCloseTo(beyond, 3);
-  await expect(ringStart + px(ring.width) - lineEnd).toBeCloseTo(beyond, 3);
+function ringOf(item: HTMLElement): CSSStyleDeclaration {
+  return getComputedStyle(item, '::after');
+}
+
+function lineOf(item: HTMLElement): CSSStyleDeclaration {
+  return getComputedStyle(item, '::before');
+}
+
+function insideOf(item: HTMLElement): { left: number; top: number } {
+  const style = getComputedStyle(item);
+  return {
+    left: box(item).left + px(style.borderInlineStartWidth),
+    top: box(item).top + px(style.borderTopWidth),
+  };
+}
+
+function ringCentreOf(item: HTMLElement): { x: number; y: number } {
+  const ring = ringOf(item);
+  const inside = insideOf(item);
+  return {
+    x: inside.left + px(ring.left) + px(ring.width) / 2,
+    y: inside.top + px(ring.top) + px(ring.height) / 2,
+  };
+}
+
+async function expectLineThroughRings(list: HTMLElement[], railOf: (item: HTMLElement) => Element) {
+  const hairline = length('--ds-border-width-hairline');
+  const axis = ringCentreOf(at(list, 0)).x;
+  for (const [index, item] of list.entries()) {
+    await expect(ringCentreOf(item).x).toBeCloseTo(axis, 3);
+    const next = list[index + 1];
+    const line = lineOf(item);
+    if (!next) {
+      await expect(line.content).toBe('none');
+      continue;
+    }
+    const inside = insideOf(item);
+    const lineStart = inside.left + px(line.left);
+    const lineTop = inside.top + px(line.top);
+    await expect(lineStart).toBeCloseTo(box(railOf(item)).left, 3);
+    await expect(px(line.width)).toBeCloseTo(hairline, 3);
+    await expect(lineStart + px(line.width) / 2).toBeCloseTo(axis, 3);
+    await expect(lineTop).toBeCloseTo(ringCentreOf(item).y, 3);
+    await expect(lineTop + px(line.height)).toBeCloseTo(ringCentreOf(next).y, 3);
+    await expect(line.backgroundColor).toBe(tokenValue('color', '--ds-color-border-default'));
+  }
 }
 
 async function expectNoSidewaysScroll() {
@@ -61,18 +98,18 @@ async function expectNoSidewaysScroll() {
 
 async function expectRings(list: HTMLElement[]) {
   const accent = tokenValue('color', '--ds-color-accent-solid');
-  const latest = getComputedStyle(at(list, 0), '::before');
+  const latest = ringOf(at(list, 0));
   await expect(latest.backgroundColor).toBe(accent);
   await expect(latest.borderTopColor).toBe(accent);
   const size = length('--ds-space-4') + length('--ds-border-width-hairline');
   for (const item of list) {
-    const ring = getComputedStyle(item, '::before');
+    const ring = ringOf(item);
     await expect(px(ring.width)).toBeCloseTo(size, 1);
     await expect(px(ring.height)).toBeCloseTo(size, 1);
     await expect(px(ring.borderTopWidth)).toBeCloseTo(length('--ds-border-width-thick'), 1);
   }
   for (const item of list.slice(1)) {
-    const ring = getComputedStyle(item, '::before');
+    const ring = ringOf(item);
     await expect(ring.backgroundColor).toBe(tokenValue('color', '--ds-color-bg-page'));
     await expect(ring.borderTopColor).toBe(tokenValue('color', '--ds-color-border-field'));
   }
@@ -153,19 +190,15 @@ export const OnAPhone: Story = {
       const title = one(item, '.ds-timeline__title');
       await expect(box(title).top).toBeGreaterThanOrEqual(box(dates).bottom);
       await expect(box(dates).left).toBeCloseTo(box(title).left, 0);
-      await expectRingAroundLine(item, item);
     }
+    await expectLineThroughRings(list, (item) => item);
 
     const latest = at(list, 0);
     const last = at(list, 2);
-    await expect(getComputedStyle(latest).borderInlineStartColor).toBe(
-      tokenValue('color', '--ds-color-border-default')
-    );
     await expect(px(getComputedStyle(latest).paddingBlockEnd)).toBeCloseTo(
       length('--ds-space-8'),
       1
     );
-    await expect(getComputedStyle(last).borderInlineStartColor).toBe('rgba(0, 0, 0, 0)');
     await expect(getComputedStyle(last).paddingBlockEnd).toBe('0px');
     await expectRings(list);
 
@@ -207,19 +240,15 @@ export const OnAComputer: Story = {
       await expect(getComputedStyle(dates).textAlign).toBe('end');
       await expect(box(dates).top).toBeCloseTo(box(title).top, 0);
       await expect(getComputedStyle(item).borderInlineStartWidth).toBe('0px');
-      await expectRingAroundLine(item, entry);
     }
+    await expectLineThroughRings(list, (item) => one(item, '.ds-timeline__entry'));
 
     const latest = one(at(list, 0), '.ds-timeline__entry');
     const last = one(at(list, 2), '.ds-timeline__entry');
-    await expect(getComputedStyle(latest).borderInlineStartColor).toBe(
-      tokenValue('color', '--ds-color-border-default')
-    );
     await expect(px(getComputedStyle(latest).paddingBlockEnd)).toBeCloseTo(
       length('--ds-space-10'),
       1
     );
-    await expect(getComputedStyle(last).borderInlineStartColor).toBe('rgba(0, 0, 0, 0)');
     await expect(getComputedStyle(last).paddingBlockEnd).toBe('0px');
     await expectRings(list);
     await expectNoSidewaysScroll();
