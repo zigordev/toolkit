@@ -108,7 +108,7 @@ Between the dump and the healthy API, the script renamed the live database `noti
 
 A real restore after damage differs in one way. It names a dump from before the damage, as `RESTORE_DUMP=<date>/<time>Z`, such as `2026-12-11/131700Z`, because a fresh dump would keep whatever is wrong in the rows. It loses what was written since that dump. When a migration did the damage, merge its revert right after the restore, because every deploy runs the migrations that the database lacks.
 
-A rebuild is timed from outside too. The rebuild of [platform#132](https://github.com/zigordev/platform/pull/132) on 2026-12-09 took 445 s: the products stopped answering at 17:35:54 UTC, the new host started at 17:36:40, and every product answered again at 17:43:19. [Measure the ten targets](https://github.com/zigordev/platform/blob/main/docs/measures.md#7-host-rebuild) has the probe for the next one.
+A rebuild is timed from outside too. The rebuild of [platform#132](https://github.com/zigordev/platform/pull/132) on 2026-12-09 took 445 s: the products stopped answering at 17:35:54 UTC, the new host started at 17:36:40, and every product answered again at 17:43:19. The section "Host rebuild" of [Measure the nine targets](https://github.com/zigordev/platform/blob/main/docs/measures.md) has the probe for the next one.
 
 ## How to check that it works, and what to do when it does not
 

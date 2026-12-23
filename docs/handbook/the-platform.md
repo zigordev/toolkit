@@ -130,19 +130,18 @@ Four kinds of change wait for the owner: an infrastructure change, a migration t
 
 ## How to check that it works, and what to do when it does not
 
-The platform counts as done when all ten targets hold.
+The platform counts as done when all nine targets hold. [Record 0097](../adr/0097-the-time-from-a-merge-to-production-is-not-a-target.md) says why the time from a merge to production is not one of them.
 
-| Measure                                                   | Target                                                     | How it is checked                                    |
-| --------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
-| A merge reaches production                                | In under 10 minutes                                        | The pipeline's own timing, on the platform dashboard |
-| The full check on the laptop                              | In under 10 minutes                                        | `pnpm check` prints its time                         |
-| Manual steps in a deploy                                  | None                                                       | The pipeline runs from merge to live by itself       |
-| A failed deploy                                           | Rolls back by itself, with no failed request               | The rollback drill                                   |
-| A new product, from the template to running on the laptop | In under 1 hour, with no change to `toolkit` or `platform` | Phase 7                                              |
-| Data lost in the worst case                               | At most 1 hour                                             | The alert on the age of the newest dump              |
-| The host, rebuilt from nothing with every app running     | Within 1 hour                                              | The rebuild drill                                    |
-| The newest backup                                         | Restored and checked every month                           | The restore test's metric                            |
-| Every rule                                                | Names the check that enforces it                           | The table in the core rules                          |
-| The monthly bill                                          | Within the budget for its size                             | The budget alarm                                     |
+| Measure                                                   | Target                                                     | How it is checked                              |
+| --------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
+| The full check on the laptop                              | In under 10 minutes                                        | `pnpm check` prints its time                   |
+| Manual steps in a deploy                                  | None                                                       | The pipeline runs from merge to live by itself |
+| A failed deploy                                           | Rolls back by itself, with no failed request               | The rollback drill                             |
+| A new product, from the template to running on the laptop | In under 1 hour, with no change to `toolkit` or `platform` | Phase 7                                        |
+| Data lost in the worst case                               | At most 1 hour                                             | The alert on the age of the newest dump        |
+| The host, rebuilt from nothing with every app running     | Within 1 hour                                              | The rebuild drill                              |
+| The newest backup                                         | Restored and checked every month                           | The restore test's metric                      |
+| Every rule                                                | Names the check that enforces it                           | The table in the core rules                    |
+| The monthly bill                                          | Within the budget for its size                             | The budget alarm                               |
 
 When a check is red, the change goes back to its author. When `main` is red, it is fixed or reverted before any other work. A version that fails its health gate never receives traffic, and one that answers wrongly from outside is rolled back.
