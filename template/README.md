@@ -240,12 +240,12 @@ The mobile app's account screen shows "Send a test notification" once notificati
 3. A person may ask once a minute. `limitEachCaller` of [`@zigordev/api`](../packages/api/README.md) counts each person, and each route, on its own, and the limit for each address that every route has stays in force. A second press within the minute gets 429 with `Retry-After`.
 4. The service answers on the app's outcome topic, where the consumer that reads the emails' outcomes reads the pushes' too. When FCM says that a phone's token is no longer registered, or is no token, as `unregistered` or `invalid_token`, the consumer deletes that phone in the same transaction, so the next push goes only to phones that still listen. Every other failure stays a warning in the log.
 
-| Log event        | Level | Fields                                                     | Written when                                                                             |
-| ---------------- | ----- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `push.requested` | info  | `requestId`, `deviceId`, `template`                        | The request is saved in the outbox                                                       |
-| `push.sent`      | info  | `requestId`, `deviceId`, `attempts`                        | The notifications service says FCM took it                                               |
-| `push.failed`    | info  | `requestId`, `deviceId`, `attempts`, `reason`, `forgotten` | FCM says the phone is gone. `forgotten` says whether the API still had it and deleted it |
-| `push.failed`    | warn  | `requestId`, `deviceId`, `attempts`, `reason`              | The notifications service says it will never send it, for any other reason               |
+| Log event        | Level | Fields                                                     | Written when                                                                                                                 |
+| ---------------- | ----- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `push.requested` | info  | `requestId`, `deviceId`, `template`                        | The request is saved in the outbox                                                                                           |
+| `push.sent`      | info  | `requestId`, `deviceId`, `attempts`                        | The notifications service says FCM took it                                                                                   |
+| `push.failed`    | info  | `requestId`, `deviceId`, `attempts`, `reason`, `forgotten` | FCM says the phone is gone, once the phone's deletion is saved. `forgotten` says whether the API still had it and deleted it |
+| `push.failed`    | warn  | `requestId`, `deviceId`, `attempts`, `reason`              | The notifications service says it will never send it, for any other reason                                                   |
 
 No line carries a token, a title or a body. Sent means that FCM took the push, not that the phone showed it: the phone may be off, or its notifications turned off.
 

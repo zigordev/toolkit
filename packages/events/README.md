@@ -73,7 +73,7 @@ A consumer belongs to a group, which is the app's name for one job. Kafka gives 
 The consumer handles one message at a time:
 
 1. It reads the message. A message that is not JSON, not an event, an event it does not know, or data that breaks the schema goes to the dead-letter topic at once, because trying again cannot fix it.
-2. In one transaction, it writes the group and the event's id into `events_handled`, and calls the handler. When the id is already there, it skips the event. When the handler throws, the transaction rolls back, so nothing of the failed try is kept.
+2. In one transaction, it writes the group and the event's id into `events_handled`, and calls the handler. When the id is already there, it skips the event. When the handler throws, the transaction rolls back, so nothing of the failed try is kept. Work the handler gave to `afterCommit` runs once the transaction has committed, in the order given, and the work of a failed try never runs.
 3. A failed try is tried again after 1, 5 and 25 seconds. After the fourth failure, the message goes to the dead-letter topic.
 4. It commits the offset, so the group moves on.
 
@@ -106,15 +106,16 @@ An empty poll of the outbox starts no trace, as the platform's rule for backgrou
 
 The labels are the standard names of OpenTelemetry: `messaging.destination.name` for the topic and `messaging.consumer.group.name` for the group. The app's name comes with every metric, as it does for all telemetry.
 
-| Log event                    | Level | Means                                                                                                     |
-| ---------------------------- | ----- | --------------------------------------------------------------------------------------------------------- |
-| `events.relay_failed`        | warn  | A send to Kafka failed. The events stay in the outbox                                                     |
-| `events.handling_retried`    | warn  | A handler failed, and the consumer will try again                                                         |
-| `events.dead_lettered`       | error | A handler failed for the last time, and the message was set aside                                         |
-| `events.message_rejected`    | error | A message could not be read, and was set aside at once                                                    |
-| `events.consumer_restarting` | warn  | A consumer lost Kafka, and starts again after a pause                                                     |
-| `events.topic_missing`       | error | Kafka answered that a topic a consumer reads does not exist. It is logged once, until the consumer starts |
-| `events.prune_failed`        | warn  | Old rows of `events_handled` could not be deleted this hour                                               |
+| Log event                    | Level | Means                                                                                                                        |
+| ---------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `events.relay_failed`        | warn  | A send to Kafka failed. The events stay in the outbox                                                                        |
+| `events.handling_retried`    | warn  | A handler failed, and the consumer will try again                                                                            |
+| `events.dead_lettered`       | error | A handler failed for the last time, and the message was set aside                                                            |
+| `events.message_rejected`    | error | A message could not be read, and was set aside at once                                                                       |
+| `events.consumer_restarting` | warn  | A consumer lost Kafka, and starts again after a pause                                                                        |
+| `events.topic_missing`       | error | Kafka answered that a topic a consumer reads does not exist. It is logged once, until the consumer starts                    |
+| `events.prune_failed`        | warn  | Old rows of `events_handled` could not be deleted this hour                                                                  |
+| `events.after_commit_failed` | error | Work a handler gave to `afterCommit` failed after its transaction committed. The event stays handled, and is not tried again |
 
 The events give an app two health parts:
 
@@ -194,8 +195,9 @@ const events = startEvents({
       group: 'notes-api.counts',
       topics: ['notes.events'],
       events: [noteCreated],
-      handle: async (event, { tx }) => {
+      handle: async (event, { tx, afterCommit }) => {
         await tx.update(counts).set({ notes: sql`${counts.notes} + 1` });
+        afterCommit?.(() => logger.info({ event: 'note.counted', noteId: event.data.noteId }));
       },
     }),
   ],
@@ -207,6 +209,7 @@ app.addHook('onClose', () => events.stop());
 
 - The handler's type knows every event the consumer lists, so `event.data.noteId` is typed.
 - The handler does its work through `tx`, so its work and the mark that the event was handled commit together.
+- `afterCommit` runs work once that commit is done, and never for a try that failed. A log line that says what the handler saved goes there, so the log never names a change that the database has not kept. Work that throws is logged as `events.after_commit_failed`, and the event stays handled. The consumer always gives `afterCommit`. Its type marks it optional only so that a test can still build a context by hand without it, as tests written before it do.
 - `addToOutbox` gives each event a random id, and returns the event. `id` gives it one instead, which has to be a UUID. Every reader skips an id it has handled, so two events saved with the same id count as one: a key that makes a retry safe can become the id.
 - `relay: false` leaves the relay out, for an app that only reads. `relay: { interval, batchSize }` changes how often it polls and how much it takes.
 - `retryDelays` changes the pauses between tries, and `deadLetterTopicOf` names the dead-letter topic.
@@ -228,7 +231,7 @@ await createTopics(connection, [topic, deadLetterTopicOf(topic)]);
 
 ## How to check that it works
 
-`pnpm exec vitest run --project events --project events:db` in `toolkit` runs this package's tests. The second project needs Docker, and runs every path above against a real Kafka and a real PostgreSQL: the send, the rollback, a duplicate, a retry, the dead-letter topic for a failure and for a message it cannot read, a stop during a pause, the trace across Kafka, the metrics and the health part.
+`pnpm exec vitest run --project events --project events:db` in `toolkit` runs this package's tests. The second project needs Docker, and runs every path above against a real Kafka and a real PostgreSQL: the send, the rollback, a duplicate, a retry, work after the commit, the dead-letter topic for a failure and for a message it cannot read, a stop during a pause, the trace across Kafka, the metrics and the health part.
 
 | What you see                                                            | What it means, and what to do                                                                                                                                                                       |
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -13,13 +13,6 @@ import { notificationOutcomes, notificationTopicsOf } from './notifications.ts';
 
 const topics = notificationTopicsOf('template-api');
 const tx = {} as Database;
-const context: HandleContext = {
-  tx,
-  topic: topics.outcomes,
-  partition: 0,
-  offset: 0n,
-  attempt: 1,
-};
 const requestId = '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
 const deviceId = '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c';
 const at = '2026-12-10T10:00:00.000Z';
@@ -27,6 +20,7 @@ const at = '2026-12-10T10:00:00.000Z';
 function consumerWith(forgotten = true) {
   const logs = captureLogs();
   const forgets: [Database, string][] = [];
+  const afterwards: (() => void | Promise<void>)[] = [];
   const consumer = notificationOutcomes({
     topics,
     logger: createLogger({ service: 'test', destination: logs }),
@@ -35,7 +29,22 @@ function consumerWith(forgotten = true) {
       return forgotten;
     },
   });
-  return { consumer, logs, forgets };
+  const context: HandleContext = {
+    tx,
+    topic: topics.outcomes,
+    partition: 0,
+    offset: 0n,
+    attempt: 1,
+    afterCommit: (work) => {
+      afterwards.push(work);
+    },
+  };
+  const commit = async () => {
+    for (const work of afterwards.splice(0)) {
+      await work();
+    }
+  };
+  return { consumer, context, commit, logs, forgets };
 }
 
 function failedPush(reason: PushFailureReason) {
@@ -67,7 +76,7 @@ describe('notificationOutcomes', () => {
   });
 
   it('logs a sent email as information, and a failed one as a warning with its reason', async () => {
-    const { consumer, logs } = consumerWith();
+    const { consumer, context, logs } = consumerWith();
 
     await consumer.handle(
       createEnvelope(emailSent, { requestId, sentAt: at, attempts: 1 }),
@@ -99,7 +108,7 @@ describe('notificationOutcomes', () => {
   });
 
   it('logs a sent push as information, with its device, and forgets nothing', async () => {
-    const { consumer, logs, forgets } = consumerWith();
+    const { consumer, context, logs, forgets } = consumerWith();
 
     await consumer.handle(
       createEnvelope(pushSent, { requestId, deviceId, sentAt: at, attempts: 2 }),
@@ -113,13 +122,17 @@ describe('notificationOutcomes', () => {
   });
 
   it.each(['unregistered', 'invalid_token'] as const)(
-    'forgets the phone in the same transaction when Firebase calls its token %s',
+    'forgets the phone in the same transaction when Firebase calls its token %s, and logs it only once that transaction commits',
     async (reason) => {
-      const { consumer, logs, forgets } = consumerWith();
+      const { consumer, context, commit, logs, forgets } = consumerWith();
 
       await consumer.handle(failedPush(reason), context);
 
       expect(forgets).toEqual([[tx, deviceId]]);
+      expect(logs.find('push.failed')).toEqual([]);
+
+      await commit();
+
       expect(logs.find('push.failed')).toEqual([
         expect.objectContaining({
           level: 'info',
@@ -134,9 +147,10 @@ describe('notificationOutcomes', () => {
   );
 
   it('says so when the phone was gone already', async () => {
-    const { consumer, logs } = consumerWith(false);
+    const { consumer, context, commit, logs } = consumerWith(false);
 
     await consumer.handle(failedPush('unregistered'), context);
+    await commit();
 
     expect(logs.find('push.failed')).toEqual([expect.objectContaining({ forgotten: false })]);
   });
@@ -144,7 +158,7 @@ describe('notificationOutcomes', () => {
   it.each(['rejected', 'not_configured', 'attempts_exhausted', 'retry_limit_reached'] as const)(
     'keeps the phone and warns when a push fails as %s',
     async (reason) => {
-      const { consumer, logs, forgets } = consumerWith();
+      const { consumer, context, logs, forgets } = consumerWith();
 
       await consumer.handle(failedPush(reason), context);
 
