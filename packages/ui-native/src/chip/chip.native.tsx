@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, Text, View } from 'react-native';
+import { IconColorContext } from '../icon/color.ts';
+import { Icon } from '../icon/icon.native.tsx';
 import { useTokens } from '../theme.native.tsx';
 import { type ChipStyles, chipGroupStyles, chipStyles } from './style.ts';
 
@@ -29,7 +31,7 @@ export interface ChipGroupProps {
 
 function face(children: ReactNode, lead: ReactNode, styles: ChipStyles) {
   return (
-    <>
+    <IconColorContext value={styles.label.color}>
       {lead === undefined || lead === null || lead === false ? null : (
         <View style={styles.lead}>{lead}</View>
       )}
@@ -40,7 +42,7 @@ function face(children: ReactNode, lead: ReactNode, styles: ChipStyles) {
       ) : (
         children
       )}
-    </>
+    </IconColorContext>
   );
 }
 
@@ -86,7 +88,9 @@ export function ToggleChip({
       }}
       style={({ pressed }) => look(pressed).chip}
     >
-      {({ pressed }) => face(children, lead, look(pressed))}
+      {({ pressed }) =>
+        face(children, checked ? <Icon name="check" size="sm" /> : lead, look(pressed))
+      }
     </Pressable>
   );
 }

@@ -27,7 +27,7 @@ export interface RadioStyles {
 export interface RadioCardStyles {
   readonly card: ViewStyle;
   readonly lead: ViewStyle;
-  readonly title: TextStyle;
+  readonly title: TextStyle & { readonly color: string };
 }
 
 export interface RadioGroupStyles {

@@ -1,5 +1,6 @@
 import { Children, isValidElement, type ReactNode, useState } from 'react';
 import { Pressable, type PressableProps, Text, View } from 'react-native';
+import { IconColorContext } from '../icon/color.ts';
 import { listRowStyles } from '../list/style.ts';
 import { useTokens } from '../theme.native.tsx';
 import {
@@ -90,7 +91,11 @@ export function RadioCard({
         const styles = look(pressed);
         return (
           <>
-            {filled(lead) ? <View style={styles.lead}>{lead}</View> : null}
+            {filled(lead) ? (
+              <IconColorContext value={styles.title.color}>
+                <View style={styles.lead}>{lead}</View>
+              </IconColorContext>
+            ) : null}
             {typeof children === 'string' ? <Text style={styles.title}>{children}</Text> : children}
             <Mark styles={mark} checked={checked} />
           </>
@@ -129,7 +134,11 @@ export function RadioRow({
         return (
           <>
             <Mark styles={mark} checked={checked} />
-            {filled(lead) ? <View style={styles.lead}>{lead}</View> : null}
+            {filled(lead) ? (
+              <IconColorContext value={tokens['color-fg-muted']}>
+                <View style={styles.lead}>{lead}</View>
+              </IconColorContext>
+            ) : null}
             <View style={styles.text}>
               {typeof title === 'string' ? <Text style={styles.title}>{title}</Text> : title}
             </View>

@@ -1,4 +1,4 @@
-import { Chip, ChipGroup, ToggleChip } from '@zigordev/ui-native';
+import { Chip, ChipGroup, Icon, ToggleChip } from '@zigordev/ui-native';
 import { useState } from 'react';
 import type { Part } from './gallery';
 
@@ -15,13 +15,19 @@ function Rooms() {
       {rooms.map((room) => (
         <ToggleChip
           key={room}
+          lead={<Icon name="house" size="sm" />}
           checked={chosen.includes(room)}
           onChange={(checked) => choose(room, checked)}
         >
           {room}
         </ToggleChip>
       ))}
-      <ToggleChip checked={false} onChange={() => undefined} disabled>
+      <ToggleChip
+        lead={<Icon name="house" size="sm" />}
+        checked={false}
+        onChange={() => undefined}
+        disabled
+      >
         Garden
       </ToggleChip>
     </ChipGroup>
@@ -44,8 +50,12 @@ function Result() {
 function Actions() {
   return (
     <ChipGroup label="New home">
-      <Chip onPress={() => undefined}>Add a room</Chip>
-      <Chip disabled>Add a garden</Chip>
+      <Chip lead={<Icon name="plus" size="sm" />} onPress={() => undefined}>
+        Add a room
+      </Chip>
+      <Chip lead={<Icon name="plus" size="sm" />} disabled>
+        Add a garden
+      </Chip>
     </ChipGroup>
   );
 }
