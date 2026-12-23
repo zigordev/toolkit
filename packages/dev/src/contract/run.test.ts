@@ -33,6 +33,7 @@ interface World {
   upFails: boolean;
   agentSilent: boolean;
   health: Answer;
+  unhealthyAnswers: number;
   movedAnswersAfter: number;
   bareStates: string[];
   received: Received[][];
@@ -55,6 +56,10 @@ interface World {
 const ok: Outcome = { status: 0, stdout: '', stderr: '' };
 const line = JSON.stringify({ level: 'info', event: 'service.started' });
 const healthy: Answer = { status: 200, body: '{"status":"ok","version":"local"}' };
+const unhealthy: Answer = {
+  status: 503,
+  body: '{"status":"error","service":"gpool-api","version":"local","components":{"database":{"status":"up"},"flags":{"status":"down"}}}',
+};
 const version = `\${VERSION:-local}`;
 const drainCheck = 'test ! -e /tmp/drain && wget -q -T 4 -O /dev/null http://127.0.0.1:3000/health';
 
@@ -121,6 +126,7 @@ beforeEach(() => {
     upFails: false,
     agentSilent: false,
     health: healthy,
+    unhealthyAnswers: 0,
     movedAnswersAfter: 0,
     bareStates: ['exited 1'],
     received: [sent('gpool-api', 'gpool-web')],
@@ -239,6 +245,10 @@ const docker: Run = (command, args) => {
       return text(
         JSON.stringify(world.movedAnswersAfter < 0 ? healthy : { status: 0, body: 'fetch failed' })
       );
+    }
+    if (call.endsWith(':3000/health') && world.unhealthyAnswers > 0) {
+      world.unhealthyAnswers -= 1;
+      return text(JSON.stringify(unhealthy));
     }
     return text(JSON.stringify(world.health));
   }
@@ -548,6 +558,27 @@ describe('the contract command', () => {
       '  broken  3  started with another PORT, GET /health there gave no answer (fetch failed), so it does not listen on the port it is given\n'
     );
     expect(clock).toBeGreaterThanOrEqual(60_000);
+  });
+
+  it('asks /health again until it answers 200, as when a part of the app answered slowly on a busy runner on 2026-12-18 and 2026-12-22', () => {
+    world.unhealthyAnswers = 3;
+
+    expect(run()).toBe(0);
+
+    expect(called(/ ask http:\/\/gpool-(api|web):3000\/health$/)).toHaveLength(5);
+    expect(output).not.toContain('broken');
+  });
+
+  it('gives /health 10 seconds, then finds promise 3 broken, with the body of its last answer', () => {
+    world.unhealthyAnswers = Number.POSITIVE_INFINITY;
+
+    expect(run()).toBe(1);
+
+    expect(output).toContain(
+      `  broken  3  GET /health on port 3000 answered 503, not 200, and said ${unhealthy.body}\n`
+    );
+    expect(called(/ ask http:\/\/gpool-api:3000\/health$/)).toHaveLength(41);
+    expect(clock).toBeGreaterThanOrEqual(20_000);
   });
 
   it('gives an app without settings 15 seconds to stop, then finds promise 2 broken', () => {

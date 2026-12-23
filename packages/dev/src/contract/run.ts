@@ -205,6 +205,14 @@ export function contract(io: ContractIo): number {
         []
       );
     const healthAt = (host: string, port: string): Answer => ask(`http://${host}:${port}/health`);
+    const healthWithin = (seconds: number, host: string, port: string): Answer => {
+      let last = noAnswer;
+      until(seconds, () => {
+        last = healthAt(host, port);
+        return last.status === 200 ? last : undefined;
+      });
+      return last;
+    };
     const drainOf = (container: string): Drain => {
       const test =
         parsed<string[] | null>(
@@ -240,7 +248,7 @@ export function contract(io: ContractIo): number {
       const query = `email=${visitor.email}&code=${visitor.code}`;
       ask(`http://${app.service}:${app.port}/?${query}`, 'visitor');
       ask(`http://${app.service}:${app.port}/contract-probe?${query}`, 'visitor');
-      const health = healthAt(app.service, app.port);
+      const health = healthWithin(10, app.service, app.port);
 
       const moved = `${project}-${app.service}-moved`;
       const other = String(Number(app.port) + 1);
@@ -256,11 +264,7 @@ export function contract(io: ContractIo): number {
         `PORT=${other}`,
         app.service
       );
-      const movedHealth =
-        until(30, () => {
-          const answer = healthAt(moved, other);
-          return answer.status === 200 ? answer : undefined;
-        }) ?? healthAt(moved, other);
+      const movedHealth = healthWithin(30, moved, other);
       docker('rm', '--force', moved);
 
       const bare = `${project}-${app.service}-bare`;

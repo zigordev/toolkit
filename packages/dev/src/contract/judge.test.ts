@@ -104,8 +104,18 @@ describe('judge', () => {
     );
   });
 
+  const long = `{"status":"error","service":"${'a'.repeat(420)}"}`;
+
   it.each([
-    [{ status: 503, body: '{"status":"error"}' }, 'answered 503, not 200'],
+    [
+      {
+        status: 503,
+        body: '{"status":"error","service":"gpool-api","version":"local","components":{"database":{"status":"up"},"flags":{"status":"down"}}}',
+      },
+      'answered 503, not 200, and said {"status":"error","service":"gpool-api","version":"local","components":{"database":{"status":"up"},"flags":{"status":"down"}}}',
+    ],
+    [{ status: 502, body: ' \n' }, 'answered 502, not 200, with no body'],
+    [{ status: 503, body: long }, `answered 503, not 200, and said ${long.slice(0, 400)}...`],
     [
       { status: 200, body: 'ok' },
       'answered 200, with a body that names no status of ok or degraded',
