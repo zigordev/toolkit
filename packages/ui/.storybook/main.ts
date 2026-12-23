@@ -10,6 +10,7 @@ export const prebundled = [
   '@base-ui/react/menu',
   '@base-ui/react/use-render',
   'lucide-react',
+  'react-dom',
   'react-dom/server',
 ];
 

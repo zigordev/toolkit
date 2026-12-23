@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { type ComponentPropsWithRef, useMemo, useState } from 'react';
+import { type ComponentPropsWithRef, type ReactNode, useMemo, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { expect, fn, screen, waitFor, within } from 'storybook/test';
@@ -231,6 +231,16 @@ function Demo({ size = 'lg', switchAt, askable = true, slow = false }: DemoProps
   );
 }
 
+function BetweenLinks({ children }: { readonly children: ReactNode }) {
+  return (
+    <>
+      <a href="#home">Home</a>
+      {children}
+      <a href="#projects">Projects</a>
+    </>
+  );
+}
+
 const sitePlaces: Place[] = [
   { href: '/experience', label: 'Experience', icon: 'briefcase' },
   { href: '/projects', label: 'Projects', icon: 'layers' },
@@ -351,6 +361,36 @@ function popupBox() {
   const popup = document.querySelector<HTMLElement>('.ds-search-bar__popup');
   if (!popup) throw new Error('The list of results is missing');
   return popup;
+}
+
+function watchWhereFocusLands() {
+  const hidden: string[] = [];
+  const record = (event: FocusEvent) => {
+    if (!(event.target instanceof HTMLElement)) return;
+    if (event.target.closest('[aria-hidden="true"]')) hidden.push(event.target.outerHTML);
+  };
+  document.addEventListener('focusin', record);
+  return {
+    landedOnHidden: () => {
+      document.removeEventListener('focusin', record);
+      return hidden;
+    },
+  };
+}
+
+async function answerShown(canvas: { getByRole: typeof screen.getByRole }, userEvent: Keys) {
+  const input = canvas.getByRole('combobox', { name: 'Search' });
+  await userEvent.click(input);
+  await userEvent.type(input, 'kafka{Enter}');
+  const popup = await popupShown();
+  await within(popup).findByText('Answer by an AI assistant');
+  return { input, popup };
+}
+
+interface Keys {
+  readonly click: (element: Element) => Promise<void>;
+  readonly type: (element: Element, text: string) => Promise<void>;
+  readonly keyboard: (text: string) => Promise<void>;
 }
 
 function descriptionOf(option: HTMLElement) {
@@ -540,6 +580,71 @@ export const EscapeAndOutsideClose: Story = {
   },
 };
 
+export const TabClosesTheResultsFirst: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => (
+    <BetweenLinks>
+      <Demo />
+    </BetweenLinks>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole('combobox', { name: 'Search' });
+    const watch = watchWhereFocusLands();
+    await userEvent.click(input);
+    await userEvent.type(input, 'kafka');
+    await listShown();
+    await userEvent.keyboard('{Tab}');
+    await expect(canvas.getByRole('button', { name: 'Ask' })).toHaveFocus();
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
+    await userEvent.click(input);
+    await listShown();
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    await expect(canvas.getByRole('link', { name: 'Home' })).toHaveFocus();
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    await expect(watch.landedOnHidden()).toEqual([]);
+  },
+};
+
+export const TabThroughTheAnswer: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => (
+    <BetweenLinks>
+      <Demo />
+    </BetweenLinks>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const { input, popup } = await answerShown(canvas, userEvent);
+    const watch = watchWhereFocusLands();
+    await userEvent.keyboard('{Tab}');
+    await expect(within(popup).getByRole('link', { name: 'Notifications service' })).toHaveFocus();
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    await expect(input).toHaveFocus();
+    await expect(within(popupBox()).getByText('Answer by an AI assistant')).toBeVisible();
+    await userEvent.keyboard('{Tab}{Tab}{Tab}');
+    await expect(within(popup).getByRole('button', { name: 'New question' })).toHaveFocus();
+    await userEvent.keyboard('{Tab}');
+    await expect(canvas.getByRole('button', { name: 'Ask' })).toHaveFocus();
+    await waitFor(() => expect(document.querySelector('.ds-search-bar__popup')).toBeNull());
+    await userEvent.keyboard('{Tab}');
+    await expect(canvas.getByRole('link', { name: 'Projects' })).toHaveFocus();
+    await expect(watch.landedOnHidden()).toEqual([]);
+  },
+};
+
+export const EscapeInTheAnswer: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  play: async ({ canvas, userEvent }) => {
+    const { input, popup } = await answerShown(canvas, userEvent);
+    await userEvent.keyboard('{Tab}{Tab}');
+    await expect(within(popup).getByRole('link', { name: 'Northwind' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(document.querySelector('.ds-search-bar__popup')).toBeNull());
+    await expect(input).toHaveFocus();
+    await expect(openChanged).toHaveBeenLastCalledWith(false);
+  },
+};
+
 export const SmallComputer: Story = {
   globals: { viewport: { value: 'laptop', isRotated: false } },
   play: async ({ canvas, userEvent }) => {
@@ -582,6 +687,12 @@ export const Phone: Story = {
     await expect(close.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
     await expect(within(sheet).getByRole('group', { name: 'Try asking' })).toBeVisible();
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+    await userEvent.keyboard('{Tab}');
+    await expect(close).toHaveFocus();
+    await userEvent.keyboard('{Tab}');
+    await expect(input).toHaveFocus();
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    await expect(close).toHaveFocus();
 
     await userEvent.keyboard('{Escape}');
     await sheetGone();
