@@ -263,6 +263,7 @@ async function expectRows(list: HTMLElement[]) {
   }
   for (const item of list) {
     await expect(getComputedStyle(item, '::before').content).toBe('none');
+    await expect(getComputedStyle(item, '::after').content).toBe('none');
     await expect(getComputedStyle(item).borderInlineStartWidth).toBe('0px');
     const dates = getComputedStyle(one(item, '.ds-timeline__dates'));
     await expect(dates.fontFamily).toBe(tokenValue('font-family', '--ds-font-family-mono'));

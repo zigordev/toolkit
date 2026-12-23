@@ -141,7 +141,8 @@
     padding-block-end: 0;
   }
 
-  .ds-timeline[data-variant="rows"] > .ds-timeline__item::before {
+  .ds-timeline[data-variant="rows"] > .ds-timeline__item::before,
+  .ds-timeline[data-variant="rows"] > .ds-timeline__item::after {
     content: none;
   }
 
