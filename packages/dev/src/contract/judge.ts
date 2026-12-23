@@ -63,9 +63,9 @@ function broken(promise: number, detail: string): Verdict {
   return { promise, kept: false, detail };
 }
 
-function short(text: string): string {
+function short(text: string, limit = 120): string {
   const line = text.trim().split('\n')[0] ?? '';
-  return line.length > 120 ? `${line.slice(0, 120)}...` : line;
+  return line.length > limit ? `${line.slice(0, limit)}...` : line;
 }
 
 function isRoot(user: string): boolean {
@@ -112,9 +112,13 @@ function said(answer: Answer): string {
   if (answer.status === 0) {
     return `gave no answer (${short(answer.body)})`;
   }
-  return answer.status === 200
-    ? 'answered 200, with a body that names no status of ok or degraded'
-    : `answered ${answer.status}, not 200`;
+  if (answer.status === 200) {
+    return 'answered 200, with a body that names no status of ok or degraded';
+  }
+  const body = short(answer.body, 400);
+  return body === ''
+    ? `answered ${answer.status}, not 200, with no body`
+    : `answered ${answer.status}, not 200, and said ${body}`;
 }
 
 function health(evidence: Evidence): Verdict {
