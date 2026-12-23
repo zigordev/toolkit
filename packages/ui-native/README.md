@@ -50,7 +50,7 @@ The design system's components for React Native: the Button, the form fields, th
 - **The code input.** The web lines its digits up with its boxes through a font of one width, and the phones show the system font. So `CodeInput` lays one field the screen does not show over six boxes it draws, each with its digit. The one field keeps the phone's own code autofill, paste and delete. It keeps digits only, up to six, and a code the phone fills in twice stays one code. With no cursor to see, the box the next digit goes into takes the focus ring.
 - **What the phone leaves out.** A `Segment` and a `ListRow` are buttons with `onPress`, with no link form, because the app does its own navigation. A plain `ListRow`, without `onPress`, can hold a small button at its end, and a row that is a button holds none.
 - **The font.** The phones show the system font for now. Loading the font that the tokens name comes with a later part.
-- **The safe area.** The sheet, the toasts and the top bar sit outside the screen's scroll view, so they read the room that the phone's own bars take from `react-native-safe-area-context`, on both phones. Every Expo Router app has it, with its provider at the root.
+- **The safe area.** The sheet, the toasts, the top bar and the bottom bar sit outside the screen's scroll view, so they read the room that the phone's own bars take from `react-native-safe-area-context`, on both phones. Every Expo Router app has it, with its provider at the root.
 
 ## How to use it
 
@@ -178,11 +178,7 @@ toast.show({ message: 'Note deleted', action: { label: 'Undo', onPress: restore 
 
 ### The top bar
 
-`TopBar` takes the web's `start`, `nav` and `end`. It is the header of Expo Router's tabs, so it adds the status bar's height above itself, and the room of a notch at either side:
-
-```tsx
-<Tabs screenOptions={{ header: () => <TopBar start={<Logo />} end={<AccountButton />} /> }} />;
-```
+`TopBar` takes the web's `start`, `nav` and `end`. It is the header of Expo Router's tabs, as the bottom bar's example below shows, so it adds the status bar's height above itself, and the room of a notch at either side.
 
 - **Its look.** One row that wraps, with 12 points between the start, the nav and the end, and a hairline below, on the page colour, as on the web.
 - **What the screen reader hears.** The bar is a toolbar. Each control in it says its own role.
@@ -192,6 +188,16 @@ toast.show({ message: 'Note deleted', action: { label: 'Undo', onPress: restore 
 `AppNav` takes the web's `label`, `places`, `pathname` and `rail`. In place of the web's links it takes `onSelect`, which gets the pressed place. An app gives it to Expo Router's tabs as their `tabBar`, and handles a press as Expo Router's own bar does: it sends the `tabPress` event through the bar's `emitter`, and then moves with `navigateToTab`. A press on the tab that shows already only sends the event, which scrolls its screen back to the top with `useScrollToTop`, or takes its stack back to its first screen. Expo Router names a tab's route after its file, so the place `/picks` is the route `picks`, and `/` is `index`. It draws only the tabs that the layout declares, and nothing at all when the layout declares none, so the layout has one `Tabs.Screen` for each place:
 
 ```tsx
+import { AppNav, type Place, TopBar } from '@zigordev/ui-native';
+import { usePathname } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
+import { useWindowDimensions } from 'react-native';
+
+const places: readonly Place[] = [
+  { href: '/', label: 'Home', icon: 'house' },
+  { href: '/picks', label: 'Picks', icon: 'list-checks' },
+];
+
 function routeOf(place: Place): string {
   return place.href === '/' ? 'index' : place.href.slice(1);
 }
@@ -201,7 +207,10 @@ export default function TabsLayout() {
   const wide = useWindowDimensions().width >= 600;
   return (
     <Tabs
-      screenOptions={{ headerShown: false, tabBarPosition: wide ? 'left' : 'bottom' }}
+      screenOptions={{
+        header: () => <TopBar start={<Logo />} end={<AccountButton />} />,
+        tabBarPosition: wide ? 'left' : 'bottom',
+      }}
       tabBar={({ state, emitter, navigateToTab }) => (
         <AppNav
           label="Main"
