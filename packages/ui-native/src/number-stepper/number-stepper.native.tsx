@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { Button } from '../button/button.native.tsx';
 import { Icon } from '../icon/icon.native.tsx';
 import type { IconName } from '../icon/names.ts';
+import { FieldInput } from '../text-field/field-input.native.tsx';
 import { useTokens } from '../theme.native.tsx';
 import { canStep, parsed, type StepDirection, shown, stepped } from './stepper.ts';
 import { type NumberStepperSize, numberStepperStyles } from './style.ts';
@@ -76,9 +77,9 @@ export function NumberStepper({
   return (
     <View style={styles.group} {...(testID === undefined ? {} : { testID })}>
       {button(-1, decrementLabel, 'minus')}
-      <TextInput
+      <FieldInput
+        reach={styles.inputHitSlop}
         accessibilityLabel={label}
-        hitSlop={{ top: styles.inputHitSlop, bottom: styles.inputHitSlop }}
         keyboardType="number-pad"
         editable={!(disabled || readOnly)}
         placeholderTextColor={styles.placeholder}
