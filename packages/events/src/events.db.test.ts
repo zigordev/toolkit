@@ -371,6 +371,103 @@ describe('the consumer', () => {
     );
   });
 
+  it('runs the work a handler gives afterCommit once its transaction has committed, and drops the work of a failed try', async () => {
+    const topic = await freshTopic('notes');
+    const runs: { attempt: number; saved: number }[] = [];
+    await withEvents(
+      {
+        connection: connection(),
+        db,
+        logger,
+        relay: { interval: 50 },
+        consumers: [
+          defineConsumer({
+            group: uniqueTopic('group'),
+            topics: [topic],
+            events: [noteCreated],
+            retryDelays: [20],
+            handle: async (event, { attempt, afterCommit }) => {
+              afterCommit?.(async () => {
+                const saved = await db
+                  .select()
+                  .from(handledEvents)
+                  .where(eq(handledEvents.eventId, event.id));
+                runs.push({ attempt, saved: saved.length });
+              });
+              if (attempt === 1) {
+                throw new Error('the database was busy');
+              }
+            },
+          }),
+        ],
+      },
+      async () => {
+        await addToOutbox(db, { topic, event: noteCreated, data: { noteId, title: 'x' } });
+
+        await waitFor(
+          async () => (await pointOf('messaging.client.consumed.messages', topic))?.value === 1
+        );
+        expect(runs).toEqual([{ attempt: 2, saved: 1 }]);
+      }
+    );
+  });
+
+  it('logs work after the commit that fails, runs the rest, and keeps the event handled', async () => {
+    const topic = await freshTopic('notes');
+    const group = uniqueTopic('group');
+    const runs: string[] = [];
+    await withEvents(
+      {
+        connection: connection(),
+        db,
+        logger,
+        relay: { interval: 50 },
+        consumers: [
+          defineConsumer({
+            group,
+            topics: [topic],
+            events: [noteCreated],
+            retryDelays: [20],
+            handle: async (_event, { afterCommit }) => {
+              afterCommit?.(() => {
+                throw new Error('the log was closed');
+              });
+              afterCommit?.(async () => {
+                runs.push('the next work');
+              });
+            },
+          }),
+        ],
+      },
+      async () => {
+        const envelope = await addToOutbox(db, {
+          topic,
+          event: noteCreated,
+          data: { noteId, title: 'x' },
+        });
+
+        await waitFor(
+          async () => (await pointOf('messaging.client.consumed.messages', topic))?.value === 1
+        );
+        expect(runs).toEqual(['the next work']);
+        expect(linesOf('events.after_commit_failed', topic)).toEqual([
+          expect.objectContaining({
+            level: 'error',
+            group,
+            eventId: envelope.id,
+            type: 'note.created',
+            attempt: 1,
+          }),
+        ]);
+        expect(linesOf('events.handling_retried', topic)).toEqual([]);
+        expect((await pointOf('zigordev.events.retries', topic))?.value).toBe(0);
+        expect(
+          await db.select().from(handledEvents).where(eq(handledEvents.eventId, envelope.id))
+        ).toHaveLength(1);
+      }
+    );
+  });
+
   it('moves an event to the dead-letter topic once its retries run out', async () => {
     const topic = await freshTopic('notes');
     let calls = 0;

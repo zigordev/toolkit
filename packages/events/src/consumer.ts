@@ -28,12 +28,15 @@ import {
   processAttributes,
 } from './telemetry.ts';
 
+type AfterCommitWork = () => void | Promise<void>;
+
 export interface HandleContext {
   readonly tx: Database;
   readonly topic: string;
   readonly partition: number;
   readonly offset: bigint;
   readonly attempt: number;
+  readonly afterCommit?: (work: AfterCommitWork) => void;
 }
 
 export interface ConsumerDefinition<
@@ -185,12 +188,36 @@ export function runConsumer(options: RunConsumerOptions): RunningConsumer {
     });
   };
 
+  const runAfterCommit = async (
+    afterwards: readonly AfterCommitWork[],
+    event: EventsOf<readonly EventDefinition[]>,
+    message: Incoming,
+    number: number
+  ): Promise<void> => {
+    for (const work of afterwards) {
+      try {
+        await work();
+      } catch (error) {
+        logger.error({
+          event: 'events.after_commit_failed',
+          topic: message.topic,
+          group,
+          eventId: event.id,
+          type: event.type,
+          attempt: number,
+          error,
+        });
+      }
+    }
+  };
+
   const attempt = async (
     event: EventsOf<readonly EventDefinition[]>,
     message: Incoming
   ): Promise<'handled' | 'duplicate' | 'dead_lettered'> => {
     const attributes = processAttributes(message.topic, group);
     for (let number = 1; ; number += 1) {
+      const afterwards: AfterCommitWork[] = [];
       try {
         const fresh = await options.db.transaction(async (tx) => {
           const inserted = await tx
@@ -207,9 +234,13 @@ export function runConsumer(options: RunConsumerOptions): RunningConsumer {
             partition: message.partition,
             offset: message.offset,
             attempt: number,
+            afterCommit: (work) => {
+              afterwards.push(work);
+            },
           });
           return true;
         });
+        await runAfterCommit(afterwards, event, message, number);
         return fresh ? 'handled' : 'duplicate';
       } catch (error) {
         if (stopping) {

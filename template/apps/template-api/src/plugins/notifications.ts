@@ -36,7 +36,7 @@ export function notificationOutcomes(options: NotificationOutcomesOptions): Cons
     group: topics.outcomesGroup,
     topics: [topics.outcomes],
     events: [...outcomeEvents, ...pushOutcomeEvents],
-    handle: async (event, { tx }) => {
+    handle: async (event, { tx, afterCommit }) => {
       switch (event.type) {
         case 'email.sent':
           logger.info({
@@ -69,7 +69,9 @@ export function notificationOutcomes(options: NotificationOutcomesOptions): Cons
             return;
           }
           const forgotten = await forgetDevice(tx, deviceId);
-          logger.info({ event: 'push.failed', requestId, deviceId, attempts, reason, forgotten });
+          afterCommit?.(() =>
+            logger.info({ event: 'push.failed', requestId, deviceId, attempts, reason, forgotten })
+          );
           return;
         }
       }
