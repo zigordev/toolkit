@@ -252,9 +252,14 @@ jobs:
         if: failure()
         run: |
           reasons=0
+          runs="$(find "$HOME/.maestro/tests" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | sort || true)"
           while IFS= read -r -d '' commands; do
             folder="$(dirname "$commands")"
             flow="$(basename "$folder")"
+            attempt=""
+            if [ "$(wc -l <<< "$runs")" -gt 1 ]; then
+              attempt=", in attempt $(grep -n -x -F "$(dirname "$folder")" <<< "$runs" | cut -d: -f1)"
+            fi
             if ! failed="$(jq -c '
               sort_by(.metadata.sequenceNumber) as $steps
               | ([$steps[] | select(.metadata.status == "FAILED")] | last) // ([$steps[] | select(.metadata.status == "RUNNING")] | last)
@@ -281,7 +286,7 @@ jobs:
               continue
             fi
             reasons=$((reasons + 1))
-            echo "The flow \"$flow\" failed at $(jq -r .where <<< "$failed")."
+            echo "The flow \"$flow\" failed at $(jq -r .where <<< "$failed")$attempt."
             printf "Maestro's reason: %s\n" "$(jq -r .reason <<< "$failed")" | sed 's/^/  /'
             picture="$(jq -r .picture <<< "$failed")"
             if [ -n "$picture" ]; then
@@ -292,8 +297,8 @@ jobs:
               echo "  The texts on the screen at that moment:"
               jq -r 'limit(80; .. | objects | .attributes? // empty | [."resource-id", .text, .accessibilityText] | map(select(. != null and . != "")) | select(length > 0) | "    " + join(" | "))' "$folder/$screen" || true
             fi
-            jq -r --arg flow "$flow" 'def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A"); "::error title=\($flow | data | gsub(":"; "%3A") | gsub(","; "%2C"))::\("At " + .where + ": " + .reason | data)"' <<< "$failed"
-          done < <(find "$HOME/.maestro/tests" -name commands.json -print0 2> /dev/null)
+            jq -r --arg flow "$flow" --arg attempt "$attempt" 'def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A"); "::error title=\($flow | data | gsub(":"; "%3A") | gsub(","; "%2C"))::\("At " + .where + $attempt + ": " + .reason | data)"' <<< "$failed"
+          done < <(find "$HOME/.maestro/tests" -name commands.json -print0 2> /dev/null | sort -z)
           if [ "$reasons" -eq 0 ]; then
             echo "No flow recorded a failed step, so the job failed before the flows or outside them. The lines above say where."
           fi
@@ -437,9 +442,14 @@ jobs:
         if: failure()
         run: |
           reasons=0
+          runs="$(find "$HOME/.maestro/tests" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | sort || true)"
           while IFS= read -r -d '' commands; do
             folder="$(dirname "$commands")"
             flow="$(basename "$folder")"
+            attempt=""
+            if [ "$(wc -l <<< "$runs")" -gt 1 ]; then
+              attempt=", in attempt $(grep -n -x -F "$(dirname "$folder")" <<< "$runs" | cut -d: -f1)"
+            fi
             if ! failed="$(jq -c '
               sort_by(.metadata.sequenceNumber) as $steps
               | ([$steps[] | select(.metadata.status == "FAILED")] | last) // ([$steps[] | select(.metadata.status == "RUNNING")] | last)
@@ -466,7 +476,7 @@ jobs:
               continue
             fi
             reasons=$((reasons + 1))
-            echo "The flow \"$flow\" failed at $(jq -r .where <<< "$failed")."
+            echo "The flow \"$flow\" failed at $(jq -r .where <<< "$failed")$attempt."
             printf "Maestro's reason: %s\n" "$(jq -r .reason <<< "$failed")" | sed 's/^/  /'
             picture="$(jq -r .picture <<< "$failed")"
             if [ -n "$picture" ]; then
@@ -477,8 +487,8 @@ jobs:
               echo "  The texts on the screen at that moment:"
               jq -r 'limit(80; .. | objects | .attributes? // empty | [."resource-id", .text, .accessibilityText] | map(select(. != null and . != "")) | select(length > 0) | "    " + join(" | "))' "$folder/$screen" || true
             fi
-            jq -r --arg flow "$flow" 'def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A"); "::error title=\($flow | data | gsub(":"; "%3A") | gsub(","; "%2C"))::\("At " + .where + ": " + .reason | data)"' <<< "$failed"
-          done < <(find "$HOME/.maestro/tests" -name commands.json -print0 2> /dev/null)
+            jq -r --arg flow "$flow" --arg attempt "$attempt" 'def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A"); "::error title=\($flow | data | gsub(":"; "%3A") | gsub(","; "%2C"))::\("At " + .where + $attempt + ": " + .reason | data)"' <<< "$failed"
+          done < <(find "$HOME/.maestro/tests" -name commands.json -print0 2> /dev/null | sort -z)
           if [ "$reasons" -eq 0 ]; then
             echo "No flow recorded a failed step, so the job failed before the flows or outside them. The lines above say where."
           fi
