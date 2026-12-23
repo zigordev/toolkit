@@ -248,6 +248,56 @@ jobs:
           ) &
           pnpm --dir "$MOBILE_APP" run test:screens -- --with-api --platform ios
 
+      - name: Show why each flow failed
+        if: failure()
+        run: |
+          reasons=0
+          while IFS= read -r -d '' commands; do
+            folder="$(dirname "$commands")"
+            flow="$(basename "$folder")"
+            if ! failed="$(jq -c '
+              sort_by(.metadata.sequenceNumber) as $steps
+              | ([$steps[] | select(.metadata.status == "FAILED")] | last) // ([$steps[] | select(.metadata.status == "RUNNING")] | last)
+              | select(. != null)
+              | . as $failed
+              | (reduce ($steps | map(select(.metadata.sequenceNumber < $failed.metadata.sequenceNumber)) | reverse | .[]) as $step
+                  ({depth: ($failed.metadata.depth - 1), files: []};
+                    if $step.metadata.depth == .depth
+                    then {depth: (.depth - 1), files: ([$step.command.runFlowCommand.sourceDescription // empty] + .files)}
+                    else . end)
+                  | .files) as $files
+              | {
+                  where: ("step \(.metadata.sequenceNumber + 1), \(.command | keys_unsorted[0] | sub("Command$"; ""))"
+                    + (if $files == [] then "" else ", in \($files | join(" > "))" end)
+                    + (if .metadata.duration == null then "" else ", after \(.metadata.duration / 1000 | floor) s" end)),
+                  reason: (.metadata.error.message // "none, because the step was still running when the flow stopped"),
+                  screen: ([.metadata.artifacts[]? | select(.type == "SCREEN_HIERARCHY") | .path][0] // ""),
+                  picture: ([.metadata.artifacts[]? | select(.type == "SCREENSHOT") | .path][0] // "")
+                }' "$commands")"; then
+              echo "The record of the flow \"$flow\" could not be read."
+              continue
+            fi
+            if [ -z "$failed" ]; then
+              continue
+            fi
+            reasons=$((reasons + 1))
+            echo "The flow \"$flow\" failed at $(jq -r .where <<< "$failed")."
+            printf "Maestro's reason: %s\n" "$(jq -r .reason <<< "$failed")" | sed 's/^/  /'
+            picture="$(jq -r .picture <<< "$failed")"
+            if [ -n "$picture" ]; then
+              echo "  Its screenshot, in the screenshots this job keeps: ${folder#"$HOME/.maestro/tests/"}/$picture"
+            fi
+            screen="$(jq -r .screen <<< "$failed")"
+            if [ -n "$screen" ] && [ -f "$folder/$screen" ]; then
+              echo "  The texts on the screen at that moment:"
+              jq -r 'limit(80; .. | objects | .attributes? // empty | [."resource-id", .text, .accessibilityText] | map(select(. != null and . != "")) | select(length > 0) | "    " + join(" | "))' "$folder/$screen" || true
+            fi
+            jq -r --arg flow "$flow" 'def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A"); "::error title=\($flow | data | gsub(":"; "%3A") | gsub(","; "%2C"))::\("At " + .where + ": " + .reason | data)"' <<< "$failed"
+          done < <(find "$HOME/.maestro/tests" -name commands.json -print0 2> /dev/null)
+          if [ "$reasons" -eq 0 ]; then
+            echo "No flow recorded a failed step, so the job failed before the flows or outside them. The lines above say where."
+          fi
+
       - name: Show the phone's last screen and the app's log
         if: failure()
         env:
@@ -382,6 +432,56 @@ jobs:
         env:
           MOBILE_APP: ${{ inputs.mobile-app }}
         run: pnpm --dir "$MOBILE_APP" run test:screens -- --with-api --platform android
+
+      - name: Show why each flow failed
+        if: failure()
+        run: |
+          reasons=0
+          while IFS= read -r -d '' commands; do
+            folder="$(dirname "$commands")"
+            flow="$(basename "$folder")"
+            if ! failed="$(jq -c '
+              sort_by(.metadata.sequenceNumber) as $steps
+              | ([$steps[] | select(.metadata.status == "FAILED")] | last) // ([$steps[] | select(.metadata.status == "RUNNING")] | last)
+              | select(. != null)
+              | . as $failed
+              | (reduce ($steps | map(select(.metadata.sequenceNumber < $failed.metadata.sequenceNumber)) | reverse | .[]) as $step
+                  ({depth: ($failed.metadata.depth - 1), files: []};
+                    if $step.metadata.depth == .depth
+                    then {depth: (.depth - 1), files: ([$step.command.runFlowCommand.sourceDescription // empty] + .files)}
+                    else . end)
+                  | .files) as $files
+              | {
+                  where: ("step \(.metadata.sequenceNumber + 1), \(.command | keys_unsorted[0] | sub("Command$"; ""))"
+                    + (if $files == [] then "" else ", in \($files | join(" > "))" end)
+                    + (if .metadata.duration == null then "" else ", after \(.metadata.duration / 1000 | floor) s" end)),
+                  reason: (.metadata.error.message // "none, because the step was still running when the flow stopped"),
+                  screen: ([.metadata.artifacts[]? | select(.type == "SCREEN_HIERARCHY") | .path][0] // ""),
+                  picture: ([.metadata.artifacts[]? | select(.type == "SCREENSHOT") | .path][0] // "")
+                }' "$commands")"; then
+              echo "The record of the flow \"$flow\" could not be read."
+              continue
+            fi
+            if [ -z "$failed" ]; then
+              continue
+            fi
+            reasons=$((reasons + 1))
+            echo "The flow \"$flow\" failed at $(jq -r .where <<< "$failed")."
+            printf "Maestro's reason: %s\n" "$(jq -r .reason <<< "$failed")" | sed 's/^/  /'
+            picture="$(jq -r .picture <<< "$failed")"
+            if [ -n "$picture" ]; then
+              echo "  Its screenshot, in the screenshots this job keeps: ${folder#"$HOME/.maestro/tests/"}/$picture"
+            fi
+            screen="$(jq -r .screen <<< "$failed")"
+            if [ -n "$screen" ] && [ -f "$folder/$screen" ]; then
+              echo "  The texts on the screen at that moment:"
+              jq -r 'limit(80; .. | objects | .attributes? // empty | [."resource-id", .text, .accessibilityText] | map(select(. != null and . != "")) | select(length > 0) | "    " + join(" | "))' "$folder/$screen" || true
+            fi
+            jq -r --arg flow "$flow" 'def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A"); "::error title=\($flow | data | gsub(":"; "%3A") | gsub(","; "%2C"))::\("At " + .where + ": " + .reason | data)"' <<< "$failed"
+          done < <(find "$HOME/.maestro/tests" -name commands.json -print0 2> /dev/null)
+          if [ "$reasons" -eq 0 ]; then
+            echo "No flow recorded a failed step, so the job failed before the flows or outside them. The lines above say where."
+          fi
 
       - name: Show the emulator's log
         if: failure()
