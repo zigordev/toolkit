@@ -12,6 +12,7 @@ export interface ChipLook {
 export interface ChipStyles {
   readonly chip: ViewStyle;
   readonly lead: ViewStyle;
+  readonly avatar: ViewStyle;
   readonly label: TextStyle & { readonly color: string };
   readonly hitSlop: number;
 }
@@ -66,6 +67,11 @@ export function chipStyles(tokens: NativeTokens, look: ChipLook): ChipStyles {
       backgroundColor: backgroundOf(tokens, look),
     },
     lead: { alignItems: 'center', justifyContent: 'center' },
+    avatar: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginStart: -(tokens['space-1'] + tokens['border-width-hairline']),
+    },
     label: {
       flexShrink: 1,
       color: textOf(tokens, look),

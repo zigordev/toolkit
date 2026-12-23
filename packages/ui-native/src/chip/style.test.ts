@@ -54,6 +54,15 @@ describe('chipStyles', () => {
     expect(Number(chip.minWidth) + 2 * hitSlop).toBe(48);
   });
 
+  it('sets an avatar 8 points from the edge of the chip, and any other lead 13', () => {
+    const { chip, lead, avatar } = chipStyles(light, base);
+    const inset = Number(chip.paddingHorizontal) + Number(chip.borderWidth);
+
+    expect(inset + Number(avatar.marginStart)).toBe(8);
+    expect(lead.marginStart).toBeUndefined();
+    expect(inset).toBe(13);
+  });
+
   it('takes the dark colours in dark mode', () => {
     expect(chipStyles(dark, { ...base, checked: true }).chip.backgroundColor).toBe(
       dark['color-accent-soft']

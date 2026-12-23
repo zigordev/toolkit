@@ -1,4 +1,4 @@
-import { Chip, ChipGroup, Icon, ToggleChip } from '@zigordev/ui-native';
+import { Avatar, AvatarGroup, Chip, ChipGroup, Icon, ToggleChip } from '@zigordev/ui-native';
 import { useState } from 'react';
 import type { Part } from './gallery';
 
@@ -60,12 +60,42 @@ function Actions() {
   );
 }
 
+function Again() {
+  return (
+    <ChipGroup label="Play the same four again">
+      <Chip
+        lead={
+          <AvatarGroup label="Marta and Ana" surface="page">
+            <Avatar name="Marta" size="sm" />
+            <Avatar name="Ana" size="sm" />
+          </AvatarGroup>
+        }
+        onPress={() => undefined}
+      >
+        Marta and Ana v Iker and Javi
+      </Chip>
+      <Chip
+        lead={
+          <AvatarGroup label="Bartolomé and Maximiliano" surface="page">
+            <Avatar name="Bartolomé" size="sm" />
+            <Avatar name="Maximiliano" size="sm" />
+          </AvatarGroup>
+        }
+        onPress={() => undefined}
+      >
+        Bartolomé and Maximiliano v Guillermina and Fernando
+      </Chip>
+    </ChipGroup>
+  );
+}
+
 function Chips() {
   return (
     <>
       <Rooms />
       <Result />
       <Actions />
+      <Again />
     </>
   );
 }

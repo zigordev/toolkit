@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 import { Pressable, type PressableProps, Text, View } from 'react-native';
-import { IconColorContext } from '../icon/color.ts';
+import { Avatar, AvatarGroup } from '../avatar/avatar.native.tsx';
 import { Icon } from '../icon/icon.native.tsx';
+import { Lead } from '../lead.native.tsx';
 import { useTokens } from '../theme.native.tsx';
 import { type ChipStyles, chipGroupStyles, chipStyles } from './style.ts';
 
@@ -29,12 +30,16 @@ export interface ChipGroupProps {
   readonly testID?: string;
 }
 
+function isAvatar(node: ReactNode): boolean {
+  return isValidElement(node) && (node.type === Avatar || node.type === AvatarGroup);
+}
+
 function face(children: ReactNode, lead: ReactNode, styles: ChipStyles) {
   return (
-    <IconColorContext value={styles.label.color}>
-      {lead === undefined || lead === null || lead === false ? null : (
-        <View style={styles.lead}>{lead}</View>
-      )}
+    <>
+      <Lead color={styles.label.color} style={isAvatar(lead) ? styles.avatar : styles.lead}>
+        {lead}
+      </Lead>
       {typeof children === 'string' || typeof children === 'number' ? (
         <Text numberOfLines={1} style={styles.label}>
           {children}
@@ -42,7 +47,7 @@ function face(children: ReactNode, lead: ReactNode, styles: ChipStyles) {
       ) : (
         children
       )}
-    </IconColorContext>
+    </>
   );
 }
 

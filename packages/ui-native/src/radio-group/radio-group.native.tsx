@@ -1,6 +1,6 @@
 import { Children, isValidElement, type ReactNode, useState } from 'react';
 import { Pressable, type PressableProps, Text, View } from 'react-native';
-import { IconColorContext } from '../icon/color.ts';
+import { Lead } from '../lead.native.tsx';
 import { listRowStyles } from '../list/style.ts';
 import { useTokens } from '../theme.native.tsx';
 import {
@@ -31,10 +31,6 @@ export interface RadioCardProps extends RadioProps {
 
 export interface RadioRowProps extends RadioProps {
   readonly title: ReactNode;
-}
-
-function filled(node: ReactNode): boolean {
-  return node !== undefined && node !== null && node !== false;
 }
 
 function Mark({ styles, checked }: { styles: RadioStyles; checked: boolean }) {
@@ -91,11 +87,9 @@ export function RadioCard({
         const styles = look(pressed);
         return (
           <>
-            {filled(lead) ? (
-              <IconColorContext value={styles.title.color}>
-                <View style={styles.lead}>{lead}</View>
-              </IconColorContext>
-            ) : null}
+            <Lead color={styles.title.color} style={styles.lead}>
+              {lead}
+            </Lead>
             {typeof children === 'string' ? <Text style={styles.title}>{children}</Text> : children}
             <Mark styles={mark} checked={checked} />
           </>
@@ -134,11 +128,9 @@ export function RadioRow({
         return (
           <>
             <Mark styles={mark} checked={checked} />
-            {filled(lead) ? (
-              <IconColorContext value={tokens['color-fg-muted']}>
-                <View style={styles.lead}>{lead}</View>
-              </IconColorContext>
-            ) : null}
+            <Lead color={tokens['color-fg-muted']} style={styles.lead}>
+              {lead}
+            </Lead>
             <View style={styles.text}>
               {typeof title === 'string' ? <Text style={styles.title}>{title}</Text> : title}
             </View>
