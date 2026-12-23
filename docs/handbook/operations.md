@@ -4,18 +4,18 @@
 
 Operations keeps the platform running once it is live. It has four parts, all in `platform`, built in phase 7 of the Build plan:
 
-| Part                | What it holds                                                                                                                  | Where it lives                                                                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Alerts and runbooks | A rule for each fault a person has to act on, and for each rule a page that says what it means, how to check and how to fix it | [The runbooks](https://github.com/zigordev/platform/blob/main/docs/runbooks/README.md), with the rules in `observability/src/alerts.ts`         |
-| Drills              | Four repairs, each run once on purpose in production, so their steps were tried before anyone needs them                       | The same index, under "Drills"                                                                                                                  |
-| Measures            | The ten targets of the plan as numbers, on the dashboard Measures                                                              | [Measure the ten targets](https://github.com/zigordev/platform/blob/main/docs/measures.md), with the numbers in `observability/src/measures.ts` |
-| The catalog         | Every piece of the platform: where it runs, what it does, how to reach it and what it costs                                    | [What runs where](https://github.com/zigordev/platform/blob/main/docs/catalog.md)                                                               |
+| Part                | What it holds                                                                                                                  | Where it lives                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Alerts and runbooks | A rule for each fault a person has to act on, and for each rule a page that says what it means, how to check and how to fix it | [The runbooks](https://github.com/zigordev/platform/blob/main/docs/runbooks/README.md), with the rules in `observability/src/alerts.ts`          |
+| Drills              | Four repairs, each run once on purpose in production, so their steps were tried before anyone needs them                       | The same index, under "Drills"                                                                                                                   |
+| Measures            | The nine targets of the plan as numbers, on the dashboard Measures                                                             | [Measure the nine targets](https://github.com/zigordev/platform/blob/main/docs/measures.md), with the numbers in `observability/src/measures.ts` |
+| The catalog         | Every piece of the platform: where it runs, what it does, how to reach it and what it costs                                    | [What runs where](https://github.com/zigordev/platform/blob/main/docs/catalog.md)                                                                |
 
 Three words come up on this page:
 
 - **A loud alert** sounds on the owner's phone even when the phone is on silent. **A quiet alert** arrives as a push without a sound. Both also arrive by email.
 - **A drill** runs a repair once on purpose, in production, and writes down what happened, so the next run can follow the same steps.
-- **A target** is a promise the plan makes about the platform, such as "a merge reaches production in under 10 minutes", with a number that says whether it holds.
+- **A target** is a promise the plan makes about the platform, such as "a failed deploy rolls back by itself, with no failed request", with a number that says whether it holds.
 
 ## Why we have it, and what we would lose without it
 
@@ -46,7 +46,7 @@ Six alerts are loud: an app answers with errors, the host is filling up, a backu
 
 Grafana Cloud also checks each live product's `/health` from outside, from Frankfurt and from London, every 5 minutes. A check fails when the product does not answer, and also when another app answers at its address, as [platform's record 0041](https://github.com/zigordev/platform/blob/main/docs/adr/0041-the-outside-check-fails-when-another-app-answers-a-products-address.md) says. "An app cannot be reached from outside" fires when the latest check has failed from every place for 5 minutes.
 
-The dashboard Measures shows the ten targets. Two of them read the platform's numbers live: the worst data loss of the last 7 days, and the age of the last restore test. Seven show their last measurement, under the date it was taken. One, a new product from the template within an hour, waits for CV, the first product made after the platform is finished. Green means a target holds, and red means it does not.
+The dashboard Measures shows the nine targets. Two of them read the platform's numbers live: the worst data loss of the last 7 days, and the age of the last restore test. Six show their last measurement, under the date it was taken. One, a new product from the template within an hour, waits for CV, the first product made after the platform is finished. Green means a target holds, and red means it does not.
 
 The drills ran on the notifications service, because it has a real database in production. Each one passed on 2026-12-11:
 
@@ -61,10 +61,10 @@ The drills ran on the notifications service, because it has a real database in p
 
 When an alert reaches the phone, open it. Every alert names the app, links its runbook, and opens the dashboard panel that shows the problem. Follow the runbook's three parts in order: what it means, how to check, how to fix. A drill's page is followed the same way when its repair is needed for real.
 
-The worked example takes a target again: the time from a merge to production, when its reading is a month old, or was taken on a product that is gone.
+The worked example takes a target again: the deploy steps by hand, after a product was added or retired.
 
-1. Run the command under "1. Merge to production" in [Measure the ten targets](https://github.com/zigordev/platform/blob/main/docs/measures.md), with the product's name. For `notifications` on 2026-12-15 it printed `20 deploys, median 266 s, 17 under 600 s`.
-2. In `platform`, set the target's `value` to the median and its `on` to the day, in `observability/src/measures.ts`, and write the new numbers into its `how`.
+1. Run the command under "Deploy steps by hand" in [Measure the nine targets](https://github.com/zigordev/platform/blob/main/docs/measures.md), with every product's repo. On 2026-12-23 it printed `platform: branch_policy`, `cv: branch_policy` and `notifications: branch_policy`: no rule waits for a person, so 0 steps.
+2. In `platform`, set the target's `value` to the number of steps and its `on` to the day, in `observability/src/measures.ts`, and write the repos into its `how`.
 3. Open the pull request with a title that starts with `fix(observability)`, because a change to the dashboards has to release `@zigordev/stack`, which carries them to the laptops.
 4. After the merge, the owner approves the push to Grafana Cloud in the run, in the environment `infrastructure`. The panel then shows the new reading, green while the target holds.
 
@@ -73,4 +73,4 @@ The worked example takes a target again: the time from a merge to production, wh
 - Tests in `platform` hold the parts together. `observability/src/alerts.test.ts` fails when an alert has no runbook, or opens a panel that does not exist. `observability/src/measures.test.ts` holds every target to its panel. `test/catalog.test.ts` fails when a shared service, a product, a unit of the host or a stack in `infra/` is missing from the catalog.
 - The way to the phone is checked by its drill: in Grafana Cloud, the button "Test" of each contact point sends a loud and a quiet push, which arrive within seconds. [Phone alerts](https://github.com/zigordev/platform/blob/main/docs/runbooks/phone-alerts.md) says how, and what to check when nothing arrives.
 - The alerting watches itself. "Telemetry went silent" fires when the agent stops reporting, and "Container logs stopped" when the heartbeat's lines stop reaching the logs, so a silent platform is not taken for a healthy one.
-- A target that turns red says what to do in its own section of [Measure the ten targets](https://github.com/zigordev/platform/blob/main/docs/measures.md).
+- A target that turns red says what to do in its own section of [Measure the nine targets](https://github.com/zigordev/platform/blob/main/docs/measures.md).
