@@ -21,6 +21,7 @@ The design system's components for React Native: the Button, the form fields, th
 | `Avatar`                               | A person's initials or photo in a circle, in one colour for everyone: the product's soft accent. In three sizes, and square for a group such as a team                                                                                                                                      |
 | `AvatarGroup`                          | Two or more avatars that overlap, such as a pair, which the screen reader reads as one picture with one name                                                                                                                                                                                |
 | `Badge`                                | A count, such as 3 picks missing, or a dot for something new, on an icon button. The screen reader skips it, so its words go into the button's label                                                                                                                                        |
+| `Icon`, `iconNames`                    | One of Lucide's icons by the web's name, such as `bell`, in the colour of its button. The screen reader skips it, as on the web. `iconNames` lists the names                                                                                                                                |
 | `Sheet`                                | A short task or a choice over the screen: a panel that rises from the bottom of a phone, and a card in the middle from 600 points wide                                                                                                                                                      |
 | `ToastProvider`                        | The place for toasts, around the whole app: short messages after an action, such as Note saved, at the bottom of the screen. Some hold one button, such as Undo                                                                                                                             |
 | `useToast`                             | Shows a toast from any screen with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                                                                      |
@@ -40,7 +41,7 @@ The design system's components for React Native: the Button, the form fields, th
 - **The tokens.** `ThemeProvider` reads `nativeTheme` from `@zigordev/tokens/native`: every token as a value React Native takes, with colours as `#rrggbb` and sizes as numbers. A press uses the tokens the web uses for a hover.
 - **Logic apart from the view.** Each component's look is a pure function, such as `buttonStyles(tokens, look)`, which Vitest tests with the real tokens. The component itself, in a file named `*.native.tsx`, only lays out React Native's views and passes them those styles.
 - **Coverage.** `pnpm check` leaves `*.native.tsx` out of coverage, as it leaves `*.client.tsx` out. The template's mobile app runs the components on the simulator and the emulator, on its screens and on its parts screen, which the pipeline photographs, as the last section says.
-- **Accessibility.** Each component gives the screen reader its role and state: a button, a busy or disabled button, a checkbox that is checked, a switch or a switch row that is on, a segment or a row that is selected, a list, an alert, an avatar with a `label` as a picture, and a group of avatars as one picture named by its `label`. A badge, and an avatar without a label, are only drawn, and the screen reader skips them. Their words go on the control or sit beside them, as on the web. A field's error is read out when it appears.
+- **Accessibility.** Each component gives the screen reader its role and state: a button, a busy or disabled button, a checkbox that is checked, a switch or a switch row that is on, a segment or a row that is selected, a list, an alert, an avatar with a `label` as a picture, and a group of avatars as one picture named by its `label`. A badge, an icon and an avatar without a label are only drawn, and the screen reader skips them. Their words go on the control or sit beside them, as on the web. A field's error is read out when it appears.
 - **Touch.** A finger reaches every button across at least 48 points, the height of the large button, which is more than the 44 points Apple asks for and as much as Android asks for. A smaller button keeps its look and takes a wider touch through `hitSlop`: 8 points around a small one, 4 around a medium one. React Native never lets a touch reach past the view that holds the button, so a row of small buttons needs 8 points of room above and below it for the full 48.
 - **Touch targets.** Everything a finger presses is at least 44 points high and wide, the floor Apple sets. Rows and checkboxes are 48 points high, the large control size, and a segment reaches 48 points through `hitSlop`, which widens where a press lands without changing the look.
 - **The switch.** `Switch` and `SwitchRow` draw the phone's own switch. A tap turns it, and nobody drags its thumb, as the box or the row around it takes the touch. The phone's own switch keeps its own size, which differs between phones and versions, so `Switch` centres it in a box of at least 48 by 48 points. When on, its track takes `color-accent-border-strong` on both phones, at 3:1 or more against the page in every theme, light and dark. On Android, the thumb takes the accent's text colour when on, also at 3:1 or more against the page. iOS 26 draws its own white thumb, at 3:1 or more against that track, and its own grey track when off. Older iOS versions take the thumb and off colours from the tokens. The colours do not change while a finger presses it.
@@ -51,10 +52,11 @@ The design system's components for React Native: the Button, the form fields, th
 
 ## How to use it
 
-Add the package with the tokens it draws from. A mobile app has `react` and `react-native` already, and an Expo Router app has `react-native-safe-area-context`:
+Add the package with the tokens it draws from, and `react-native-svg`, which draws its icons, at the version that the app's Expo SDK names. A mobile app has `react` and `react-native` already, and an Expo Router app has `react-native-safe-area-context`:
 
 ```bash
 pnpm add @zigordev/ui-native @zigordev/tokens
+pnpm exec expo install react-native-svg
 ```
 
 ```tsx
@@ -73,12 +75,14 @@ export default function SignIn() {
 
 `ThemeProvider` takes `mode` (`light`, `dark` or `system`, the default) and `product`, for a product's own colours.
 
+An `Icon` takes one of the names of the web's icons, which `iconNames` lists, so a product names each icon once. It is 20 points square, and `size` makes it 16 (`sm`) or 24 (`lg`). Inside a `Button` it takes the colour of the button's words, as an icon on the web takes the colour of its text. Elsewhere it takes the text colour, or `color`. The screen reader skips it, so an icon-only button carries its words in `accessibilityLabel`. A new icon joins the web's list in `packages/ui/src/icon/icon.tsx` and the phone's in `src/icon/names.ts` and `src/icon/glyphs.native.ts`, in one pull request: a test fails while the two lists differ. On the phone it comes from its own file, such as `lucide-react-native/icons/bell`, because Lucide's main entry would put all of its icons into the app, 2.5 MB more in the iOS bundle. A test fails on any other import of Lucide.
+
 A badge goes inside an icon-only `Button`, after its icon, and its words go into the button's `accessibilityLabel`. For 99+, write "more than 99". A count of 0 or less shows nothing, so the app can pass the number it has. Avatars that overlap go in an `AvatarGroup`, which names them once:
 
 ```tsx
-import { Avatar, AvatarGroup, Badge, Button } from '@zigordev/ui-native';
+import { Avatar, AvatarGroup, Badge, Button, Icon } from '@zigordev/ui-native';
 
-export function Requests({ icon, openAccount }: RequestsProps) {
+export function Requests({ openAccount }: RequestsProps) {
   return (
     <>
       <Button
@@ -88,7 +92,7 @@ export function Requests({ icon, openAccount }: RequestsProps) {
         accessibilityLabel="Account, 2 requests to join"
         onPress={openAccount}
       >
-        {icon}
+        <Icon name="circle-user" />
         <Badge count={2} />
       </Button>
       <AvatarGroup label="Ana and Ben">
@@ -147,8 +151,6 @@ The choices, lists and code of a screen:
 - **What the screen reader hears.** The title is a heading, and the close button reads `closeLabel`. While the sheet is open, VoiceOver stays inside it, and the escape gesture closes it. The grab bar is only drawn.
 - **Motion.** It slides up with the emphasized curve in 200 ms, and a card fades in from a little smaller. When the phone asks for less motion, it shows and hides at once.
 
-Until the icons come, the close button draws ✕ as text, and the screen reader hears its label instead.
-
 ### The toast
 
 `ToastProvider` goes once around the app, inside `ThemeProvider`, and `useToast` shows a toast from any screen:
@@ -158,17 +160,17 @@ const toast = useToast();
 toast.show({ message: 'Note deleted', action: { label: 'Undo', onPress: restore } });
 ```
 
-| Option        | What it does                                                                                                                                                           |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `message`     | What happened, in a few words, such as Note saved                                                                                                                      |
-| `description` | A second line, in smaller type                                                                                                                                         |
-| `tone`        | `neutral` by default, `success` with a check, or `danger` with an exclamation mark                                                                                     |
-| `action`      | One button, with its `label` and what runs on `onPress`. A press also closes the toast. It is 40 points high, as on a touch screen on the web, and takes a touch of 48 |
-| `timeout`     | How long this toast stays, in milliseconds, in place of the provider's                                                                                                 |
+| Option        | What it does                                                                                                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `message`     | What happened, in a few words, such as Note saved                                                                                                                                                                       |
+| `description` | A second line, in smaller type                                                                                                                                                                                          |
+| `tone`        | `neutral` by default, `success` with a check in a circle, or `danger` with an exclamation mark in a circle                                                                                                              |
+| `action`      | One button, with its `label`, an optional `icon` before it, such as `undo-2`, and what runs on `onPress`. A press also closes the toast. It is 40 points high, as on a touch screen on the web, and takes a touch of 48 |
+| `timeout`     | How long this toast stays, in milliseconds, in place of the provider's                                                                                                                                                  |
 
 - **Where it shows.** On a phone, the toasts fill the width at the bottom of the screen, 16 points from its edges, above the home indicator or the navigation bar. From 600 points they sit 384 points wide in the bottom corner, 24 points from the edges. A new toast comes in below the others. At most three show at once: a fourth hides the oldest, whose time keeps running, and it shows again if a newer one closes first, as on the web. A toast shows over the screen, not over an open sheet.
 - **How long it stays.** A toast closes by itself, after 5 seconds unless the app says otherwise. It waits while the app is in the background or a finger is on it, and gets its full time again when the app comes back or the finger lifts. While a screen reader is on, a toast with a button stays until it is closed, so there is time to reach the button. On Android the phone's own setting for the time to take action can make it longer. A swipe to the side or down closes it, and so do its button, the screen reader's close action, VoiceOver's escape gesture and `close` with its id. It fades out where it is, and its button does nothing more while it does. A timeout of 0 or less throws an error, because a message that has to stay belongs in an `Alert`.
-- **What the screen reader hears.** Each new toast is read politely, once the screen reader finishes what it is saying: Android reads the toasts' live region, and iOS gets an announcement in its queue, which ends with the button's label, such as Undo. On a toast's words, the screen reader's actions hold one that closes it, named by `closeLabel`, so a toast that waits for its button can close without it. The check and the exclamation mark are only drawn.
+- **What the screen reader hears.** Each new toast is read politely, once the screen reader finishes what it is saying: Android reads the toasts' live region, and iOS gets an announcement in its queue, which ends with the button's label, such as Undo. On a toast's words, the screen reader's actions hold one that closes it, named by `closeLabel`, so a toast that waits for its button can close without it. The icons are only drawn, as on the web.
 
 `ToastProvider` takes `closeLabel`, the name of that close action in the app's language, such as Close. It also takes `timeout`, 5,000 milliseconds by default, and `limit`, 3 by default. Unlike the web's, it takes no `label`. A phone has no named regions to jump between, and on Android a name on the toasts' live region would replace the words that TalkBack reads.
 

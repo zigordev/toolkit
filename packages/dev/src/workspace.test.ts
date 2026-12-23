@@ -60,6 +60,11 @@ describe('the catalogs of the workspace', () => {
     expect(shipped.get('pino')).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
+  it('give the phones the same version of Lucide as the web, so both draw the same icons', () => {
+    expect(shipped.get('lucide-react')).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(shipped.get('lucide-react-native')).toBe(shipped.get('lucide-react'));
+  });
+
   it('take every dependency that a package under packages/ ships from the catalog named shipped', () => {
     const elsewhere = runtime
       .filter(({ spec }) => spec !== 'catalog:shipped' && !spec.startsWith('workspace:'))

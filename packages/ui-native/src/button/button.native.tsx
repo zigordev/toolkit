@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, type PressableProps, Text, View } from 'react-native';
 import { BadgeAnchorContext } from '../badge/badge.native.tsx';
+import { IconColorContext } from '../icon/color.ts';
 import { useTokens } from '../theme.native.tsx';
 import { type ButtonSize, type ButtonTone, type ButtonVariant, buttonStyles } from './style.ts';
 
@@ -43,6 +44,7 @@ export function Button({
     >
       {({ pressed }) => {
         const { label, icon } = look(pressed);
+        const color = typeof label.color === 'string' ? label.color : undefined;
         const spinner = <ActivityIndicator color={label.color} size="small" />;
         const content =
           typeof children === 'string' ? <Text style={label}>{children}</Text> : children;
@@ -50,17 +52,19 @@ export function Button({
           return loading ? (
             spinner
           ) : (
-            <BadgeAnchorContext value="button">
-              <View style={icon}>{content}</View>
-            </BadgeAnchorContext>
+            <IconColorContext value={color}>
+              <BadgeAnchorContext value="button">
+                <View style={icon}>{content}</View>
+              </BadgeAnchorContext>
+            </IconColorContext>
           );
         }
         return (
-          <>
+          <IconColorContext value={color}>
             {loading ? spinner : startIcon}
             {content}
             {endIcon}
-          </>
+          </IconColorContext>
         );
       }}
     </Pressable>

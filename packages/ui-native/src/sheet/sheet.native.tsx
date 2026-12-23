@@ -24,6 +24,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../button/button.native.tsx';
+import { Icon } from '../icon/icon.native.tsx';
 import { useReducedMotion } from '../motion.native.ts';
 import { useTokens } from '../theme.native.tsx';
 import {
@@ -230,13 +231,7 @@ export function Sheet({
                     accessibilityLabel={closeLabel}
                     onPress={close}
                   >
-                    <Text
-                      accessibilityElementsHidden
-                      importantForAccessibility="no-hide-descendants"
-                      style={styles.close}
-                    >
-                      ✕
-                    </Text>
+                    <Icon name="x" />
                   </Button>
                 </View>
               </View>

@@ -131,14 +131,6 @@ describe('sheetStyles on both', () => {
     expect(description.marginBottom).toBe(light['space-4']);
   });
 
-  it('draws the close mark in the page text, as large as an icon, until the icons come', () => {
-    const { close } = sheetStyles(light, phone);
-
-    expect(close.color).toBe(light['color-fg-default']);
-    expect(close.fontSize).toBe(light['font-size-lg']);
-    expect(close.lineHeight).toBe(light['size-icon-md']);
-  });
-
   it('lets the content scroll by itself, and sets the buttons at the end under a hairline', () => {
     const { scroll, foot } = sheetStyles(light, phone);
 

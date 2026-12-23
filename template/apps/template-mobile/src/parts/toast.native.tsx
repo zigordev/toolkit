@@ -17,7 +17,7 @@ function ThreeToasts() {
     shown.current = true;
     toasts.show({
       message: 'Note deleted',
-      action: { label: 'Undo', onPress: () => undefined },
+      action: { label: 'Undo', icon: 'undo-2', onPress: () => undefined },
       timeout: anHour,
     });
     toasts.show({
