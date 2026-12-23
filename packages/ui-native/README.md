@@ -189,23 +189,26 @@ toast.show({ message: 'Note deleted', action: { label: 'Undo', onPress: restore 
 
 ### The bottom bar
 
-`AppNav` takes the web's `label`, `places`, `pathname` and `rail`. In place of the web's links it takes `onSelect`, which gets the pressed place. An app gives it to Expo Router's tabs as their `tabBar`, and handles a press as Expo Router's own bar does: it sends the `tabPress` event through the bar's `emitter`, and then moves with `navigateToTab`. A press on the tab that shows already only sends the event, which scrolls its screen back to the top with `useScrollToTop`, or takes its stack back to its first screen. Expo Router names a tab's route after its file, so the place `/picks` is the route `picks`, and `/` is `index`:
+`AppNav` takes the web's `label`, `places`, `pathname` and `rail`. In place of the web's links it takes `onSelect`, which gets the pressed place. An app gives it to Expo Router's tabs as their `tabBar`, and handles a press as Expo Router's own bar does: it sends the `tabPress` event through the bar's `emitter`, and then moves with `navigateToTab`. A press on the tab that shows already only sends the event, which scrolls its screen back to the top with `useScrollToTop`, or takes its stack back to its first screen. Expo Router names a tab's route after its file, so the place `/picks` is the route `picks`, and `/` is `index`. It draws only the tabs that the layout declares, and nothing at all when the layout declares none, so the layout has one `Tabs.Screen` for each place:
 
 ```tsx
+function routeOf(place: Place): string {
+  return place.href === '/' ? 'index' : place.href.slice(1);
+}
+
 export default function TabsLayout() {
   const pathname = usePathname();
   const wide = useWindowDimensions().width >= 600;
   return (
     <Tabs
-      screenOptions={{ tabBarPosition: wide ? 'left' : 'bottom' }}
+      screenOptions={{ headerShown: false, tabBarPosition: wide ? 'left' : 'bottom' }}
       tabBar={({ state, emitter, navigateToTab }) => (
         <AppNav
           label="Main"
           places={places}
           pathname={pathname}
           onSelect={(place) => {
-            const name = place.href === '/' ? 'index' : place.href.slice(1);
-            const route = state.routes.find((one) => one.name === name);
+            const route = state.routes.find((one) => one.name === routeOf(place));
             if (route === undefined) {
               return;
             }
@@ -221,7 +224,11 @@ export default function TabsLayout() {
           }}
         />
       )}
-    />
+    >
+      {places.map((place) => (
+        <Tabs.Screen key={place.href} name={routeOf(place)} />
+      ))}
+    </Tabs>
   );
 }
 ```
