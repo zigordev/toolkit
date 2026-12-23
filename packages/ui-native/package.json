@@ -23,7 +23,8 @@
   "peerDependencies": {
     "@zigordev/tokens": "workspace:^",
     "react": "^19.3.0",
-    "react-native": "^0.88.0"
+    "react-native": "^0.88.0",
+    "react-native-safe-area-context": "^5.11.1"
   },
   "devDependencies": {
     "@types/react": "catalog:",
@@ -31,6 +32,7 @@
     "@zigordev/tokens": "workspace:*",
     "react": "catalog:mobile",
     "react-native": "catalog:",
+    "react-native-safe-area-context": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

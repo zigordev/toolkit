@@ -1,6 +1,10 @@
 export { alert } from './alert.native';
 export { button } from './button.native';
 export { checkbox } from './checkbox.native';
+export { pageTabs } from './page-tabs.native';
+export { sheet } from './sheet.native';
 export { switches } from './switch.native';
 export { textArea } from './text-area.native';
 export { textField } from './text-field.native';
+export { toast } from './toast.native';
+export { topBar } from './top-bar.native';

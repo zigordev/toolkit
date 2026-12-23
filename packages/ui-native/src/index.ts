@@ -45,14 +45,21 @@ export type { CodeInputProps } from './code-input/code-input.native.tsx';
 export { CodeInput } from './code-input/code-input.native.tsx';
 export type { CodeInputLook, CodeInputStyles } from './code-input/style.ts';
 export { codeInputStyles } from './code-input/style.ts';
+export type { SafeAreaInsets } from './insets.ts';
 export type { ListProps, ListRowProps } from './list/list.native.tsx';
 export { List, ListRow } from './list/list.native.tsx';
 export type { ListRowLook, ListRowStyles, ListStyles } from './list/style.ts';
 export { listRowStyles, listStyles } from './list/style.ts';
+export type { PageTabsProps } from './page-tabs/page-tabs.native.tsx';
+export { PageTabs } from './page-tabs/page-tabs.native.tsx';
+export type { PageTabLook, PageTabsStyles } from './page-tabs/style.ts';
+export { pageTabsStyles } from './page-tabs/style.ts';
 export type { PillProps } from './pill/pill.native.tsx';
 export { Pill } from './pill/pill.native.tsx';
 export type { PillStyles, PillTone } from './pill/style.ts';
 export { pillStyles } from './pill/style.ts';
+export type { PageLink } from './places/places.ts';
+export { currentHref, isCurrentPlace } from './places/places.ts';
 export type {
   SegmentedControlProps,
   SegmentProps,
@@ -64,6 +71,10 @@ export type {
   SegmentStyles,
 } from './segmented-control/style.ts';
 export { segmentedControlStyles, segmentStyles } from './segmented-control/style.ts';
+export type { SheetProps } from './sheet/sheet.native.tsx';
+export { Sheet } from './sheet/sheet.native.tsx';
+export type { SheetLook, SheetSize, SheetStyles } from './sheet/style.ts';
+export { sheetStyles } from './sheet/style.ts';
 export type { SwitchLook, SwitchPlatform, SwitchStyles } from './switch/style.ts';
 export { switchStyles } from './switch/style.ts';
 export type { SwitchProps, SwitchRowProps } from './switch/switch.native.tsx';
@@ -76,3 +87,17 @@ export type { ThemeProviderProps } from './theme.native.tsx';
 export { ThemeProvider, useTokens } from './theme.native.tsx';
 export type { ThemeMode } from './theme.ts';
 export { lineHeight, resolveMode } from './theme.ts';
+export type {
+  ToastAction,
+  ToastOptions,
+  ToastPlace,
+  ToastStyles,
+  ToastTone,
+} from './toast/style.ts';
+export { toastStyles } from './toast/style.ts';
+export type { ToastControls, ToastProviderProps } from './toast/toast.native.tsx';
+export { ToastProvider, useToast } from './toast/toast.native.tsx';
+export type { TopBarStyles } from './top-bar/style.ts';
+export { topBarStyles } from './top-bar/style.ts';
+export type { TopBarProps } from './top-bar/top-bar.native.tsx';
+export { TopBar } from './top-bar/top-bar.native.tsx';
