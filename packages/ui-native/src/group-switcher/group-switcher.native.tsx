@@ -45,17 +45,19 @@ interface SwitcherButtonProps {
 function SwitcherButton({ label, name, styles, onPress, testID }: SwitcherButtonProps) {
   return (
     <View style={styles.holder}>
-      <Button
-        {...switcherButton}
-        accessibilityLabel={`${label}: ${name}`}
-        endIcon={<Icon name="chevrons-up-down" />}
-        {...(onPress === undefined ? {} : { onPress })}
-        {...(testID === undefined ? {} : { testID })}
-      >
-        <Text numberOfLines={1} style={styles.name}>
-          {name}
-        </Text>
-      </Button>
+      <View style={styles.fit}>
+        <Button
+          {...switcherButton}
+          accessibilityLabel={`${label}: ${name}`}
+          endIcon={<Icon name="chevrons-up-down" />}
+          {...(onPress === undefined ? {} : { onPress })}
+          {...(testID === undefined ? {} : { testID })}
+        >
+          <Text numberOfLines={1} style={styles.name}>
+            {name}
+          </Text>
+        </Button>
+      </View>
     </View>
   );
 }

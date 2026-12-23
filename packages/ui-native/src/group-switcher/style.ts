@@ -18,6 +18,7 @@ export interface SwitcherGroup extends PageLink {
 
 export interface GroupSwitcherStyles {
   readonly holder: ViewStyle;
+  readonly fit: ViewStyle;
   readonly name: TextStyle;
   readonly list: ViewStyle;
   readonly action: ViewStyle;
@@ -50,12 +51,8 @@ export function groupSwitcherStyles(tokens: NativeTokens, wide: boolean): GroupS
     pressed: false,
   });
   return {
-    holder: {
-      flexDirection: 'column',
-      alignItems: 'stretch',
-      flexShrink: 1,
-      maxWidth: tokens['size-column-md'],
-    },
+    holder: { flexDirection: 'row', flexShrink: 1, maxWidth: tokens['size-column-md'] },
+    fit: { flexDirection: 'column', alignItems: 'stretch', flexShrink: 1 },
     name: { ...label, flexShrink: 1 },
     list: { marginHorizontal: -sheetEdge(tokens, wide) },
     action: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },

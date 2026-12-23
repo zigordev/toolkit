@@ -8,15 +8,18 @@ const dark = nativeTokens.default.dark;
 const plain = { chosen: false, pressed: false, wide: false };
 
 describe('groupSwitcherStyles', () => {
-  it('stretches the button to a holder of 256 points at most, so a longer name shrinks inside it, as on the web', () => {
-    const { holder, name } = groupSwitcherStyles(light, false);
-
-    expect(holder).toEqual({
-      flexDirection: 'column',
-      alignItems: 'stretch',
+  it('fits the button to a short name, in a row of 256 points at most, as on the web', () => {
+    expect(groupSwitcherStyles(light, false).holder).toEqual({
+      flexDirection: 'row',
       flexShrink: 1,
       maxWidth: light['size-column-md'],
     });
+  });
+
+  it('shrinks the button and a long name with the room that is left', () => {
+    const { fit, name } = groupSwitcherStyles(light, false);
+
+    expect(fit).toEqual({ flexDirection: 'column', alignItems: 'stretch', flexShrink: 1 });
     expect(name.flexShrink).toBe(1);
   });
 
