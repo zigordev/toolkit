@@ -61,14 +61,12 @@ The drills ran on the notifications service, because it has a real database in p
 
 When an alert reaches the phone, open it. Every alert names the app, links its runbook, and opens the dashboard panel that shows the problem. Follow the runbook's three parts in order: what it means, how to check, how to fix. A drill's page is followed the same way when its repair is needed for real.
 
-To see each capability work, alerts included, the owner's account has the lab in the playground, at `/lab`. [The playground's user manual](https://github.com/zigordev/playground/blob/main/docs/user-manual.md) lists its cards, and each card says where its result shows.
+The worked example takes a target again: the time from a merge to production, when its reading is a month old, or was taken on a product that is gone.
 
-The worked example takes a target again. On 2026-12-15 the dashboard still showed a merge reaching production in 13.6 minutes, the reading of 2026-12-10:
-
-1. Run the command under "1. Merge to production" in [Measure the ten targets](https://github.com/zigordev/platform/blob/main/docs/measures.md), with `playground` as the product. It printed `20 deploys, median 562 s, 13 under 600 s`.
-2. In `platform`, set the target's `value` to `562` and its `on` to `2026-12-15` in `observability/src/measures.ts`, and write the new numbers into its `how`.
-3. Open the pull request with a title that starts with `fix(observability)`, because a change to the dashboards has to release `@zigordev/stack`, which carries them to the laptops. It was [platform#155](https://github.com/zigordev/platform/pull/155).
-4. After the merge, the owner approves the push to Grafana Cloud in the run, in the environment `infrastructure`. The panel then shows 9.4 minutes, in green.
+1. Run the command under "1. Merge to production" in [Measure the ten targets](https://github.com/zigordev/platform/blob/main/docs/measures.md), with the product's name. For `notifications` on 2026-12-15 it printed `20 deploys, median 266 s, 17 under 600 s`.
+2. In `platform`, set the target's `value` to the median and its `on` to the day, in `observability/src/measures.ts`, and write the new numbers into its `how`.
+3. Open the pull request with a title that starts with `fix(observability)`, because a change to the dashboards has to release `@zigordev/stack`, which carries them to the laptops.
+4. After the merge, the owner approves the push to Grafana Cloud in the run, in the environment `infrastructure`. The panel then shows the new reading, green while the target holds.
 
 ## How to check that it works, and what to do when it does not
 

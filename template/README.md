@@ -539,7 +539,7 @@ The pipeline runs the same script on every pull request, in a job named Contract
 
 ## Making a product from it
 
-A product starts as a copy of the template at one release of toolkit, with every `template` renamed to the product's name. Its user manual starts as the template's [`docs/user-manual.md`](docs/user-manual.md), which describes every part a product gets, and grows with each of the product's own features. The copy takes the `@zigordev` packages from npm, at that release, instead of from this checkout. `zigordev/playground` and `zigordev/notifications` were made this way, on 2026-11-24 and 2026-11-25.
+A product starts as a copy of the template at one release of toolkit, with every `template` renamed to the product's name. Its user manual starts as the template's [`docs/user-manual.md`](docs/user-manual.md), which describes every part a product gets, and grows with each of the product's own features. The copy takes the `@zigordev` packages from npm, at that release, instead of from this checkout. `zigordev/notifications` and `zigordev/cv` were made this way, on 2026-11-25 and 2026-12-22.
 
 The phone app's parts screen stays in toolkit, as [record 0088](../docs/adr/0088-only-toolkits-template-photographs-the-phone-parts.md) says. A product is made without `app/parts.tsx`, the folder `src/parts/`, the flow `maestro/flows/parts.yaml` and its steps file `maestro/flows/steps/photograph-parts.yaml`, and the line of `app/_layout.tsx` that names the screen `parts`. Its README leaves out the paragraphs about the screen.
 
