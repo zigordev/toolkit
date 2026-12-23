@@ -50,7 +50,12 @@ export function groupSwitcherStyles(tokens: NativeTokens, wide: boolean): GroupS
     pressed: false,
   });
   return {
-    holder: { flexDirection: 'row', flexShrink: 1, maxWidth: tokens['size-column-md'] },
+    holder: {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      flexShrink: 1,
+      maxWidth: tokens['size-column-md'],
+    },
     name: { ...label, flexShrink: 1 },
     list: { marginHorizontal: -sheetEdge(tokens, wide) },
     action: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },

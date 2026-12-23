@@ -8,11 +8,12 @@ const dark = nativeTokens.default.dark;
 const plain = { chosen: false, pressed: false, wide: false };
 
 describe('groupSwitcherStyles', () => {
-  it('keeps the button to 256 points, and lets a longer name shrink inside it, as on the web', () => {
+  it('stretches the button to a holder of 256 points at most, so a longer name shrinks inside it, as on the web', () => {
     const { holder, name } = groupSwitcherStyles(light, false);
 
     expect(holder).toEqual({
-      flexDirection: 'row',
+      flexDirection: 'column',
+      alignItems: 'stretch',
       flexShrink: 1,
       maxWidth: light['size-column-md'],
     });
