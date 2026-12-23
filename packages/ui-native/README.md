@@ -21,6 +21,9 @@ The design system's components for React Native: the Button, the form fields, th
 | `List`, `ListRow`                      | Rows of one kind with a hairline between them. A row holds an optional place number and lead, the title in semibold with an optional muted detail under it, an optional bold value and an end. With `onPress` the whole row is a button, and `current` tints it with the accent's soft fill |
 | `Switch`, `SwitchRow`                  | The phone's own switch in the tokens' colours, alone in a touch target of 48 points under a `label` for the screen reader, or at the end of a list row whose whole row turns it on and off                                                                                                  |
 | `Alert`                                | A message in four tones (`info`, `success`, `warning`, `danger`), with an optional title                                                                                                                                                                                                    |
+| `Card`                                 | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or a small button at the end, and any content below. With `onPress` the whole card is a button                                                                               |
+| `PageHeader`, `PageSection`            | The top of a screen, with its title as a heading and an optional muted label, description, status and end, larger on a site's inner page, and the parts of a screen under their own headings                                                                                                |
+| `Tiles`, `Tile`                        | A few key numbers, each a small muted label over a bold number. On a phone one above the other, two to a row or all in one row, as `layout` says, and in one row from 600 points wide                                                                                                       |
 | `Pill`                                 | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`). Its words stay on one line and end in an ellipsis                                                                                                                             |
 | `Avatar`                               | A person's initials or photo in a circle, in one colour for everyone: the product's soft accent. In three sizes, and square for a group such as a team                                                                                                                                      |
 | `AvatarGroup`                          | Two or more avatars that overlap, such as a pair, which the screen reader reads as one picture with one name                                                                                                                                                                                |
@@ -335,6 +338,71 @@ const pathname = usePathname();
 - **When the tabs do not fit.** The row scrolls sideways, and it scrolls by itself to show the current tab.
 - **Touch.** Each tab is 48 points high, as on the web.
 - **What the screen reader hears.** On Android the row is a tab list named by `label`, and TalkBack hears each tab as a tab. On iOS it has the trait of the phone's own tab bars, with which VoiceOver says that each one is a tab, and which one of how many. Each tab says whether it is selected.
+
+### The card
+
+`Card` takes the web's `label`, `title`, `end` and content. In place of a link in the title, it takes `onPress`, and the whole card is then a button:
+
+```tsx
+<Card
+  label="Today, 21:00"
+  title="Spain – Italy"
+  end={<Pill>Your pick 2–1</Pill>}
+  onPress={openMatch}
+/>
+<Card
+  label="Tomorrow, 20:45"
+  title="Portugal – Chile"
+  end={<Button size="sm" onPress={pick}>Pick</Button>}
+/>
+<Card>
+  <List>
+    <ListRow position={1} title="Ane" detail="9 tasks" value={117} />
+    <ListRow position={2} title="Zigor (you)" detail="8 tasks" value={109} current />
+  </List>
+</Card>
+```
+
+- **Its look.** As on the web: the raised surface with a hairline and no shadow, the label small and muted, the title large and bold, and the end in the middle of the title's line. A long title wraps, and the end keeps its size.
+- **The end.** It holds a pill or a small button. It leaves 8 points of room around itself for a small button's touch of 48 points, and takes them back, so nothing moves.
+- **The content.** Words are set as the page's text. A `List` placed straight in a card reaches the card's edges, so its rows line up with the title. A hairline separates it from the title, and its first or last row takes the card's corners, as on the web.
+- **A card that is a button.** A press anywhere on it underlines the title, as the web does under the pointer, and it is at least 48 points high. The screen reader hears its label, its title and its end as one button. So, like a `ListRow` that is a button, it holds no other button, which the screen reader could not reach. A card with a button at its end, such as Pick, takes no `onPress`.
+- **A heading.** A title that is a `Text` with `accessibilityRole="header"` keeps the title's look, and the screen reader hears it as a heading, as an `h2` in the web's title. Any other title is read as plain text, as on the web.
+
+### The page header and the sections
+
+`PageHeader` takes the web's `title`, `label`, `description`, `status`, `end` and `size`. `PageSection` takes the web's `title`, `variant` and `end`, with the section's content inside it:
+
+```tsx
+<PageHeader
+  label="Round 31 · 19–20 Dec"
+  title="Standings"
+  end={<Button variant="soft" size="sm">Invite</Button>}
+/>
+<PageSection variant="label" title="Still to do" end="2 tasks">
+  <Card title="Clean the kitchen" end={<Pill>Today</Pill>} />
+  <Card title="Take out the bins" end={<Pill tone="neutral">Saturday</Pill>} />
+</PageSection>
+```
+
+- **Their look.** As on the web. The header's title is bold at 24 points, and its end sits at the end of the title's line, or under the title when the two do not fit, with room for a small button's touch as in a card. A `status` sits beside the title, or under it. `size="lg"` is for a site's inner page: the title is 30 points, and 36 from 600 points wide, drawn a little tighter, and the description is 17 points. A section's title is as bold and as large as a card's title, or small, muted and semibold with `variant="label"`, and its `end` is small and muted.
+- **What the screen reader hears.** The header's title and each section's title are headings.
+- **What the phone leaves out.** `breadcrumbs`, because the screen's back button does their work. The web balances a large title over its lines, which React Native cannot do.
+
+### The tiles
+
+`Tiles` takes the web's `layout`, and each `Tile` its `label` and `value`:
+
+```tsx
+<Tiles layout="pairs">
+  <Tile label="Entered" value="11 of 15" />
+  <Tile label="Rounds in a prize category" value="7" />
+  <Tile label="Best possible" value="13 · 3rd" />
+</Tiles>;
+```
+
+- **Where they go.** On a phone, as `layout` says: one above the other by default, two to a row with `pairs`, where a last tile without a partner takes a whole row, or all in one row with `row`. From 600 points wide they share one row, whatever the layout. The tiles of a row are as wide and as high as each other, 8 points apart, as on the web.
+- **What the screen reader hears.** Each tile is one stop, its label and then its number, such as "Points, 117". The web reads the same pairs from a description list.
 
 ## How to check that it works
 
