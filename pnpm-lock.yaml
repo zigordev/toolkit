@@ -274,11 +274,11 @@ catalogs:
       specifier: 5.1.2
       version: 5.1.2
     '@zigordev/notifications-events':
-      specifier: 1.6.0
-      version: 1.6.0
+      specifier: 1.7.1
+      version: 1.7.1
     '@zigordev/stack':
-      specifier: 1.16.0
-      version: 1.16.0
+      specifier: 1.17.0
+      version: 1.17.0
     drizzle-kit:
       specifier: 0.31.11
       version: 0.31.11
@@ -1145,7 +1145,7 @@ importers:
         version: link:../packages/dev
       '@zigordev/stack':
         specifier: 'catalog:'
-        version: 1.16.0
+        version: 1.17.0
       '@zigordev/tokens':
         specifier: workspace:*
         version: link:../packages/tokens
@@ -1196,7 +1196,7 @@ importers:
         version: link:../../../packages/live
       '@zigordev/notifications-events':
         specifier: 'catalog:'
-        version: 1.6.0(@zigordev/events@packages+events)(zod@4.6.7)
+        version: 1.7.1(@zigordev/events@packages+events)(zod@4.6.7)
       '@zigordev/otel':
         specifier: workspace:*
         version: link:../../../packages/otel
@@ -5441,15 +5441,15 @@ packages:
     resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
     engines: {node: '>=14.6'}
 
-  '@zigordev/notifications-events@1.6.0':
-    resolution: {integrity: sha512-ryCOlByY8DcuohCG8lHTPfV/tjifkMmyurUQdl9srtpscyeiJ8UzhXPWdmM03QAnwlXEKOYTaRxRCm2LDauK1g==}
+  '@zigordev/notifications-events@1.7.1':
+    resolution: {integrity: sha512-tkGXnViQQZnmn6CGgdFdHlg9HmO1BzpZ6YtiJNEqh9AcPDVEE1V0m7XdYDeQzI9r29p021PCF4lUc3w41QQbdA==}
     engines: {node: '>=26'}
     peerDependencies:
       '@zigordev/events': ^1.26.0
       zod: ^4.6.0
 
-  '@zigordev/stack@1.16.0':
-    resolution: {integrity: sha512-l5RCSpBFIwL/0+F1H56nMvvMT/Lr1N2/TwPzbBWQHHQSElhXUc+SCZ7WH4/4dxdU+1vm07Mmx7gOL7XVXcDqOg==}
+  '@zigordev/stack@1.17.0':
+    resolution: {integrity: sha512-1nDvf9+s+qhWYPZPEerF04h6pm1PQ8yQ1eVfPlf6Okx2RDj32PbCnzwAat+cYE6SlyvogV/pS8FfPO+o3/qmHw==}
     engines: {node: '>=26'}
     hasBin: true
 
@@ -13762,12 +13762,12 @@ snapshots:
 
   '@xmldom/xmldom@0.9.12': {}
 
-  '@zigordev/notifications-events@1.6.0(@zigordev/events@packages+events)(zod@4.6.7)':
+  '@zigordev/notifications-events@1.7.1(@zigordev/events@packages+events)(zod@4.6.7)':
     dependencies:
       '@zigordev/events': link:packages/events
       zod: 4.6.7
 
-  '@zigordev/stack@1.16.0': {}
+  '@zigordev/stack@1.17.0': {}
 
   abort-controller@3.0.0:
     dependencies:
