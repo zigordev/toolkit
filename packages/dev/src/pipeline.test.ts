@@ -1071,6 +1071,54 @@ describe('the reason of a failed flow, which both Screens jobs show', () => {
     );
   });
 
+  it('prints the records in the order the attempts ran, and names the attempt, when the screen tests ran twice', () => {
+    const signIn = 'Sign in, write a note, stay signed in after a restart, and sign out';
+    const title = 'Sign in%2C write a note%2C stay signed in after a restart%2C and sign out';
+    const folder = home({
+      [signIn]: [
+        {
+          kind: 'runFlowCommand',
+          depth: 0,
+          status: 'RUNNING',
+          fields: { sourceDescription: 'steps/sign-in.yaml' },
+        },
+        { kind: 'tapOnElement', depth: 1, status: 'RUNNING' },
+      ],
+    });
+    const second = join(folder, '.maestro', 'tests', '2026-12-23_082901', signIn);
+    mkdirSync(second, { recursive: true });
+    writeFileSync(
+      join(second, 'commands.json'),
+      JSON.stringify([
+        {
+          command: { assertConditionCommand: { optional: false } },
+          metadata: {
+            status: 'FAILED',
+            duration: 7000,
+            error: { message: 'Assertion is false: id: notes-empty is visible' },
+            sequenceNumber: 0,
+            depth: 0,
+          },
+        },
+      ])
+    );
+    const first = 'step 2, tapOnElement, in steps/sign-in.yaml, in attempt 1';
+    const still = 'none, because the step was still running when the flow stopped';
+    const then = 'step 1, assertCondition, after 7 s, in attempt 2';
+
+    expect(shown(folder).stdout).toBe(
+      [
+        `The flow "${signIn}" failed at ${first}.`,
+        `  Maestro's reason: ${still}`,
+        `::error title=${title}::At ${first}: ${still}`,
+        `The flow "${signIn}" failed at ${then}.`,
+        "  Maestro's reason: Assertion is false: id: notes-empty is visible",
+        `::error title=${title}::At ${then}: Assertion is false: id: notes-empty is visible`,
+        '',
+      ].join('\n')
+    );
+  });
+
   it("escapes the colons and commas of a flow's name, and the line breaks and percent signs of a reason, in the note, and indents the reason's other lines in the log", () => {
     const flow = 'Sign in: 100%, then sign out';
     const ran = shown(

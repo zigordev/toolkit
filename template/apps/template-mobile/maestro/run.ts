@@ -1,11 +1,12 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { closeSync, openSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { closeSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { type Flow, flowsIn, lostIn, retryNotes, retryNotice } from './records.ts';
 
 interface Person {
   readonly name: string;
@@ -18,6 +19,11 @@ interface Api {
   readonly child: ChildProcess;
 }
 
+interface Attempt {
+  readonly code: number;
+  readonly flows: readonly Flow[];
+}
+
 const apiUrl = process.env.API_URL ?? 'http://127.0.0.1:3000';
 const databaseUrl =
   process.env.DATABASE_URL ?? 'postgresql://template_api:local-only@127.0.0.1:5433/template_api';
@@ -26,6 +32,8 @@ const apiFolder = fileURLToPath(new URL('../../template-api/', import.meta.url))
 const domain = 'screens.example';
 const thisMachine = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const startTime = 90_000;
+const records = join(homedir(), '.maestro', 'tests');
+const pause = 10;
 
 function onThisMachine(url: string, what: string): void {
   if (!thisMachine.has(new URL(url).hostname)) {
@@ -132,6 +140,49 @@ function stopApi(api: Api | undefined, failed: boolean): void {
   rmSync(api.log, { force: true });
 }
 
+async function freshAccount(who: Person): Promise<void> {
+  const db = new pg.Client({ connectionString: databaseUrl });
+  await db.connect();
+  try {
+    await db.query('DELETE FROM users WHERE email LIKE $1', [`%@${domain}`]);
+    await signUp(who);
+    await db.query('UPDATE users SET email_verified = true WHERE email LIKE $1', [`%@${domain}`]);
+  } finally {
+    await db.end();
+  }
+}
+
+function runs(): ReadonlySet<string> {
+  try {
+    return new Set(
+      readdirSync(records, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+async function attempt(who: Person, options: readonly string[]): Promise<Attempt> {
+  await freshAccount(who);
+  const before = runs();
+  const flows = fileURLToPath(new URL('flows', import.meta.url));
+  const maestro = spawn('maestro', ['test', ...options, flows], {
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      MAESTRO_CLI_NO_ANALYTICS: '1',
+      MAESTRO_NAME: who.name,
+      MAESTRO_EMAIL: who.email,
+      MAESTRO_PASSWORD: who.password,
+    },
+  });
+  const code = await finished(maestro);
+  const added = [...runs()].filter((run) => !before.has(run));
+  return { code, flows: added.flatMap((run) => flowsIn(join(records, run))) };
+}
+
 onThisMachine(apiUrl, 'the API');
 onThisMachine(databaseUrl, 'the database');
 
@@ -146,28 +197,17 @@ hide(ada.password);
 const api = withApi ? await startApi() : undefined;
 let code = 1;
 try {
-  const db = new pg.Client({ connectionString: databaseUrl });
-  await db.connect();
-  try {
-    await db.query('DELETE FROM users WHERE email LIKE $1', [`%@${domain}`]);
-    await signUp(ada);
-    await db.query('UPDATE users SET email_verified = true WHERE email LIKE $1', [`%@${domain}`]);
-  } finally {
-    await db.end();
+  const first = await attempt(ada, options);
+  code = first.code;
+  const lost = code === 0 ? [] : lostIn(first.flows);
+  if (lost.length > 0) {
+    process.stderr.write(retryNotice(lost, pause));
+    await sleep(pause * 1000);
+    code = (await attempt(ada, options)).code;
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      process.stdout.write(retryNotes(lost, code === 0));
+    }
   }
-
-  const flows = fileURLToPath(new URL('flows', import.meta.url));
-  const maestro = spawn('maestro', ['test', ...options, flows], {
-    stdio: 'inherit',
-    env: {
-      ...process.env,
-      MAESTRO_CLI_NO_ANALYTICS: '1',
-      MAESTRO_NAME: ada.name,
-      MAESTRO_EMAIL: ada.email,
-      MAESTRO_PASSWORD: ada.password,
-    },
-  });
-  code = await finished(maestro);
 } finally {
   stopApi(api, code !== 0);
 }

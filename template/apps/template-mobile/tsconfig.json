@@ -2,7 +2,8 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
   "include": ["${configDir}/app", "${configDir}/src", "${configDir}/maestro", "${configDir}/*.ts"],
   "exclude": ["${configDir}/ios", "${configDir}/android", "${configDir}/dist"]
