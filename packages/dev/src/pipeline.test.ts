@@ -885,6 +885,243 @@ describe('the screen tests of a mobile app', () => {
   });
 });
 
+describe('the reason of a failed flow, which both Screens jobs show', () => {
+  const title = 'Show why each flow failed';
+  const script = stepScript(job(workflow, 'screens-ios'), title);
+  const run = '2026-12-23_082742';
+  const parts = 'Photograph every part of the design system, in light and in dark';
+  const password = 'screens-LClfITep_PC4u16u';
+  const folders: string[] = [];
+
+  interface Step {
+    readonly kind: string;
+    readonly depth: number;
+    readonly status: 'COMPLETED' | 'WARNED' | 'SKIPPED' | 'FAILED' | 'RUNNING';
+    readonly fields?: Readonly<Record<string, unknown>>;
+    readonly seconds?: number;
+    readonly error?: string;
+    readonly shots?: boolean;
+  }
+
+  afterEach(() => {
+    for (const folder of folders.splice(0)) {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  function stem(index: number, step: Step): string {
+    return `step-${String(index + 1).padStart(3, '0')}-${step.kind.replace(/Command$/, '')}`;
+  }
+
+  function home(
+    flows: Readonly<Record<string, readonly Step[] | string>>,
+    screen: unknown = { attributes: {}, children: [] }
+  ): string {
+    const folder = mkdtempSync(join(tmpdir(), 'zigordev-maestro-'));
+    folders.push(folder);
+    for (const [flow, steps] of Object.entries(flows)) {
+      const records = join(folder, '.maestro', 'tests', run, flow);
+      mkdirSync(join(records, 'screen-hierarchy'), { recursive: true });
+      if (typeof steps === 'string') {
+        writeFileSync(join(records, 'commands.json'), steps);
+        continue;
+      }
+      const commands = steps.map((step, index) => ({
+        command: { [step.kind]: { ...step.fields, optional: false } },
+        metadata: {
+          status: step.status,
+          timestamp: 1_797_000_000_000 + index * 1000,
+          ...(step.seconds === undefined ? {} : { duration: step.seconds * 1000 }),
+          ...(step.error === undefined
+            ? {}
+            : {
+                error: { message: step.error, debugMessage: 'Possible causes: a wrong selector' },
+              }),
+          sequenceNumber: index,
+          depth: step.depth,
+          artifacts: step.shots
+            ? [
+                { type: 'SCREEN_HIERARCHY', path: `screen-hierarchy/${stem(index, step)}.json` },
+                { type: 'SCREENSHOT', path: `screenshots/${stem(index, step)}.png` },
+              ]
+            : [],
+        },
+      }));
+      writeFileSync(join(records, 'commands.json'), JSON.stringify(commands));
+      for (const [index, step] of steps.entries()) {
+        if (step.shots) {
+          writeFileSync(
+            join(records, 'screen-hierarchy', `${stem(index, step)}.json`),
+            JSON.stringify(screen)
+          );
+        }
+      }
+    }
+    return folder;
+  }
+
+  function shown(folder: string): StepRun {
+    return runStep(script, { cwd: tmpdir(), env: { HOME: folder } });
+  }
+
+  it('runs in both Screens jobs right after their flows, only when the job fails, with one script', () => {
+    for (const name of ['screens-ios', 'screens-android']) {
+      const steps = job(workflow, name);
+      const flows = steps.indexOf('      - name: Run the screen tests\n');
+
+      expect(steps.slice(steps.indexOf('      - name: ', flows + 1))).toMatch(
+        /^ {6}- name: Show why each flow failed\n {8}if: failure\(\)\n {8}run: \|\n/
+      );
+      expect(stepScript(steps, title)).toBe(script);
+    }
+  });
+
+  it("prints the step that failed, the files of the flows it ran in, Maestro's reason, its screenshot and the texts on the screen, and notes the reason on the checks", () => {
+    const folder = home(
+      {
+        [parts]: [
+          {
+            kind: 'defineVariablesCommand',
+            depth: 0,
+            status: 'COMPLETED',
+            fields: { env: { MAESTRO_PASSWORD: password } },
+          },
+          {
+            kind: 'runFlowCommand',
+            depth: 0,
+            status: 'FAILED',
+            fields: { sourceDescription: 'steps/photograph-parts.yaml' },
+          },
+          { kind: 'inputTextCommand', depth: 1, status: 'COMPLETED', fields: { text: password } },
+          {
+            kind: 'runFlowCommand',
+            depth: 1,
+            status: 'FAILED',
+            fields: { sourceDescription: 'open-the-parts.yaml' },
+          },
+          {
+            kind: 'runFlowCommand',
+            depth: 2,
+            status: 'SKIPPED',
+            fields: { condition: { platform: 'IOS' } },
+          },
+          {
+            kind: 'assertConditionCommand',
+            depth: 2,
+            status: 'FAILED',
+            seconds: 30.4,
+            error: 'Assertion is false: id: parts-light is visible',
+            shots: true,
+          },
+        ],
+        'Sign in, write a note, stay signed in after a restart, and sign out': [
+          { kind: 'launchAppCommand', depth: 0, status: 'COMPLETED' },
+          { kind: 'assertConditionCommand', depth: 0, status: 'WARNED', seconds: 5, shots: true },
+        ],
+      },
+      {
+        attributes: {},
+        children: [
+          { attributes: { text: 'Open in “Template”?' } },
+          { attributes: { 'resource-id': 'open', text: 'Open' } },
+          { attributes: { accessibilityText: 'Cancel', text: '' } },
+          { attributes: { bounds: '[0,0][402,874]' } },
+        ],
+      }
+    );
+    const ran = shown(folder);
+    const where =
+      'step 6, assertCondition, in steps/photograph-parts.yaml > open-the-parts.yaml, after 30 s';
+
+    expect(ran.code).toBe(0);
+    expect(ran.stdout).toBe(
+      [
+        `The flow "${parts}" failed at ${where}.`,
+        "  Maestro's reason: Assertion is false: id: parts-light is visible",
+        `  Its screenshot, in the screenshots this job keeps: ${run}/${parts}/screenshots/step-006-assertCondition.png`,
+        '  The texts on the screen at that moment:',
+        '    Open in “Template”?',
+        '    open | Open',
+        '    Cancel',
+        `::error title=Photograph every part of the design system%2C in light and in dark::At ${where}: Assertion is false: id: parts-light is visible`,
+        '',
+      ].join('\n')
+    );
+    expect(ran.stdout).not.toContain(password);
+  });
+
+  it('names the step that was still running when a flow stopped without a reason', () => {
+    const ran = shown(
+      home({
+        [parts]: [
+          {
+            kind: 'runFlowCommand',
+            depth: 0,
+            status: 'RUNNING',
+            fields: { sourceDescription: 'steps/photograph-parts.yaml' },
+          },
+          { kind: 'tapOnElement', depth: 1, status: 'RUNNING' },
+        ],
+      })
+    );
+
+    expect(ran.code).toBe(0);
+    expect(ran.stdout).toContain(
+      `The flow "${parts}" failed at step 2, tapOnElement, in steps/photograph-parts.yaml.\n  Maestro's reason: none, because the step was still running when the flow stopped\n`
+    );
+  });
+
+  it("escapes the colons and commas of a flow's name, and the line breaks and percent signs of a reason, in the note, and indents the reason's other lines in the log", () => {
+    const flow = 'Sign in: 100%, then sign out';
+    const ran = shown(
+      home({
+        [flow]: [
+          {
+            kind: 'runScriptCommand',
+            depth: 0,
+            status: 'FAILED',
+            seconds: 2,
+            error: 'TypeError: 50% of\nthe script failed',
+          },
+        ],
+      })
+    );
+
+    expect(ran.stdout).toContain(
+      `The flow "${flow}" failed at step 1, runScript, after 2 s.\n  Maestro's reason: TypeError: 50% of\n  the script failed\n`
+    );
+    expect(ran.stdout).toContain(
+      '::error title=Sign in%3A 100%25%2C then sign out::At step 1, runScript, after 2 s: TypeError: 50%25 of%0Athe script failed\n'
+    );
+  });
+
+  it('says that a record could not be read, and goes on with the other flows', () => {
+    const ran = shown(
+      home({
+        'A flow whose record broke': '[{"command": ',
+        [parts]: [{ kind: 'tapOnElement', depth: 0, status: 'FAILED', seconds: 1, error: 'Gone' }],
+      })
+    );
+
+    expect(ran.code).toBe(0);
+    expect(ran.stdout).toContain(
+      'The record of the flow "A flow whose record broke" could not be read.\n'
+    );
+    expect(ran.stdout).toContain(
+      `The flow "${parts}" failed at step 1, tapOnElement, after 1 s.\n`
+    );
+  });
+
+  it('says when no flow recorded a failed step, as when the app did not build, and passes', () => {
+    const ran = shown(home({}));
+
+    expect(ran.code).toBe(0);
+    expect(ran.stdout).toBe(
+      'No flow recorded a failed step, so the job failed before the flows or outside them. The lines above say where.\n'
+    );
+  });
+});
+
 describe('the release', () => {
   it('runs after the gate, and only on a push to main', () => {
     expect(job(caller, 'release')).toContain('needs: [check]');
