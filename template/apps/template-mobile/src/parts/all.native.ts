@@ -15,6 +15,7 @@ export { pageTabs } from './page-tabs.native';
 export { pill } from './pill.native';
 export { radioGroup } from './radio-group.native';
 export { segmentedControl } from './segmented-control.native';
+export { select } from './select.native';
 export { sheet } from './sheet.native';
 export { switches } from './switch.native';
 export { textArea } from './text-area.native';

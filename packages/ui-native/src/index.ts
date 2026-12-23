@@ -129,6 +129,15 @@ export type {
   SegmentStyles,
 } from './segmented-control/style.ts';
 export { segmentedControlStyles, segmentStyles } from './segmented-control/style.ts';
+export type { SelectOption, SelectProps } from './select/select.native.tsx';
+export { Select } from './select/select.native.tsx';
+export type {
+  SelectLook,
+  SelectOptionLook,
+  SelectOptionStyles,
+  SelectStyles,
+} from './select/style.ts';
+export { selectOptionStyles, selectStyles } from './select/style.ts';
 export type { SheetProps } from './sheet/sheet.native.tsx';
 export { Sheet } from './sheet/sheet.native.tsx';
 export type { SheetLook, SheetSize, SheetStyles } from './sheet/style.ts';
