@@ -92,12 +92,16 @@ describe('codeInputStyles', () => {
     );
   });
 
-  it('lays the field that takes the code over the boxes, with its text unseen', () => {
+  it('lays the field that takes the code over the boxes', () => {
     const { control } = codeInputStyles(light, base);
 
     expect(control.position).toBe('absolute');
     expect([control.top, control.right, control.bottom, control.left]).toEqual([0, 0, 0, 0]);
-    expect(control.color).toBe('transparent');
+  });
+
+  it('hides its text in a clear white, as Android draws a text in `transparent` in black', () => {
+    expect(codeInputStyles(light, base).control.color).toBe('#ffffff00');
+    expect(codeInputStyles(dark, base).control.color).toBe('#ffffff00');
   });
 
   it('takes the dark colours in dark mode', () => {
