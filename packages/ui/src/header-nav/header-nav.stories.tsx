@@ -92,7 +92,7 @@ function Site(props: Partial<HeaderNavProps>) {
               title="Ada Lovelace"
               menuLabel="Menu"
               closeLabel="Close"
-              footer={<Download />}
+              footer={props.footer ?? <Download />}
               renderLink={(link) => <DemoLink href={link.href} onGo={visit} />}
             />
           }
@@ -320,6 +320,34 @@ export const GoSomewhere: Story = {
     const again = await opened();
     await userEvent.click(within(again).getByRole('button', { name: 'Close' }));
     await closed();
+  },
+};
+
+export const LinkInTheFoot: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  args: {
+    footer: (
+      <>
+        <Download />
+        <DemoLink href="/case-studies" onGo={go}>
+          See the list
+        </DemoLink>
+      </>
+    ),
+  },
+  play: async ({ canvas, userEvent }) => {
+    const menu = canvas.getByRole('button', { name: 'Menu' });
+    await userEvent.click(menu);
+    const sheet = await opened();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Download the CV' }));
+    await expect(sheet).toBeVisible();
+    await expect(sheet).not.toHaveAttribute('data-ending-style');
+
+    await userEvent.click(within(sheet).getByRole('link', { name: 'See the list' }));
+    await expect(go).toHaveBeenCalledWith('/case-studies');
+    await closed();
+    await expect(menu).toHaveFocus();
+    await expect(canvas.getByText('Shown: /case-studies')).toBeVisible();
   },
 };
 

@@ -2,7 +2,14 @@
 
 import { Drawer } from '@base-ui/react/drawer';
 import { useRender } from '@base-ui/react/use-render';
-import { type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Button } from '../button/button.tsx';
 import { Icon } from '../icon/icon.tsx';
 import { classNames } from '../internal/class-names.ts';
@@ -40,10 +47,9 @@ interface HeaderLinkProps {
   readonly link: PageLink;
   readonly current: boolean | 'location';
   readonly render: ReactElement | undefined;
-  readonly onClick?: (() => void) | undefined;
 }
 
-function HeaderLink({ block, link, current, render, onClick }: HeaderLinkProps) {
+function HeaderLink({ block, link, current, render }: HeaderLinkProps) {
   return useRender({
     render,
     defaultTagName: 'a',
@@ -51,10 +57,13 @@ function HeaderLink({ block, link, current, render, onClick }: HeaderLinkProps) 
       href: link.href,
       className: `${block}__link`,
       'aria-current': current === 'location' ? 'location' : current ? 'page' : undefined,
-      onClick,
       children: link.label,
     },
   });
+}
+
+function choseALink({ currentTarget, target }: MouseEvent<HTMLElement>): boolean {
+  return target instanceof Element && currentTarget.contains(target.closest('a'));
 }
 
 export function HeaderNav(props: HeaderNavProps) {
@@ -127,7 +136,12 @@ export function HeaderNav(props: HeaderNavProps) {
           />
           <Drawer.Portal>
             <Drawer.Viewport className="ds-menu-sheet__viewport">
-              <Drawer.Popup className="ds-menu-sheet">
+              <Drawer.Popup
+                className="ds-menu-sheet"
+                onClick={(event) => {
+                  if (choseALink(event)) setOpen(false);
+                }}
+              >
                 <div className="ds-menu-sheet__head">
                   <Drawer.Title className="ds-menu-sheet__title">{menu.title}</Drawer.Title>
                   <Drawer.Close
@@ -153,7 +167,6 @@ export function HeaderNav(props: HeaderNavProps) {
                           link={link}
                           current={link.href === inView ? 'location' : link.href === current}
                           render={renderLink?.(link)}
-                          onClick={() => setOpen(false)}
                         />
                       </li>
                     ))}
