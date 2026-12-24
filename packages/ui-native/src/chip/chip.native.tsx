@@ -4,6 +4,7 @@ import { Avatar, AvatarGroup } from '../avatar/avatar.native.tsx';
 import { Icon } from '../icon/icon.native.tsx';
 import { Lead } from '../lead.native.tsx';
 import { useTokens } from '../theme.native.tsx';
+import { written } from '../written.native.tsx';
 import { type ChipStyles, chipGroupStyles, chipStyles } from './style.ts';
 
 export type ToggleChipType = 'checkbox' | 'radio';
@@ -40,13 +41,7 @@ function face(children: ReactNode, lead: ReactNode, styles: ChipStyles) {
       <Lead color={styles.label.color} style={isAvatar(lead) ? styles.avatar : styles.lead}>
         {lead}
       </Lead>
-      {typeof children === 'string' || typeof children === 'number' ? (
-        <Text numberOfLines={1} style={styles.label}>
-          {children}
-        </Text>
-      ) : (
-        children
-      )}
+      {written(children, styles.label, { numberOfLines: 1 })}
     </>
   );
 }

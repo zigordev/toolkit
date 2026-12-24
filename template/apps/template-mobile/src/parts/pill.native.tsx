@@ -27,7 +27,7 @@ function Pills() {
       <Row>
         {tones.map((tone) => (
           <Pill key={tone} tone={tone}>
-            {`A ${tone} state`}
+            A {tone} state
           </Pill>
         ))}
       </Row>

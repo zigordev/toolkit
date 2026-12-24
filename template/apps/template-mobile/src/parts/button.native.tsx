@@ -33,6 +33,7 @@ function Row({ children }: { readonly children: ReactNode }) {
 }
 
 function Buttons() {
+  const drafts = 3;
   return (
     <>
       <Row>
@@ -65,6 +66,9 @@ function Buttons() {
         <Button disabled>Disabled</Button>
         <Button variant="soft" loading>
           Saving
+        </Button>
+        <Button variant="outline" tone="neutral">
+          Save {drafts} drafts
         </Button>
       </Row>
     </>

@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useContext } from 'react';
-import { Pressable, type PressableProps, ScrollView, Text } from 'react-native';
+import { Pressable, type PressableProps, ScrollView } from 'react-native';
 import { useTokens } from '../theme.native.tsx';
+import { written } from '../written.native.tsx';
 import { segmentedControlStyles, segmentStyles } from './style.ts';
 
 const DisabledContext = createContext(false);
@@ -53,15 +54,7 @@ export function Segment({ children, current = false, disabled, ...pressable }: S
       {...pressable}
       style={({ pressed }) => look(pressed).segment}
     >
-      {({ pressed }) =>
-        typeof children === 'string' ? (
-          <Text numberOfLines={1} style={look(pressed).label}>
-            {children}
-          </Text>
-        ) : (
-          children
-        )
-      }
+      {({ pressed }) => written(children, look(pressed).label, { numberOfLines: 1 })}
     </Pressable>
   );
 }

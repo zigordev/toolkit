@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { isWide } from '../sheet/style.ts';
 import { useTokens } from '../theme.native.tsx';
-import { written } from '../written.native.tsx';
+import { written, writtenHeading } from '../written.native.tsx';
 import {
   type PageHeaderSize,
   type PageSectionVariant,
@@ -39,11 +39,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   const wide = isWide(useWindowDimensions().width);
   const styles = pageHeaderStyles(useTokens(), { size, wide });
-  const heading = (
-    <Text accessibilityRole="header" style={styles.title}>
-      {title}
-    </Text>
-  );
+  const heading = writtenHeading(title, styles.title);
   return (
     <View style={styles.header} {...(testID === undefined ? {} : { testID })}>
       <View style={styles.heading}>
@@ -68,9 +64,7 @@ export function PageSection({ title, variant = 'title', end, children, testID }:
   return (
     <View style={styles.section} {...(testID === undefined ? {} : { testID })}>
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {title}
-        </Text>
+        {writtenHeading(title, styles.title)}
         {end ? <View style={styles.end}>{written(end, styles.endText)}</View> : null}
       </View>
       {written(children, styles.text)}

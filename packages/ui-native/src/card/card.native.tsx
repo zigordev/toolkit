@@ -1,9 +1,9 @@
 import type { NativeTokens } from '@zigordev/tokens/native';
 import { Children, isValidElement, type ReactNode } from 'react';
-import { Pressable, type PressableProps, Text, View } from 'react-native';
+import { Pressable, type PressableProps, View } from 'react-native';
 import { List } from '../list/list.native.tsx';
 import { useTokens } from '../theme.native.tsx';
-import { isWritten, written, writtenTitle } from '../written.native.tsx';
+import { isWritten, written } from '../written.native.tsx';
 import { type CardStyles, cardListStyle, cardStyles } from './style.ts';
 
 export interface CardProps extends Omit<PressableProps, 'children' | 'style' | 'disabled'> {
@@ -27,7 +27,7 @@ function bodyOf(
   underHeading: boolean
 ): ReactNode {
   if (isWritten(children)) {
-    return <Text style={styles.text}>{children}</Text>;
+    return written(children, styles.text);
   }
   const items = Children.toArray(children);
   return items.map((item, place) =>
@@ -55,7 +55,7 @@ function parts({ label, title, end, children }: Slots, tokens: NativeTokens, sty
       {label ? written(label, styles.label) : null}
       {row ? (
         <View style={styles.row}>
-          {title ? <View style={styles.title}>{writtenTitle(title, styles.titleText)}</View> : null}
+          {title ? <View style={styles.title}>{written(title, styles.titleText)}</View> : null}
           {end ? <View style={styles.end}>{written(end, styles.text)}</View> : null}
         </View>
       ) : null}

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { useTokens } from '../theme.native.tsx';
+import { written } from '../written.native.tsx';
 import { type AlertTone, alertStyles } from './style.ts';
 
 export interface AlertProps {
@@ -19,7 +20,7 @@ export function Alert({ children, tone = 'info', title, testID }: AlertProps) {
       {...(testID === undefined ? {} : { testID })}
     >
       {title === undefined ? null : <Text style={styles.title}>{title}</Text>}
-      {typeof children === 'string' ? <Text style={styles.body}>{children}</Text> : children}
+      {written(children, styles.body)}
     </View>
   );
 }

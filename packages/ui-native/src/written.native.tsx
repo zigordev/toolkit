@@ -1,8 +1,10 @@
-import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
-import { type StyleProp, Text, type TextStyle } from 'react-native';
-import { isWords } from './written.ts';
+import { cloneElement, type ReactElement, type ReactNode } from 'react';
+import { type StyleProp, Text, type TextProps, type TextStyle } from 'react-native';
+import { isWords, loneText, ownText, type PartText, writingOf } from './written.ts';
 
-function isText(element: ReactElement): boolean {
+const header = { accessibilityRole: 'header' } as const;
+
+function isText(element: ReactElement): element is ReactElement<TextProps> {
   return element.type === Text;
 }
 
@@ -10,13 +12,35 @@ export function isWritten(node: ReactNode): boolean {
   return isWords(node, isText);
 }
 
-export function written(node: ReactNode, style: TextStyle): ReactNode {
-  return isWritten(node) ? <Text style={style}>{node}</Text> : node;
+export function written(
+  node: ReactNode,
+  style: StyleProp<TextStyle>,
+  text: PartText = {}
+): ReactNode {
+  const writing = writingOf(node, isText);
+  if (writing.kind === 'keep') {
+    return node;
+  }
+  if (writing.kind === 'wrap') {
+    return (
+      <Text {...text} style={style}>
+        {node}
+      </Text>
+    );
+  }
+  const drawn = writing.texts.map((element, place) =>
+    cloneElement(element, { ...ownText(element.props, style, text), key: element.key ?? place })
+  );
+  return drawn.length === 1 ? drawn[0] : drawn;
 }
 
-export function writtenTitle(title: ReactNode, style: TextStyle): ReactNode {
-  if (isValidElement<{ style?: StyleProp<TextStyle> }>(title) && isText(title)) {
-    return cloneElement(title, { style: [style, title.props.style] });
-  }
-  return written(title, style);
+export function writtenHeading(title: ReactNode, style: StyleProp<TextStyle>): ReactNode {
+  const lone = loneText(title, isText);
+  return lone === undefined ? (
+    <Text {...header} style={style}>
+      {title}
+    </Text>
+  ) : (
+    cloneElement(lone, ownText(lone.props, style, header))
+  );
 }

@@ -1,6 +1,7 @@
 import { Children, isValidElement, type ReactNode } from 'react';
-import { Pressable, type PressableProps, Text, type TextStyle, View } from 'react-native';
+import { Pressable, type PressableProps, View } from 'react-native';
 import { useTokens } from '../theme.native.tsx';
+import { written } from '../written.native.tsx';
 import { type ListRowStyles, listRowStyles, listStyles } from './style.ts';
 
 export interface ListProps {
@@ -26,14 +27,6 @@ export interface ListRowProps
 
 function filled(node: ReactNode): boolean {
   return node !== undefined && node !== null && node !== false;
-}
-
-function written(node: ReactNode, style: TextStyle): ReactNode {
-  return typeof node === 'string' || typeof node === 'number' ? (
-    <Text style={style}>{node}</Text>
-  ) : (
-    node
-  );
 }
 
 function parts({ title, detail, position, lead, value, end }: RowParts, styles: ListRowStyles) {

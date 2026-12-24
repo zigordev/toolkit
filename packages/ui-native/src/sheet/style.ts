@@ -23,6 +23,7 @@ export interface SheetStyles {
   readonly scroll: ViewStyle;
   readonly body: ViewStyle;
   readonly description: TextStyle;
+  readonly text: TextStyle;
   readonly foot: ViewStyle;
 }
 
@@ -101,6 +102,7 @@ export function sheetEdge(tokens: NativeTokens, wide: boolean): number {
 
 export function sheetStyles(tokens: NativeTokens, look: SheetLook): SheetStyles {
   const small = tokens['font-size-sm'];
+  const body = tokens['font-size-md'];
   const big = tokens['font-size-xl'];
   const edge = sheetEdge(tokens, look.wide);
   return {
@@ -146,6 +148,11 @@ export function sheetStyles(tokens: NativeTokens, look: SheetLook): SheetStyles 
       color: tokens['color-fg-muted'],
       fontSize: small,
       lineHeight: lineHeight(small, tokens['font-line-height-normal']),
+    },
+    text: {
+      color: tokens['color-fg-default'],
+      fontSize: body,
+      lineHeight: lineHeight(body, tokens['font-line-height-normal']),
     },
     foot: {
       flexDirection: 'row',
