@@ -344,29 +344,41 @@ const pathname = usePathname();
 `Card` takes the web's `label`, `title`, `end` and content. In place of a link in the title, it takes `onPress`, and the whole card is then a button:
 
 ```tsx
-<Card
-  label="Today, 21:00"
-  title="Spain – Italy"
-  end={<Pill>Your pick 2–1</Pill>}
-  onPress={openMatch}
-/>
-<Card
-  label="Tomorrow, 20:45"
-  title="Portugal – Chile"
-  end={<Button size="sm" onPress={pick}>Pick</Button>}
-/>
-<Card>
-  <List>
-    <ListRow position={1} title="Ane" detail="9 tasks" value={117} />
-    <ListRow position={2} title="Zigor (you)" detail="8 tasks" value={109} current />
-  </List>
-</Card>
+const [picked, setPicked] = useState(false);
+
+<>
+  <Card
+    label="Today, 21:00"
+    title="Spain – Italy"
+    end={<Pill>Your pick 2–1</Pill>}
+    onPress={() => router.navigate('/matches/spain-italy')}
+  />
+  <Card
+    label="Tomorrow, 20:45"
+    title="Portugal – Chile"
+    end={
+      picked ? (
+        <Pill tone="success">Saved</Pill>
+      ) : (
+        <Button size="sm" onPress={() => setPicked(true)}>
+          Pick
+        </Button>
+      )
+    }
+  />
+  <Card>
+    <List>
+      <ListRow position={1} title="Ane" detail="9 tasks" value={117} />
+      <ListRow position={2} title="Zigor (you)" detail="8 tasks" value={109} current />
+    </List>
+  </Card>
+</>;
 ```
 
 - **Its look.** As on the web: the raised surface with a hairline and no shadow, the label small and muted, the title large and bold, and the end in the middle of the title's line. A long title wraps, and the end keeps its size.
 - **The end.** It holds a pill or a small button. It leaves 8 points of room around itself for a small button's touch of 48 points, and takes them back, so nothing moves.
-- **The content.** Words are set as the page's text. A `List` placed straight in a card reaches the card's edges, so its rows line up with the title. A hairline separates it from the title, and its first or last row takes the card's corners, as on the web.
-- **A card that is a button.** A press anywhere on it underlines the title, as the web does under the pointer, and it is at least 48 points high. The screen reader hears its label, its title and its end as one button. So, like a `ListRow` that is a button, it holds no other button, which the screen reader could not reach. A card with a button at its end, such as Pick, takes no `onPress`.
+- **The content.** Words are set as the page's text, also when they hold values, as in `The run stopped at {time}.` Words in the label and the end are set the same way. A `List` placed straight in a card reaches the card's edges, so its rows line up with the title. A hairline separates it from the title, and its first or last row takes the card's corners, as on the web.
+- **A card that is a button.** While a finger is on it, the whole card fills with the hover colour, as a pressed `ListRow` does, and it is at least 48 points high. The screen reader hears its label, its title and its end as one button. So, like a `ListRow` that is a button, it holds no other button, which the screen reader could not reach. A card with a button at its end, such as Pick, takes no `onPress`.
 - **A heading.** A title that is a `Text` with `accessibilityRole="header"` keeps the title's look, and the screen reader hears it as a heading, as an `h2` in the web's title. Any other title is read as plain text, as on the web.
 
 ### The page header and the sections
@@ -374,20 +386,26 @@ const pathname = usePathname();
 `PageHeader` takes the web's `title`, `label`, `description`, `status`, `end` and `size`. `PageSection` takes the web's `title`, `variant` and `end`, with the section's content inside it:
 
 ```tsx
-<PageHeader
-  label="Round 31 · 19–20 Dec"
-  title="Standings"
-  end={<Button variant="soft" size="sm">Invite</Button>}
-/>
-<PageSection variant="label" title="Still to do" end="2 tasks">
-  <Card title="Clean the kitchen" end={<Pill>Today</Pill>} />
-  <Card title="Take out the bins" end={<Pill tone="neutral">Saturday</Pill>} />
-</PageSection>
+<>
+  <PageHeader
+    label="Round 31 · 19–20 Dec"
+    title="Standings"
+    end={
+      <Button variant="soft" size="sm" onPress={() => router.navigate('/invite')}>
+        Invite
+      </Button>
+    }
+  />
+  <PageSection variant="label" title="Still to do" end="2 tasks">
+    <Card title="Clean the kitchen" end={<Pill>Today</Pill>} />
+    <Card title="Take out the bins" end={<Pill tone="neutral">Saturday</Pill>} />
+  </PageSection>
+</>;
 ```
 
-- **Their look.** As on the web. The header's title is bold at 24 points, and its end sits at the end of the title's line, or under the title when the two do not fit, with room for a small button's touch as in a card. A `status` sits beside the title, or under it. `size="lg"` is for a site's inner page: the title is 30 points, and 36 from 600 points wide, drawn a little tighter, and the description is 17 points. A section's title is as bold and as large as a card's title, or small, muted and semibold with `variant="label"`, and its `end` is small and muted.
+- **Their look.** As on the web. The header's title is bold at 24 points. Its end lines up with the bottom of the heading, which is the description's last line when there is one, and goes under the heading when the two do not fit. A `status` sits beside the title, or under it. `size="lg"` is for a site's inner page: the title is 30 points, and 36 from 600 points wide, drawn a little tighter, and the description is 17 points. A section's title is as bold and as large as a card's title, or small, muted and semibold with `variant="label"`, and its `end` is small and muted. The ends of the header and of a section leave room for a small button's touch, as a card's end does, and words given straight to a section are set as the page's text.
 - **What the screen reader hears.** The header's title and each section's title are headings.
-- **What the phone leaves out.** `breadcrumbs`, because the screen's back button does their work. The web balances a large title over its lines, which React Native cannot do.
+- **What the phone leaves out.** `breadcrumbs`, because the screen's back button does their work. The web also balances a large title over its lines. React Native can do that only on Android, with `textBreakStrategy="balanced"`, and not on iOS, so the phone leaves it out on both.
 
 ### The tiles
 

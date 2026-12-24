@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import type { Part } from './gallery';
 
+const kickOff = '21:00';
+
 function Cards() {
   const [picked, setPicked] = useState(false);
   const [opened, setOpened] = useState(false);
@@ -33,7 +35,7 @@ function Cards() {
         title={<Text accessibilityRole="header">Matchday 12</Text>}
         end={<Pill>15 of 15</Pill>}
       >
-        Spain – Italy, today at 21:00
+        Spain – Italy, today at {kickOff}
       </Card>
       <Card
         title="Borussia Mönchengladbach – Wolverhampton Wanderers, the replay of the cup tie"

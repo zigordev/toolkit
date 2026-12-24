@@ -73,7 +73,7 @@ export function PageSection({ title, variant = 'title', end, children, testID }:
         </Text>
         {end ? <View style={styles.end}>{written(end, styles.endText)}</View> : null}
       </View>
-      {children}
+      {written(children, styles.text)}
     </View>
   );
 }

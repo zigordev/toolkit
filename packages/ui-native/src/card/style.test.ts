@@ -1,5 +1,6 @@
 import { nativeTokens } from '@zigordev/tokens/native';
 import { describe, expect, it } from 'vitest';
+import { listRowStyles } from '../list/style.ts';
 import { lineHeight } from '../theme.ts';
 import { type CardLook, cardListStyle, cardStyles, endRoom } from './style.ts';
 
@@ -42,7 +43,7 @@ describe('cardStyles', () => {
     expect(titleText.lineHeight).toBe(
       lineHeight(light['font-size-lg'], light['font-line-height-snug'])
     );
-    expect(titleText.textDecorationLine).toBe('none');
+    expect(titleText).not.toHaveProperty('textDecorationLine');
   });
 
   it('lays the title and the end out in one row, the title giving way and the end keeping its size', () => {
@@ -87,15 +88,24 @@ describe('cardStyles', () => {
     const { card } = cardStyles(light, { pressable: true, pressed: false });
 
     expect(card.minHeight).toBe(light['size-control-lg']);
-    expect(Number(card.minHeight)).toBeGreaterThanOrEqual(44);
+    expect(Number(card.minHeight)).toBeGreaterThanOrEqual(48);
     expect(card.justifyContent).toBe('center');
   });
 
-  it("underlines the title of a pressed card, as the web underlines a card's link under the pointer", () => {
+  it('fills a pressed card as a pressed ListRow fills, and leaves its title as it is', () => {
     const pressed = cardStyles(light, { pressable: true, pressed: true });
+    const row = listRowStyles(light, { current: false, pressed: true, disabled: false }).row;
 
-    expect(pressed.titleText.textDecorationLine).toBe('underline');
-    expect(pressed.card.backgroundColor).toBe(light['color-bg-raised']);
+    expect(pressed.card.backgroundColor).toBe(light['color-bg-hover']);
+    expect(pressed.card.backgroundColor).toBe(row.backgroundColor);
+    expect(pressed.card.borderColor).toBe(light['color-border-subtle']);
+    expect(pressed.titleText).toEqual(cardStyles(light, plain).titleText);
+  });
+
+  it('keeps a card that is not a button raised, whatever it is told', () => {
+    const card = cardStyles(light, { pressable: false, pressed: true }).card;
+
+    expect(card.backgroundColor).toBe(light['color-bg-raised']);
   });
 
   it('takes the dark colours in dark mode', () => {
@@ -105,6 +115,9 @@ describe('cardStyles', () => {
     expect(card.borderColor).toBe(dark['color-border-subtle']);
     expect(label.color).toBe(dark['color-fg-muted']);
     expect(titleText.color).toBe(dark['color-fg-default']);
+    expect(cardStyles(dark, { pressable: true, pressed: true }).card.backgroundColor).toBe(
+      dark['color-bg-hover']
+    );
   });
 });
 

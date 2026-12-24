@@ -11,6 +11,7 @@ import {
 import { List } from '../list/list.native.tsx';
 import { useTokens } from '../theme.native.tsx';
 import { written } from '../written.native.tsx';
+import { isWords } from '../written.ts';
 import { type CardStyles, cardListStyle, cardStyles } from './style.ts';
 
 export interface CardProps extends Omit<PressableProps, 'children' | 'style' | 'disabled'> {
@@ -40,7 +41,7 @@ function bodyOf(
   styles: CardStyles,
   underHeading: boolean
 ): ReactNode {
-  if (typeof children === 'string' || typeof children === 'number') {
+  if (isWords(children)) {
     return <Text style={styles.text}>{children}</Text>;
   }
   const items = Children.toArray(children);

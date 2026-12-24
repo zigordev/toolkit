@@ -34,6 +34,7 @@ export function cardStyles(tokens: NativeTokens, look: CardLook): CardStyles {
   const text = tokens['font-size-md'];
   const snug = tokens['font-line-height-snug'];
   const room = endRoom(tokens);
+  const pressed = look.pressable && look.pressed;
   return {
     card: {
       gap: tokens['space-1'],
@@ -42,7 +43,7 @@ export function cardStyles(tokens: NativeTokens, look: CardLook): CardStyles {
       borderWidth: tokens['border-width-hairline'],
       borderColor: tokens['color-border-subtle'],
       borderRadius: tokens['radius-card'],
-      backgroundColor: tokens['color-bg-raised'],
+      backgroundColor: pressed ? tokens['color-bg-hover'] : tokens['color-bg-raised'],
       ...(look.pressable
         ? { minHeight: tokens['size-control-lg'], justifyContent: 'center' as const }
         : {}),
@@ -64,7 +65,6 @@ export function cardStyles(tokens: NativeTokens, look: CardLook): CardStyles {
       fontSize: title,
       fontWeight: tokens['font-weight-bold'],
       lineHeight: lineHeight(title, snug),
-      textDecorationLine: look.pressed ? 'underline' : 'none',
     },
     end: {
       flexDirection: 'row',

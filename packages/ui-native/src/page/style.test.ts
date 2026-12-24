@@ -157,8 +157,27 @@ describe('pageSectionStyles', () => {
     expect(endText.fontSize).toBe(light['font-size-sm']);
   });
 
+  it("leaves the same room around the end as a card's end, for a small button's touch", () => {
+    const { end } = pageSectionStyles(light, 'title');
+
+    expect(end.padding).toBe(endRoom(light));
+    expect(end.margin).toBe(-endRoom(light));
+    expect(pageSectionStyles(light, 'label').end.padding).toBe(endRoom(light));
+  });
+
+  it('writes words given straight to the section in the text of the page', () => {
+    const { text } = pageSectionStyles(light, 'title');
+
+    expect(text.color).toBe(light['color-fg-default']);
+    expect(text.fontSize).toBe(light['font-size-md']);
+    expect(text.lineHeight).toBe(
+      lineHeight(light['font-size-md'], light['font-line-height-normal'])
+    );
+  });
+
   it('takes the dark colours in dark mode', () => {
     expect(pageSectionStyles(dark, 'label').title.color).toBe(dark['color-fg-muted']);
+    expect(pageSectionStyles(dark, 'title').text.color).toBe(dark['color-fg-default']);
     expect(pageSectionStyles(dark, 'title').title.color).toBe(dark['color-fg-default']);
   });
 });

@@ -30,6 +30,7 @@ export interface PageSectionStyles {
   readonly title: TextStyle;
   readonly end: ViewStyle;
   readonly endText: TextStyle;
+  readonly text: TextStyle;
 }
 
 function titleSizeOf(tokens: NativeTokens, { size, wide }: PageHeaderLook): number {
@@ -121,7 +122,9 @@ export function pageSectionStyles(
   const label = variant === 'label';
   const title = label ? tokens['font-size-sm'] : tokens['font-size-lg'];
   const small = tokens['font-size-sm'];
+  const text = tokens['font-size-md'];
   const snug = tokens['font-line-height-snug'];
+  const room = endRoom(tokens);
   return {
     section: { gap: tokens['space-2'] },
     header: {
@@ -143,11 +146,18 @@ export function pageSectionStyles(
       flexShrink: 0,
       alignItems: 'center',
       gap: tokens['space-2'],
+      padding: room,
+      margin: -room,
     },
     endText: {
       color: tokens['color-fg-muted'],
       fontSize: small,
       lineHeight: lineHeight(small, snug),
+    },
+    text: {
+      color: tokens['color-fg-default'],
+      fontSize: text,
+      lineHeight: lineHeight(text, tokens['font-line-height-normal']),
     },
   };
 }
