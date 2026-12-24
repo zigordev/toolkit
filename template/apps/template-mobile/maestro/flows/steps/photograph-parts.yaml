@@ -47,8 +47,20 @@ appId: com.zigordev.template
             - waitForAnimationToEnd
             - takeScreenshot:
                 path: ${output.picture}-open
-            - tapOn:
-                id: ${output.slug}-close
+            - runFlow:
+                when:
+                  true: ${output.slug === 'sheet'}
+                commands:
+                  - swipe:
+                      from:
+                        text: "${maestro.platform === 'ios' ? 'Kini, Join a team' : 'Join a team'}"
+                      direction: DOWN
+            - runFlow:
+                when:
+                  true: ${output.slug !== 'sheet'}
+                commands:
+                  - tapOn:
+                      id: ${output.slug}-close
             - waitForAnimationToEnd
             - extendedWaitUntil:
                 notVisible:
