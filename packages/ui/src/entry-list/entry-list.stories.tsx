@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { renderToString } from 'react-dom/server';
 import { expect, userEvent } from 'storybook/test';
+import { AppNav } from '../app-shell/app-nav.tsx';
+import { AppShell } from '../app-shell/app-shell.tsx';
+import { Button } from '../button/button.tsx';
 import { IconTile } from '../icon-tile/icon-tile.tsx';
 import { Pill } from '../pill/pill.tsx';
+import type { Place } from '../places/places.ts';
 import { EntryItem, EntryList } from './entry-list.tsx';
 
 function tokenValue(property: string, token: string): string {
@@ -90,6 +94,14 @@ const things = (
     <EntryItem lead={<IconTile name="bell" />} title="Notifications" />
   </>
 );
+
+const places: Place[] = [
+  { href: '#home', label: 'Home', icon: 'house' },
+  { href: '#notes', label: 'Notes', icon: 'notebook-pen' },
+  { href: '#account', label: 'Account', icon: 'circle-user' },
+];
+
+const notes = Array.from({ length: 12 }, (_, index) => `Note ${index + 1}`);
 
 const meta = {
   title: 'Components/EntryList',
@@ -187,6 +199,48 @@ export const TheRowTakesTheFocus: Story = {
     await userEvent.tab();
     await userEvent.tab();
     await expect(canvas.getByRole('link', { name: 'stories are its tests' })).toHaveFocus();
+  },
+};
+
+export const StaysUnderTheBarOfAPhone: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <AppShell
+      skipLinkLabel="Skip to content"
+      nav={<AppNav label="Main" places={places} pathname="#notes" />}
+    >
+      <EntryList>
+        {notes.map((note) => (
+          <EntryItem
+            key={note}
+            lead={<IconTile name="bell" />}
+            title={<a href="#note">{note}</a>}
+            end={<Button size="sm">Open {note}</Button>}
+          >
+            <a href="#author">Who wrote {note}</a>
+          </EntryItem>
+        ))}
+      </EntryList>
+    </AppShell>
+  ),
+  play: async ({ canvas }) => {
+    const bar = canvas.getByRole('navigation', { name: 'Main' });
+    const parts = [
+      canvas.getByRole('button', { name: 'Open Note 9' }),
+      canvas.getByRole('link', { name: 'Who wrote Note 9' }),
+    ];
+    for (const part of parts) {
+      const middleOfTheBar = box(bar).top + box(bar).height / 2;
+      window.scrollBy(0, box(part).top + box(part).height / 2 - middleOfTheBar);
+      const place = box(part);
+      const hit = document.elementFromPoint(
+        place.left + place.width / 2,
+        place.top + place.height / 2
+      );
+      await expect(place.top + place.height / 2).toBeCloseTo(middleOfTheBar, 0);
+      await expect(bar).toContainElement(hit as HTMLElement);
+    }
+    window.scrollTo(0, 0);
   },
 };
 
