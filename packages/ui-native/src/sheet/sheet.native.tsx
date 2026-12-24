@@ -61,6 +61,9 @@ const orientations: ModalProps['supportedOrientations'] = [
   'landscape-right',
 ];
 
+const oneHeading =
+  Platform.OS === 'ios' ? ({ accessible: true, accessibilityRole: 'header' } as const) : {};
+
 function words(node: ReactNode, style: TextStyle) {
   return typeof node === 'string' ? <Text style={style}>{node}</Text> : node;
 }
@@ -128,6 +131,7 @@ export function Sheet({
       useNativeDriver: true,
     }).start(({ finished }) => {
       if (finished && !shown) {
+        drag.setValue(0);
         setMounted(false);
         if (Platform.OS !== 'ios') {
           latest.current.onClosed?.();
@@ -216,31 +220,33 @@ export function Sheet({
               {...(testID === undefined ? {} : { testID })}
             >
               <View {...(motion.slides ? pan.panHandlers : {})}>
-                {motion.slides ? (
-                  <View
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                    style={styles.handle}
-                  />
-                ) : null}
-                <View style={styles.head}>
-                  <View style={styles.heading}>
-                    {words(label, styles.label)}
-                    <Text accessibilityRole="header" style={styles.title}>
-                      {title}
-                    </Text>
+                <View onStartShouldSetResponder={() => true}>
+                  {motion.slides ? (
+                    <View
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                      style={styles.handle}
+                    />
+                  ) : null}
+                  <View style={styles.head}>
+                    <View {...oneHeading} style={styles.heading}>
+                      {words(label, styles.label)}
+                      <Text accessibilityRole="header" style={styles.title}>
+                        {title}
+                      </Text>
+                    </View>
+                    <Button
+                      iconOnly
+                      variant="ghost"
+                      tone="neutral"
+                      size="lg"
+                      accessibilityLabel={closeLabel}
+                      onPress={close}
+                      {...(testID === undefined ? {} : { testID: `${testID}-close` })}
+                    >
+                      <Icon name="x" />
+                    </Button>
                   </View>
-                  <Button
-                    iconOnly
-                    variant="ghost"
-                    tone="neutral"
-                    size="lg"
-                    accessibilityLabel={closeLabel}
-                    onPress={close}
-                    {...(testID === undefined ? {} : { testID: `${testID}-close` })}
-                  >
-                    <Icon name="x" />
-                  </Button>
                 </View>
               </View>
               <SheetScroll style={styles.scroll} contentStyle={styles.body}>
