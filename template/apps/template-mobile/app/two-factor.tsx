@@ -1,4 +1,4 @@
-import { Alert, Button, Checkbox, TextField } from '@zigordev/ui-native';
+import { Alert, Button, Checkbox, PageHeader, TextField } from '@zigordev/ui-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
@@ -44,6 +44,7 @@ export default function TwoFactor() {
 
   return (
     <Screen>
+      <PageHeader title={t('twoFactor.title')} />
       <TextField
         label={t('twoFactor.code')}
         value={code}

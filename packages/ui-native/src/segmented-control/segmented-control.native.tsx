@@ -30,6 +30,7 @@ export function SegmentedControl({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
       accessibilityLabel={label}
       style={styles.track}
       contentContainerStyle={styles.options}

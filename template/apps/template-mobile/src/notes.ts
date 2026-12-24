@@ -25,6 +25,29 @@ export function isFiltered(filter: NotesFilter): boolean {
   return filter.status !== undefined || filter.q !== undefined;
 }
 
+export interface EmptyList {
+  readonly icon: 'notebook-pen' | 'search';
+  readonly title: 'notes.emptyTitle' | 'notes.noMatch';
+  readonly text: 'notes.emptyText' | 'notes.noMatchText';
+}
+
+export function emptyListOf(filter: NotesFilter): EmptyList {
+  return isFiltered(filter)
+    ? { icon: 'search', title: 'notes.noMatch', text: 'notes.noMatchText' }
+    : { icon: 'notebook-pen', title: 'notes.emptyTitle', text: 'notes.emptyText' };
+}
+
+export interface StatusPill {
+  readonly tone: 'accent' | 'success';
+  readonly text: 'notes.open' | 'notes.done';
+}
+
+export function statusPillOf(status: NoteStatus): StatusPill {
+  return status === 'done'
+    ? { tone: 'success', text: 'notes.done' }
+    : { tone: 'accent', text: 'notes.open' };
+}
+
 export function notesQuery(client: TemplateApiClient, filter: NotesFilter) {
   const query = queryOf({ ...filter, cursor: undefined });
   return infiniteQueryOptions({

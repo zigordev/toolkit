@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Alert, Button } from '@zigordev/ui-native';
+import { Alert, Button, PageHeader } from '@zigordev/ui-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert as Dialog } from 'react-native';
@@ -8,7 +8,7 @@ import { api } from '../../src/api-client.native';
 import { showsFailure, statusOf } from '../../src/failure';
 import { NoteForm } from '../../src/note-form.native';
 import { refreshNotes } from '../../src/query-client';
-import { Screen } from '../../src/screen.native';
+import { Actions, Screen } from '../../src/screen.native';
 import { SignedIn, useSessionCheck } from '../../src/signed-in.native';
 
 export default function NoteScreen() {
@@ -59,27 +59,32 @@ function OneNote({ noteId }: { readonly noteId: string }) {
           <Alert tone="danger" testID="note-failed">
             {t('notes.loadFailed')}
           </Alert>
-          <Button
-            variant="soft"
-            loading={note.isFetching}
-            onPress={() => void note.refetch()}
-            testID="retry"
-          >
-            {t('failure.retry')}
-          </Button>
+          <Actions>
+            <Button
+              variant="soft"
+              loading={note.isFetching}
+              onPress={() => void note.refetch()}
+              testID="retry"
+            >
+              {t('failure.retry')}
+            </Button>
+          </Actions>
         </>
       ) : note.data === undefined ? null : (
         <>
+          <PageHeader title={note.data.title} />
           <NoteForm note={note.data} />
-          <Button
-            variant="outline"
-            tone="danger"
-            loading={remove.isPending}
-            onPress={ask}
-            testID="delete"
-          >
-            {t('notes.delete')}
-          </Button>
+          <Actions>
+            <Button
+              variant="outline"
+              tone="danger"
+              loading={remove.isPending}
+              onPress={ask}
+              testID="delete"
+            >
+              {t('notes.delete')}
+            </Button>
+          </Actions>
           {deleteFailed ? (
             <Alert tone="danger" testID="delete-failed">
               {t('notes.deleteFailed')}

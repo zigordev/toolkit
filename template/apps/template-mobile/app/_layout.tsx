@@ -3,6 +3,7 @@ import { ThemeProvider, useTokens } from '@zigordev/ui-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { IntlProvider, useTranslations } from 'use-intl';
 import { deviceLocale } from '../src/locale';
 import { messages } from '../src/messages';
@@ -17,6 +18,7 @@ function Screens() {
   return (
     <Stack
       screenOptions={{
+        headerTitle: () => <View />,
         headerStyle: { backgroundColor: tokens['color-bg-page'] },
         headerTintColor: tokens['color-fg-default'],
         headerShadowVisible: false,
@@ -24,7 +26,7 @@ function Screens() {
         contentStyle: { backgroundColor: tokens['color-bg-page'] },
       }}
     >
-      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="index" options={{ title: t('home.title'), headerShown: false }} />
       <Stack.Screen name="sign-in" options={{ title: t('signIn.title') }} />
       <Stack.Screen name="two-factor" options={{ title: t('twoFactor.title') }} />
       <Stack.Screen name="account" options={{ title: t('account.title') }} />

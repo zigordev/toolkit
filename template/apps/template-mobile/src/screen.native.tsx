@@ -1,6 +1,6 @@
 import { lineHeight, useTokens } from '@zigordev/ui-native';
 import type { ReactNode } from 'react';
-import { Platform, ScrollView, Text } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spaceBelow } from './insets';
 
@@ -21,6 +21,25 @@ export function Screen({ children }: { readonly children?: ReactNode }) {
     >
       {children}
     </ScrollView>
+  );
+}
+
+export function Actions({ children }: { readonly children: ReactNode }) {
+  const tokens = useTokens();
+  const room = tokens['space-1'];
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: tokens['space-2'],
+        padding: room,
+        margin: -room,
+      }}
+    >
+      {children}
+    </View>
   );
 }
 

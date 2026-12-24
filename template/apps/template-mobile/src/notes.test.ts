@@ -5,11 +5,13 @@ import {
   allNotes,
   changeOf,
   draftOf,
+  emptyListOf,
   filterOf,
   isFiltered,
   type Note,
   notesIn,
   notesQuery,
+  statusPillOf,
 } from './notes';
 import { createQueryClient } from './query-client';
 
@@ -44,6 +46,29 @@ describe('filterOf', () => {
     expect(isFiltered(allNotes)).toBe(false);
     expect(isFiltered(filterOf('open', ''))).toBe(true);
     expect(isFiltered(filterOf(undefined, 'milk'))).toBe(true);
+  });
+});
+
+describe('emptyListOf', () => {
+  it('says that there are no notes yet, and suggests writing the first, as the web app does', () => {
+    expect(emptyListOf(allNotes)).toEqual({
+      icon: 'notebook-pen',
+      title: 'notes.emptyTitle',
+      text: 'notes.emptyText',
+    });
+  });
+
+  it('says that no note matches a search or a filter, and suggests another', () => {
+    const noMatch = { icon: 'search', title: 'notes.noMatch', text: 'notes.noMatchText' };
+    expect(emptyListOf(filterOf(undefined, 'milk'))).toEqual(noMatch);
+    expect(emptyListOf(filterOf('done', ''))).toEqual(noMatch);
+  });
+});
+
+describe('statusPillOf', () => {
+  it('marks a done note in the success tone, and an open one in the accent, as the web app does', () => {
+    expect(statusPillOf(second.status)).toEqual({ tone: 'success', text: 'notes.done' });
+    expect(statusPillOf(first.status)).toEqual({ tone: 'accent', text: 'notes.open' });
   });
 });
 

@@ -48,6 +48,8 @@ The phone app is for iOS and Android. Until its first release it runs on the lap
 | Send a test           | "Send a test notification"             | A notification reaches each of the person's phones within a few seconds, at most once a minute. On Android its small icon is the logo                                           |
 | Sign out              | "Sign out" on the account              | Signs out, forgets the person's notes on the phone, and goes back to the start screen                                                                                           |
 
+Each screen opens with its title, as a page on the web does, under the back button. In the notes, "New note" sits at the end of the title, and each note is a card with the day it was written and a pill, Open or Done. The account shows the person's name and address under its title, then two parts: Notifications, and Leave with "Sign out". The counts of open and done notes are on the web only, for now.
+
 The app checks that the person is still signed in when it starts, when they come back to it, and when the phone loses its network and gets it back while the app is open. If their session has ended, their account and their notes ask them to sign in again.
 
 In "Your notes", before the first note, the list says that there are no notes yet and suggests writing the first one. A search or a filter that finds nothing says that no note matches, and suggests another search or all the notes.

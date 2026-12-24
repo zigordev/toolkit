@@ -1,4 +1,4 @@
-import { Alert, Button, TextField } from '@zigordev/ui-native';
+import { Alert, Button, PageHeader, TextField } from '@zigordev/ui-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
@@ -44,6 +44,7 @@ export default function SignIn() {
 
   return (
     <Screen>
+      <PageHeader title={t('signIn.title')} />
       <TextField
         label={t('signIn.email')}
         value={email}
