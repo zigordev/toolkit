@@ -79,15 +79,17 @@ const entries: Entry[] = [
   },
 ];
 
+const tryAsking: SearchGroup = {
+  label: 'Try asking',
+  results: [
+    { id: 'try-kafka', label: 'Where has Kafka been used in production?', icon: 'sparkles' },
+    { id: 'try-platform', label: 'What does the platform run on?', icon: 'sparkles' },
+    { id: 'try-backups', label: 'How are the backups tested?', icon: 'sparkles' },
+  ],
+};
+
 const suggestions: SearchGroup[] = [
-  {
-    label: 'Try asking',
-    results: [
-      { id: 'try-kafka', label: 'Where has Kafka been used in production?', icon: 'sparkles' },
-      { id: 'try-platform', label: 'What does the platform run on?', icon: 'sparkles' },
-      { id: 'try-backups', label: 'How are the backups tested?', icon: 'sparkles' },
-    ],
-  },
+  tryAsking,
   {
     label: 'Go to',
     results: [
@@ -151,22 +153,27 @@ interface DemoProps {
   readonly switchAt?: 600 | 900;
   readonly askable?: boolean;
   readonly slow?: boolean;
+  readonly findable?: boolean;
 }
 
-function Demo({ size = 'lg', switchAt, askable = true, slow = false }: DemoProps) {
+function questionsOnly(value: string): SearchGroup[] {
+  return value.trim() === '' ? [tryAsking] : [];
+}
+
+function Demo({ size = 'lg', switchAt, askable = true, slow = false, findable = true }: DemoProps) {
   const [value, setValue] = useState('');
   const [question, setQuestion] = useState<Asked | undefined>();
-  const groups = useMemo(() => find(value), [value]);
+  const groups = useMemo(() => (findable ? find(value) : questionsOnly(value)), [findable, value]);
   const typed = value.trim();
   return (
     <div style={{ padding: 'var(--ds-space-6) var(--ds-space-4)', maxInlineSize: '40rem' }}>
       <h1 style={{ marginBlockStart: 0 }}>Ada Lovelace</h1>
       <SearchBar
-        label="Search"
-        placeholder="Search or ask about my work"
-        shortPlaceholder={size === 'lg' ? 'Search or ask' : undefined}
+        label={findable ? 'Search' : 'Ask a question'}
+        placeholder={findable ? 'Search or ask about my work' : 'Ask about my work'}
+        shortPlaceholder={size === 'lg' && findable ? 'Search or ask' : undefined}
         closeLabel="Close"
-        emptyLabel="Nothing here matches. Ask, or send a message."
+        emptyLabel={findable ? 'Nothing here matches. Ask, or send a message.' : undefined}
         size={size}
         switchAt={switchAt}
         value={value}
@@ -331,6 +338,7 @@ type Story = StoryObj<typeof meta>;
 
 async function listShown() {
   const list = await screen.findByRole('listbox');
+  await waitFor(() => expect(list.closest('[data-starting-style]')).toBeNull());
   await waitFor(() => expect(document.getAnimations()).toHaveLength(0));
   return list;
 }
@@ -561,6 +569,30 @@ export const NothingMatches: Story = {
     await expect(
       within(popupBox()).getByText('Nothing here matches. Ask, or send a message.')
     ).toBeVisible();
+  },
+};
+
+export const OnlyAsks: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => <Demo findable={false} />,
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole('combobox', { name: 'Ask a question' });
+    await expect(input).toHaveAttribute('placeholder', 'Ask about my work');
+    await userEvent.click(input);
+    const suggested = await listShown();
+    await expect(within(suggested).getByRole('group', { name: 'Try asking' })).toBeVisible();
+    await expect(within(suggested).queryByRole('group', { name: 'Go to' })).toBeNull();
+
+    await userEvent.type(input, 'zzz');
+    const list = await listShown();
+    const [only, ...rest] = within(list).getAllByRole('option');
+    await expect(rest).toHaveLength(0);
+    await expect(only).toHaveTextContent('Ask: “zzz”');
+    await expect(popupBox().querySelector('.ds-command-palette__empty')).toBeNull();
+
+    await userEvent.keyboard('{Enter}');
+    await expect(asked).toHaveBeenCalledWith('zzz');
+    await expect(selected).not.toHaveBeenCalled();
   },
 };
 
