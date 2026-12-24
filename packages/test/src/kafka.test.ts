@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { kafkaEnvironment, kafkaImage, startScript, uniqueTopic } from './kafka.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { kafkaEnvironment, kafkaImage, startKafka, startScript, uniqueTopic } from './kafka.ts';
+
+vi.mock('./download.ts', () => ({
+  downloadImages: async (image: string) => {
+    throw new Error(`no ${image}`);
+  },
+}));
 
 describe('kafkaImage', () => {
   it('is Apache Kafka 4.4.0, pinned by its digest', () => {
@@ -22,6 +28,15 @@ describe('kafkaEnvironment', () => {
 
   it('never creates a topic on first use', () => {
     expect(environment.KAFKA_AUTO_CREATE_TOPICS_ENABLE).toBe('false');
+  });
+});
+
+describe('startKafka', () => {
+  it('downloads its image before it starts anything', async () => {
+    await expect(startKafka()).rejects.toThrow(`no ${kafkaImage}`);
+    await expect(startKafka({ image: 'apache/kafka:4.4.1' })).rejects.toThrow(
+      'no apache/kafka:4.4.1'
+    );
   });
 });
 

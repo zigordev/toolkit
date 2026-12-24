@@ -3,6 +3,7 @@ import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
 import { afterAll, beforeAll, inject } from 'vitest';
 import type { TestProject } from 'vitest/node';
+import { downloadImages } from './download.ts';
 
 declare module 'vitest' {
   export interface ProvidedContext {
@@ -54,7 +55,9 @@ async function withClient<T>(url: string, work: (client: pg.Client) => Promise<T
 }
 
 export async function startPostgres(options: StartPostgresOptions = {}): Promise<PostgresServer> {
-  const container = await new PostgreSqlContainer(options.image ?? postgresImage)
+  const image = options.image ?? postgresImage;
+  await downloadImages(image);
+  const container = await new PostgreSqlContainer(image)
     .withDatabase(templateDatabase)
     .withCommand([
       'postgres',
