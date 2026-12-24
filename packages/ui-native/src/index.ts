@@ -2,6 +2,15 @@ export type { AlertProps } from './alert/alert.native.tsx';
 export { Alert } from './alert/alert.native.tsx';
 export type { AlertStyles, AlertTone } from './alert/style.ts';
 export { alertStyles } from './alert/style.ts';
+export type { AppNavProps } from './app-nav/app-nav.native.tsx';
+export { AppNav } from './app-nav/app-nav.native.tsx';
+export type {
+  AppNavFrame,
+  AppNavPlaceLook,
+  AppNavPlaceStyles,
+  AppNavStyles,
+} from './app-nav/style.ts';
+export { appNavPlaceStyles, appNavStyles } from './app-nav/style.ts';
 export type { AvatarGroupProps, AvatarProps } from './avatar/avatar.native.tsx';
 export { Avatar, AvatarGroup } from './avatar/avatar.native.tsx';
 export { initialsOf } from './avatar/initials.ts';
@@ -45,6 +54,16 @@ export type { CodeInputProps } from './code-input/code-input.native.tsx';
 export { CodeInput } from './code-input/code-input.native.tsx';
 export type { CodeInputLook, CodeInputStyles } from './code-input/style.ts';
 export { codeInputStyles } from './code-input/style.ts';
+export type { GroupSwitcherProps } from './group-switcher/group-switcher.native.tsx';
+export { GroupSwitcher } from './group-switcher/group-switcher.native.tsx';
+export type {
+  GroupRowLook,
+  GroupRowStyles,
+  GroupSwitcherStyles,
+  SwitcherGroup,
+  SwitcherStatus,
+} from './group-switcher/style.ts';
+export { groupRowStyles, groupSwitcherStyles } from './group-switcher/style.ts';
 export type { IconProps } from './icon/icon.native.tsx';
 export { Icon } from './icon/icon.native.tsx';
 export type { IconName } from './icon/names.ts';
@@ -64,7 +83,7 @@ export type { PillProps } from './pill/pill.native.tsx';
 export { Pill } from './pill/pill.native.tsx';
 export type { PillStyles, PillTone } from './pill/style.ts';
 export { pillStyles } from './pill/style.ts';
-export type { PageLink } from './places/places.ts';
+export type { PageLink, Place, PlaceBadge } from './places/places.ts';
 export { currentHref, isCurrentPlace } from './places/places.ts';
 export type {
   SegmentedControlProps,

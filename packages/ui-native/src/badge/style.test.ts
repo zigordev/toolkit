@@ -82,6 +82,27 @@ describe('badgeStyles', () => {
     expect(holder.insetInlineEnd).toBe(-4);
   });
 
+  it('starts a count on a place of the bottom bar at the middle of its indicator, at its top, as on the web', () => {
+    const { holder } = badgeStyles(light, { kind: 'count', anchor: 'place' });
+    const above = (light['size-nav-indicator-block'] - light['size-icon-lg']) / 2;
+
+    expect(holder).toEqual({
+      position: 'absolute',
+      insetBlockStart: above - light['space-1'],
+      insetInlineStart: light['size-nav-indicator-inline'] / 2,
+    });
+  });
+
+  it('sets a dot on a place of the bottom bar level with the icon top, 8 points past the middle, as on the web', () => {
+    const { holder } = badgeStyles(light, { kind: 'dot', anchor: 'place' });
+
+    expect(holder).toEqual({
+      position: 'absolute',
+      insetBlockStart: (light['size-nav-indicator-block'] - light['size-icon-lg']) / 2,
+      insetInlineStart: light['size-nav-indicator-inline'] / 2 + light['space-2'],
+    });
+  });
+
   it('takes the dark colours in dark mode', () => {
     const { badge, label } = badgeStyles(dark, { kind: 'count' });
 

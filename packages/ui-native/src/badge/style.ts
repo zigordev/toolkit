@@ -4,7 +4,7 @@ import { lineHeight } from '../theme.ts';
 
 export type BadgeKind = 'count' | 'dot';
 
-export type BadgeAnchor = 'button';
+export type BadgeAnchor = 'button' | 'place';
 
 export interface BadgeLook {
   readonly kind: BadgeKind;
@@ -28,6 +28,21 @@ export function badgeText(count: number, max = 99): string {
 function holderOf(tokens: NativeTokens, look: BadgeLook): ViewStyle {
   if (look.anchor === undefined) {
     return { flexDirection: 'row', alignItems: 'center' };
+  }
+  if (look.anchor === 'place') {
+    const above = (tokens['size-nav-indicator-block'] - tokens['size-icon-lg']) / 2;
+    const middle = tokens['size-nav-indicator-inline'] / 2;
+    return look.kind === 'dot'
+      ? {
+          position: 'absolute',
+          insetBlockStart: above,
+          insetInlineStart: middle + tokens['space-2'],
+        }
+      : {
+          position: 'absolute',
+          insetBlockStart: above - tokens['space-1'],
+          insetInlineStart: middle,
+        };
   }
   if (look.kind === 'dot') {
     return {

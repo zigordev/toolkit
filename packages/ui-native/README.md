@@ -26,6 +26,8 @@ The design system's components for React Native: the Button, the form fields, th
 | `ToastProvider`                        | The place for toasts, around the whole app: short messages after an action, such as Note saved, at the bottom of the screen. Some hold one button, such as Undo                                                                                                                             |
 | `useToast`                             | Shows a toast from any screen with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                                                                      |
 | `TopBar`                               | The bar at the top of the app: the logo at the start, and the group switcher and the account at the end. It reaches under the status bar                                                                                                                                                    |
+| `AppNav`                               | The bar of an app's main places: along the bottom of a phone, and a rail at the side from 600 points. `Place` is one place, with its `icon`                                                                                                                                                 |
+| `GroupSwitcher`                        | The button that switches between an app's groups, such as homes or teams, in a sheet. `SwitcherGroup` is one group                                                                                                                                                                          |
 | `PageTabs`                             | A row of tabs between the sections of one page, such as Mustache's games, players and pairs. It scrolls sideways when they do not fit                                                                                                                                                       |
 | `currentHref`, `isCurrentPlace`        | Which link holds the page that shows, by its path, as on the web. `PageLink` is one link: its `href` and its `label`                                                                                                                                                                        |
 | `buttonStyles` and the other `…Styles` | What each component looks like in each state, as a pure function from the tokens to React Native's style objects                                                                                                                                                                            |
@@ -48,7 +50,7 @@ The design system's components for React Native: the Button, the form fields, th
 - **The code input.** The web lines its digits up with its boxes through a font of one width, and the phones show the system font. So `CodeInput` lays one field the screen does not show over six boxes it draws, each with its digit. The one field keeps the phone's own code autofill, paste and delete. It keeps digits only, up to six, and a code the phone fills in twice stays one code. With no cursor to see, the box the next digit goes into takes the focus ring.
 - **What the phone leaves out.** A `Segment` and a `ListRow` are buttons with `onPress`, with no link form, because the app does its own navigation. A plain `ListRow`, without `onPress`, can hold a small button at its end, and a row that is a button holds none.
 - **The font.** The phones show the system font for now. Loading the font that the tokens name comes with a later part.
-- **The safe area.** The sheet, the toasts and the top bar sit outside the screen's scroll view, so they read the room that the phone's own bars take from `react-native-safe-area-context`, on both phones. Every Expo Router app has it, with its provider at the root.
+- **The safe area.** The sheet, the toasts, the top bar and the bottom bar sit outside the screen's scroll view, so they read the room that the phone's own bars take from `react-native-safe-area-context`, on both phones. Every Expo Router app has it, with its provider at the root.
 
 ## How to use it
 
@@ -176,14 +178,85 @@ toast.show({ message: 'Note deleted', action: { label: 'Undo', onPress: restore 
 
 ### The top bar
 
-`TopBar` takes the web's `start`, `nav` and `end`. It is the header of Expo Router's tabs, so it adds the status bar's height above itself, and the room of a notch at either side:
-
-```tsx
-<Tabs screenOptions={{ header: () => <TopBar start={<Logo />} end={<AccountButton />} /> }} />;
-```
+`TopBar` takes the web's `start`, `nav` and `end`. It is the header of Expo Router's tabs, as the bottom bar's example below shows, so it adds the status bar's height above itself, and the room of a notch at either side.
 
 - **Its look.** One row that wraps, with 12 points between the start, the nav and the end, and a hairline below, on the page colour, as on the web.
 - **What the screen reader hears.** The bar is a toolbar. Each control in it says its own role.
+
+### The bottom bar
+
+`AppNav` takes the web's `label`, `places`, `pathname` and `rail`. In place of the web's links it takes `onSelect`, which gets the pressed place. An app gives it to Expo Router's tabs as their `tabBar`, and handles a press as Expo Router's own bar does: it sends the `tabPress` event through the bar's `emitter`, and then moves with `navigateToTab`. A press on the tab that shows already only sends the event, which scrolls its screen back to the top with `useScrollToTop`, or takes its stack back to its first screen. Expo Router names a tab's route after its file, so the place `/picks` is the route `picks`, and `/` is `index`. It draws only the tabs that the layout declares, and nothing at all when the layout declares none, so the layout has one `Tabs.Screen` for each place:
+
+```tsx
+import { AppNav, type Place, TopBar } from '@zigordev/ui-native';
+import { usePathname } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
+import { useWindowDimensions } from 'react-native';
+
+const places: readonly Place[] = [
+  { href: '/', label: 'Home', icon: 'house' },
+  { href: '/picks', label: 'Picks', icon: 'list-checks' },
+];
+
+function routeOf(place: Place): string {
+  return place.href === '/' ? 'index' : place.href.slice(1);
+}
+
+export default function TabsLayout() {
+  const pathname = usePathname();
+  const wide = useWindowDimensions().width >= 600;
+  return (
+    <Tabs
+      screenOptions={{
+        header: () => <TopBar start={<Logo />} end={<AccountButton />} />,
+        tabBarPosition: wide ? 'left' : 'bottom',
+      }}
+      tabBar={({ state, emitter, navigateToTab }) => (
+        <AppNav
+          label="Main"
+          places={places}
+          pathname={pathname}
+          onSelect={(place) => {
+            const route = state.routes.find((one) => one.name === routeOf(place));
+            if (route === undefined) {
+              return;
+            }
+            const event = emitter.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            const showing = state.routes[state.index]?.key === route.key;
+            if (!showing && !event.defaultPrevented) {
+              navigateToTab(route.key);
+            }
+          }}
+        />
+      )}
+    >
+      {places.map((place) => (
+        <Tabs.Screen key={place.href} name={routeOf(place)} />
+      ))}
+    </Tabs>
+  );
+}
+```
+
+- **Where it shows.** On a phone it is a bar along the bottom, above the home indicator, with each place as wide as the others. From 600 points it is a rail 80 points wide at the start, beside the screens, unless `rail` is false, as on the web.
+- **Its look.** Each place is its icon, 24 points, over its label, in the muted colour. The current place has the soft accent behind its icon, the accent text colour and a semibold label. A press fills the space behind the icon with the colour the web uses for a hover.
+- **Badges.** A place's `badge` shows its `count`, or a dot without one, where the web puts it on the icon.
+- **What the screen reader hears.** On Android the bar is a tab list named by `label`, and TalkBack hears each place as a tab. iOS has no role for a tab, so VoiceOver hears each place as a button, as in Expo Router's own tab bar. Each place says whether it is selected, and its badge's `label` follows its name.
+- **The toasts.** As a bar along the bottom, it lifts the toasts above itself.
+
+### The group switcher
+
+`GroupSwitcher` takes the web's `label`, `title`, `closeLabel`, `groups`, `current` and `actions`, and `onSelect` in place of the web's links.
+
+- **Its button** shows the current group's name, with `label` before it for the screen reader. It is 256 points wide at most, and a longer name is cut with an ellipsis, as on the web.
+- **Its sheet** opens on a press, with one row for each group: its initials, its name, its `detail`, its `status` as a pill, and a check on the current one. A long name or detail gives way to the pill. The `actions`, such as a new group, are buttons at the foot of the sheet.
+- **A choice** closes the sheet and passes the group or the action to `onSelect`.
+- **From 600 points** the web shows a menu. A phone has no menu, so the sheet takes its own wide form, a dialog in the middle.
+- **Its tests** find its button as `<testID>-open` and the sheet's close button as `<testID>-close`.
 
 ### The page tabs
 

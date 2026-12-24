@@ -20,7 +20,7 @@ appId: com.zigordev.template
     timeout: 30000
 - copyTextFrom:
     id: parts-count
-- evalScript: ${output.parts = parseInt(maestro.copiedText, 10); output.part = 1; output.opens = ['sheet']}
+- evalScript: ${output.parts = parseInt(maestro.copiedText, 10); output.part = 1; output.opens = ['group-switcher', 'sheet']}
 - repeat:
     while:
       true: ${output.part <= output.parts}
