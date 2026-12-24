@@ -1,9 +1,17 @@
-import { createElement, Fragment } from 'react';
+import { createElement, Fragment, type ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { isWords } from './written.ts';
 
 function Badge() {
   return null;
+}
+
+function Text() {
+  return null;
+}
+
+function isText(element: ReactElement): boolean {
+  return element.type === Text;
 }
 
 describe('isWords', () => {
@@ -45,5 +53,40 @@ describe('isWords', () => {
     expect(isWords([])).toBe(false);
     expect(isWords([null, false])).toBe(false);
     expect(isWords(createElement(Fragment))).toBe(false);
+  });
+});
+
+describe('isWords with a check for elements that sit inside words', () => {
+  it('takes a lone Text as words', () => {
+    expect(isWords(createElement(Text, null, 'round 30'), isText)).toBe(true);
+  });
+
+  it('takes words mixed with a Text as words, in an array or a fragment', () => {
+    expect(
+      isWords(['Ana approved ', createElement(Text, { key: 'round' }, 'round 30'), '.'], isText)
+    ).toBe(true);
+    expect(
+      isWords(
+        createElement(Fragment, null, 'Ana approved ', createElement(Text, null, 'round 30'), '.'),
+        isText
+      )
+    ).toBe(true);
+  });
+
+  it('leaves an element that is not a Text as it is, alone or among words and Texts', () => {
+    expect(isWords(createElement(Badge), isText)).toBe(false);
+    expect(
+      isWords(
+        ['Saved ', createElement(Text, { key: 'when' }, 'now'), createElement(Badge, { key: 'b' })],
+        isText
+      )
+    ).toBe(false);
+  });
+
+  it('takes no element as words without the check', () => {
+    expect(isWords(createElement(Text, null, 'round 30'))).toBe(false);
+    expect(isWords(['Ana approved ', createElement(Text, { key: 'round' }, 'round 30')])).toBe(
+      false
+    );
   });
 });

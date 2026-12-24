@@ -1,14 +1,24 @@
 import { nativeTokens } from '@zigordev/tokens/native';
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
 import { describe, expect, it } from 'vitest';
 import { lineHeight } from '../theme.ts';
-import { activityForm, activityItemStyles, activityPlaceStyle, hasKinds } from './style.ts';
+import {
+  activityForm,
+  activityItemStyles,
+  activityPlaceStyle,
+  hasKinds,
+  showsKinds,
+} from './style.ts';
 
 const light = nativeTokens.default.light;
 const dark = nativeTokens.default.dark;
 
 function Entry({ kind }: { readonly kind?: string }) {
   return kind ?? null;
+}
+
+function RunEntry({ run }: { readonly run: string }) {
+  return createElement(Entry, { kind: run });
 }
 
 describe('hasKinds', () => {
@@ -21,12 +31,50 @@ describe('hasKinds', () => {
     ).toBe(true);
   });
 
+  it('finds a kind on an item inside a fragment', () => {
+    expect(
+      hasKinds([
+        createElement(Entry, { key: 'a' }),
+        createElement(
+          Fragment,
+          { key: 'owner' },
+          createElement(Entry),
+          createElement(Fragment, null, createElement(Entry, { kind: 'Filled' }))
+        ),
+      ])
+    ).toBe(true);
+  });
+
+  it('cannot see a kind that a component of the app gives its item', () => {
+    expect(hasKinds([createElement(RunEntry, { key: 'a', run: 'Filled' })])).toBe(false);
+  });
+
   it('finds none in a list without kinds, with an empty one, or with no items', () => {
     expect(
       hasKinds([createElement(Entry, { key: 'a' }), createElement(Entry, { key: 'b', kind: '' })])
     ).toBe(false);
     expect(hasKinds('Marta opened round 31.')).toBe(false);
     expect(hasKinds(null)).toBe(false);
+  });
+});
+
+describe('showsKinds', () => {
+  const wrapped = [
+    createElement(RunEntry, { key: 'a', run: 'Filled' }),
+    createElement(RunEntry, { key: 'b', run: 'Signal' }),
+  ];
+
+  it('shows the kinds that the items hold, before anything is measured', () => {
+    expect(showsKinds(createElement(Entry, { kind: 'Filled' }), 0)).toBe(true);
+  });
+
+  it('shows the kinds that components of the app give their items, once one has measured itself', () => {
+    expect(showsKinds(wrapped, 0)).toBe(false);
+    expect(showsKinds(wrapped, 52.5)).toBe(true);
+  });
+
+  it('shows none while no item has a kind', () => {
+    expect(showsKinds([createElement(Entry, { key: 'a' })], 0)).toBe(false);
   });
 });
 

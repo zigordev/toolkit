@@ -1,6 +1,6 @@
 import { nativeTokens } from '@zigordev/tokens/native';
 import { describe, expect, it } from 'vitest';
-import { progressMotion, progressStyles, shareOf } from './style.ts';
+import { progressMotion, progressStyles, progressValue, shareOf } from './style.ts';
 
 const light = nativeTokens.default.light;
 const dark = nativeTokens.default.dark;
@@ -20,6 +20,29 @@ describe('shareOf', () => {
   it('fills nothing for a value that is not a number, as the web does', () => {
     expect(shareOf(0, 0)).toBe(0);
     expect(shareOf(Number.NaN, 100)).toBe(0);
+  });
+});
+
+describe('progressValue', () => {
+  it('gives the screen reader the share that the bar draws, in whole percent', () => {
+    expect(progressValue(0.42, 1)).toEqual({ min: 0, max: 100, now: 42 });
+    expect(progressValue(62, 100)).toEqual({ min: 0, max: 100, now: 62 });
+    expect(progressValue(11, 15)).toEqual({ min: 0, max: 100, now: 73 });
+  });
+
+  it('stops at the whole bar past max, as the fill does', () => {
+    expect(progressValue(1250, 1000)).toEqual({ min: 0, max: 100, now: 100 });
+  });
+
+  it('gives 0 for 0 of 0 and for a value that is not a number', () => {
+    expect(progressValue(0, 0)).toEqual({ min: 0, max: 100, now: 0 });
+    expect(progressValue(Number.NaN, 100)).toEqual({ min: 0, max: 100, now: 0 });
+  });
+
+  it('stays within the whole numbers the phones keep for counts past 2^31, such as bytes', () => {
+    const uploaded = 3_000_000_000;
+    expect(uploaded).toBeGreaterThan(2 ** 31);
+    expect(progressValue(uploaded, 4_000_000_000)).toEqual({ min: 0, max: 100, now: 75 });
   });
 });
 

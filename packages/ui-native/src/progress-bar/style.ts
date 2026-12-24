@@ -13,9 +13,19 @@ export interface ProgressMotion {
   readonly easing: NativeEasing;
 }
 
+export interface ProgressValue {
+  readonly min: number;
+  readonly max: number;
+  readonly now: number;
+}
+
 export function shareOf(value: number, max: number): number {
   const share = value / max;
   return share > 0 ? Math.round(Math.min(share, 1) * 10000) / 10000 : 0;
+}
+
+export function progressValue(value: number, max: number): ProgressValue {
+  return { min: 0, max: 100, now: Math.round(shareOf(value, max) * 100) };
 }
 
 export function progressStyles(tokens: NativeTokens): ProgressStyles {

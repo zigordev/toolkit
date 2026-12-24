@@ -1,20 +1,23 @@
-import { ActivityItem, ActivityList, Card, Pill, type PillTone } from '@zigordev/ui-native';
+import {
+  ActivityItem,
+  ActivityList,
+  Card,
+  Pill,
+  type PillTone,
+  useTokens,
+} from '@zigordev/ui-native';
+import { Text } from 'react-native';
 import type { Part } from './gallery';
 
-const team = [
-  { time: 'Mon', dateTime: '2026-12-15', text: 'Marta opened round 31.' },
-  { time: 'Mon', dateTime: '2026-12-15', text: 'Ana confirmed the results of round 30: 10 hits.' },
-  { time: 'Sat', dateTime: '2026-12-13', text: 'Ana locked the ticket of round 30.' },
-  { time: 'Oct 12', dateTime: '2026-10-12', text: 'Javi joined with the link.' },
-];
-
-const log: readonly {
+interface LogLine {
   readonly time: string;
   readonly dateTime: string;
   readonly tone: PillTone;
   readonly kind: string;
   readonly text: string;
-}[] = [
+}
+
+const log: readonly LogLine[] = [
   {
     time: '14:02',
     dateTime: '2026-12-18T14:02:11',
@@ -38,29 +41,42 @@ const log: readonly {
   },
 ];
 
+function LogEntry({ line }: { readonly line: LogLine }) {
+  return (
+    <ActivityItem
+      time={line.time}
+      dateTime={line.dateTime}
+      kind={<Pill tone={line.tone}>{line.kind}</Pill>}
+    >
+      {line.text}
+    </ActivityItem>
+  );
+}
+
 function Activity() {
+  const strong = { fontWeight: useTokens()['font-weight-semibold'] };
   return (
     <>
       <Card label="Activity">
         <ActivityList>
-          {team.map((entry) => (
-            <ActivityItem key={entry.text} time={entry.time} dateTime={entry.dateTime}>
-              {entry.text}
-            </ActivityItem>
-          ))}
+          <ActivityItem time="Mon" dateTime="2026-12-15">
+            Marta opened round 31.
+          </ActivityItem>
+          <ActivityItem time="Mon" dateTime="2026-12-15">
+            Ana confirmed the results of round 30: <Text style={strong}>10 hits</Text>.
+          </ActivityItem>
+          <ActivityItem time="Sat" dateTime="2026-12-13">
+            Ana locked the ticket of round 30.
+          </ActivityItem>
+          <ActivityItem time="Oct 12" dateTime="2026-10-12">
+            Javi joined with the link.
+          </ActivityItem>
         </ActivityList>
       </Card>
       <Card title="Live log">
         <ActivityList>
-          {log.map((entry) => (
-            <ActivityItem
-              key={entry.dateTime}
-              time={entry.time}
-              dateTime={entry.dateTime}
-              kind={<Pill tone={entry.tone}>{entry.kind}</Pill>}
-            >
-              {entry.text}
-            </ActivityItem>
+          {log.map((line) => (
+            <LogEntry key={line.dateTime} line={line} />
           ))}
         </ActivityList>
       </Card>

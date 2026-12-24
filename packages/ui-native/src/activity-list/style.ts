@@ -1,6 +1,7 @@
 import type { NativeTokens } from '@zigordev/tokens/native';
-import { Children, isValidElement, type ReactNode } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 import type { TextStyle, ViewStyle } from 'react-native';
+import { itemsOf } from '../items.ts';
 import { lineHeight } from '../theme.ts';
 
 export type ActivityForm = 'row' | 'stacked';
@@ -27,9 +28,13 @@ export interface ActivityItemStyles {
 }
 
 export function hasKinds(children: ReactNode): boolean {
-  return Children.toArray(children).some(
+  return itemsOf(children).some(
     (item) => isValidElement<{ kind?: ReactNode }>(item) && Boolean(item.props.kind)
   );
+}
+
+export function showsKinds(children: ReactNode, widestKind: number): boolean {
+  return widestKind > 0 || hasKinds(children);
 }
 
 export function activityForm(wide: boolean, kinds: boolean): ActivityForm {

@@ -1,13 +1,7 @@
-import {
-  Children,
-  createContext,
-  isValidElement,
-  type ReactNode,
-  useContext,
-  useMemo,
-} from 'react';
+import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { type Column, Measured, useColumn } from '../column.native.tsx';
+import { itemsOf } from '../items.ts';
 import { isWide } from '../sheet/style.ts';
 import { useTokens } from '../theme.native.tsx';
 import { written } from '../written.native.tsx';
@@ -16,7 +10,7 @@ import {
   activityForm,
   activityItemStyles,
   activityPlaceStyle,
-  hasKinds,
+  showsKinds,
 } from './style.ts';
 
 interface ActivityColumns {
@@ -46,12 +40,12 @@ export function ActivityList({ children, testID }: ActivityListProps) {
   const time = useColumn();
   const kind = useColumn();
   const wide = isWide(useWindowDimensions().width);
-  const kinds = hasKinds(children);
+  const kinds = showsKinds(children, kind.widest);
   const columns = useMemo(
     () => ({ form: activityForm(wide, kinds), kinds, time, kind }),
     [wide, kinds, time, kind]
   );
-  const items = Children.toArray(children).filter(isValidElement);
+  const items = itemsOf(children);
   return (
     <ActivityContext value={columns}>
       <View accessibilityRole="list" {...(testID === undefined ? {} : { testID })}>
@@ -84,11 +78,12 @@ export function ActivityItem({ time, kind, children, testID }: ActivityItemProps
       <Measured column={columns?.time}>{written(time, styles.timeText)}</Measured>
     </View>
   );
-  const kindSlot = columns?.kinds ? (
-    <View style={styles.kind}>
-      <Measured column={columns.kind}>{written(kind, styles.words)}</Measured>
-    </View>
-  ) : null;
+  const kindSlot =
+    columns?.kinds || kind ? (
+      <View style={styles.kind}>
+        <Measured column={columns?.kind}>{written(kind, styles.words)}</Measured>
+      </View>
+    ) : null;
   const text = <View style={styles.text}>{written(children, styles.words)}</View>;
   return (
     <View accessible style={styles.item} {...(testID === undefined ? {} : { testID })}>

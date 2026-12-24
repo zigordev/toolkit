@@ -3,8 +3,7 @@ import { Children, isValidElement, type ReactNode } from 'react';
 import { Pressable, type PressableProps, Text, View } from 'react-native';
 import { List } from '../list/list.native.tsx';
 import { useTokens } from '../theme.native.tsx';
-import { written, writtenTitle } from '../written.native.tsx';
-import { isWords } from '../written.ts';
+import { isWritten, written, writtenTitle } from '../written.native.tsx';
 import { type CardStyles, cardListStyle, cardStyles } from './style.ts';
 
 export interface CardProps extends Omit<PressableProps, 'children' | 'style' | 'disabled'> {
@@ -27,7 +26,7 @@ function bodyOf(
   styles: CardStyles,
   underHeading: boolean
 ): ReactNode {
-  if (isWords(children)) {
+  if (isWritten(children)) {
     return <Text style={styles.text}>{children}</Text>;
   }
   const items = Children.toArray(children);

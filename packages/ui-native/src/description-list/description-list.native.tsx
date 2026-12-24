@@ -1,13 +1,7 @@
-import {
-  Children,
-  createContext,
-  isValidElement,
-  type ReactNode,
-  useContext,
-  useMemo,
-} from 'react';
+import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { type Column, Measured, useColumn } from '../column.native.tsx';
+import { itemsOf } from '../items.ts';
 import { useTokens } from '../theme.native.tsx';
 import { written } from '../written.native.tsx';
 import {
@@ -45,7 +39,7 @@ export function DescriptionList({ layout = 'rows', children, testID }: Descripti
   const label = useColumn();
   const form = descriptionForm(layout, useWindowDimensions().width);
   const columns = useMemo(() => ({ form, label }), [form, label]);
-  const items = Children.toArray(children).filter(isValidElement);
+  const items = itemsOf(children);
   return (
     <DescriptionContext value={columns}>
       <View
