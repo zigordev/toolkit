@@ -38,6 +38,10 @@ export type {
   ButtonVariant,
 } from './button/style.ts';
 export { buttonStyles } from './button/style.ts';
+export type { CardProps } from './card/card.native.tsx';
+export { Card } from './card/card.native.tsx';
+export type { CardLook, CardStyles } from './card/style.ts';
+export { cardStyles } from './card/style.ts';
 export type { CheckboxProps } from './checkbox/checkbox.native.tsx';
 export { Checkbox } from './checkbox/checkbox.native.tsx';
 export type { CheckboxGroupProps } from './checkbox/checkbox-group.native.tsx';
@@ -92,6 +96,16 @@ export type {
   NumberStepperStyles,
 } from './number-stepper/style.ts';
 export { numberStepperStyles } from './number-stepper/style.ts';
+export type { PageHeaderProps, PageSectionProps } from './page/page.native.tsx';
+export { PageHeader, PageSection } from './page/page.native.tsx';
+export type {
+  PageHeaderLook,
+  PageHeaderSize,
+  PageHeaderStyles,
+  PageSectionStyles,
+  PageSectionVariant,
+} from './page/style.ts';
+export { pageHeaderStyles, pageSectionStyles } from './page/style.ts';
 export type { PageTabsProps } from './page-tabs/page-tabs.native.tsx';
 export { PageTabs } from './page-tabs/page-tabs.native.tsx';
 export type { PageTabLook, PageTabsStyles } from './page-tabs/style.ts';
@@ -154,6 +168,10 @@ export type { ThemeProviderProps } from './theme.native.tsx';
 export { ThemeProvider, useTokens } from './theme.native.tsx';
 export type { ThemeMode } from './theme.ts';
 export { lineHeight, resolveMode } from './theme.ts';
+export type { TileLook, TileStyles, TilesLayout, TilesStyles } from './tile/style.ts';
+export { tileStyles, tilesStyles } from './tile/style.ts';
+export type { TileProps, TilesProps } from './tile/tile.native.tsx';
+export { Tile, Tiles } from './tile/tile.native.tsx';
 export type {
   ToastAction,
   ToastOptions,
