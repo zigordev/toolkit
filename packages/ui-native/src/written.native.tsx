@@ -1,8 +1,10 @@
-import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { cloneElement, type ReactElement, type ReactNode } from 'react';
 import { type StyleProp, Text, type TextProps, type TextStyle } from 'react-native';
-import { isWords, ownText, type PartText } from './written.ts';
+import { isWords, loneText, ownText, type PartText, writingOf } from './written.ts';
 
-function isText(element: ReactElement): boolean {
+const header = { accessibilityRole: 'header' } as const;
+
+function isText(element: ReactElement): element is ReactElement<TextProps> {
   return element.type === Text;
 }
 
@@ -15,14 +17,30 @@ export function written(
   style: StyleProp<TextStyle>,
   text: PartText = {}
 ): ReactNode {
-  if (isValidElement<TextProps>(node) && isText(node)) {
-    return cloneElement(node, ownText(node.props, style, text));
+  const writing = writingOf(node, isText);
+  if (writing.kind === 'keep') {
+    return node;
   }
-  return isWritten(node) ? (
-    <Text {...text} style={style}>
-      {node}
+  if (writing.kind === 'wrap') {
+    return (
+      <Text {...text} style={style}>
+        {node}
+      </Text>
+    );
+  }
+  const drawn = writing.texts.map((element, place) =>
+    cloneElement(element, { ...ownText(element.props, style, text), key: element.key ?? place })
+  );
+  return drawn.length === 1 ? drawn[0] : drawn;
+}
+
+export function writtenHeading(title: ReactNode, style: StyleProp<TextStyle>): ReactNode {
+  const lone = loneText(title, isText);
+  return lone === undefined ? (
+    <Text {...header} style={style}>
+      {title}
     </Text>
   ) : (
-    node
+    cloneElement(lone, ownText(lone.props, style, header))
   );
 }

@@ -1,6 +1,6 @@
 import type { NativeTokens } from '@zigordev/tokens/native';
 import { Children, isValidElement, type ReactNode } from 'react';
-import { Pressable, type PressableProps, Text, View } from 'react-native';
+import { Pressable, type PressableProps, View } from 'react-native';
 import { List } from '../list/list.native.tsx';
 import { useTokens } from '../theme.native.tsx';
 import { isWritten, written } from '../written.native.tsx';
@@ -27,7 +27,7 @@ function bodyOf(
   underHeading: boolean
 ): ReactNode {
   if (isWritten(children)) {
-    return <Text style={styles.text}>{children}</Text>;
+    return written(children, styles.text);
   }
   const items = Children.toArray(children);
   return items.map((item, place) =>

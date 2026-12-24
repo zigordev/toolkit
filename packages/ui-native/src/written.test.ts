@@ -1,6 +1,6 @@
-import { createElement, Fragment, type ReactElement } from 'react';
+import { createElement, Fragment, type ReactElement, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { isWords, ownText } from './written.ts';
+import { isWords, loneText, ownText, writingOf } from './written.ts';
 
 function Badge() {
   return null;
@@ -10,7 +10,7 @@ function Text() {
   return null;
 }
 
-function isText(element: ReactElement): boolean {
+function isText(element: ReactElement): element is ReactElement<{ children?: ReactNode }> {
   return element.type === Text;
 }
 
@@ -111,5 +111,97 @@ describe('ownText', () => {
     expect(
       ownText({ numberOfLines: 2, accessibilityRole: 'header' }, part, { numberOfLines: 1 })
     ).toEqual({ numberOfLines: 2, accessibilityRole: 'header', style: [part, undefined] });
+  });
+
+  it('keeps the props of the part that the Text leaves undefined, so a pill stays on one line', () => {
+    expect(ownText({ numberOfLines: undefined }, part, { numberOfLines: 1 })).toEqual({
+      numberOfLines: 1,
+      style: [part, undefined],
+    });
+  });
+
+  it('gives a title the role of a heading, unless its Text sets a role of its own', () => {
+    expect(ownText({}, part, { accessibilityRole: 'header' })).toEqual({
+      accessibilityRole: 'header',
+      style: [part, undefined],
+    });
+    expect(ownText({ accessibilityRole: 'link' }, part, { accessibilityRole: 'header' })).toEqual({
+      accessibilityRole: 'link',
+      style: [part, undefined],
+    });
+  });
+});
+
+describe('writingOf', () => {
+  const first = createElement(Text, { key: 'first' }, 'Your plan ends on 2027-01-31.');
+  const second = createElement(Text, { key: 'second' }, 'Renew to keep your notes.');
+
+  it('wraps words, words with values, and words mixed with a Text in one Text of the part', () => {
+    expect(writingOf('Saved', isText)).toEqual({ kind: 'wrap' });
+    expect(writingOf(['Save ', 3, ' drafts'], isText)).toEqual({ kind: 'wrap' });
+    expect(writingOf(BigInt(117), isText)).toEqual({ kind: 'wrap' });
+    expect(writingOf(['Ana approved ', first, '.'], isText)).toEqual({ kind: 'wrap' });
+    expect(writingOf(createElement(Fragment, null, 'Bathroom ', first), isText)).toEqual({
+      kind: 'wrap',
+    });
+  });
+
+  it('sets each of several Texts alone, so each stays a block of its own', () => {
+    expect(writingOf([first, second], isText)).toEqual({ kind: 'lone', texts: [first, second] });
+    expect(writingOf(createElement(Fragment, null, first, second), isText)).toEqual({
+      kind: 'lone',
+      texts: [first, second],
+    });
+  });
+
+  it('sets a Text alone when nothing else beside it draws, in an array or in a fragment', () => {
+    expect(writingOf(first, isText)).toEqual({ kind: 'lone', texts: [first] });
+    expect(writingOf([first, null], isText)).toEqual({ kind: 'lone', texts: [first] });
+    expect(writingOf([undefined, first, false], isText)).toEqual({ kind: 'lone', texts: [first] });
+    expect(writingOf(createElement(Fragment, null, first), isText)).toEqual({
+      kind: 'lone',
+      texts: [first],
+    });
+    expect(
+      writingOf(createElement(Fragment, null, createElement(Fragment, null, first)), isText)
+    ).toEqual({ kind: 'lone', texts: [first] });
+  });
+
+  it('keeps an element that is not a Text as it is, alone or beside words and Texts', () => {
+    const badge = createElement(Badge, { key: 'badge' });
+    expect(writingOf(badge, isText)).toEqual({ kind: 'keep' });
+    expect(writingOf(['Bathroom ', badge], isText)).toEqual({ kind: 'keep' });
+    expect(writingOf([first, badge], isText)).toEqual({ kind: 'keep' });
+    expect(writingOf(createElement(Fragment, null, first, badge), isText)).toEqual({
+      kind: 'keep',
+    });
+  });
+
+  it('keeps nothing as it is', () => {
+    expect(writingOf(null, isText)).toEqual({ kind: 'keep' });
+    expect(writingOf([false, undefined], isText)).toEqual({ kind: 'keep' });
+    expect(writingOf(createElement(Fragment), isText)).toEqual({ kind: 'keep' });
+  });
+
+  it('keeps a Text as it is without the check for Texts', () => {
+    expect(writingOf(first)).toEqual({ kind: 'keep' });
+    expect(writingOf(['Saved ', first])).toEqual({ kind: 'keep' });
+  });
+});
+
+describe('loneText', () => {
+  const title = createElement(Text, null, 'Runs');
+
+  it('finds a title that is one Text, alone, in a fragment or beside nothing', () => {
+    expect(loneText(title, isText)).toBe(title);
+    expect(loneText(createElement(Fragment, null, title), isText)).toBe(title);
+    expect(loneText([null, title, false], isText)).toBe(title);
+  });
+
+  it('finds none in words, in words with a Text, in two Texts or in another element', () => {
+    expect(loneText('Runs', isText)).toBeUndefined();
+    expect(loneText(['Run ', title], isText)).toBeUndefined();
+    expect(loneText([title, createElement(Text, { key: 'more' }, '42')], isText)).toBeUndefined();
+    expect(loneText(createElement(Badge), isText)).toBeUndefined();
   });
 });
