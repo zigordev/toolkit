@@ -1,16 +1,9 @@
 import type { NativeTokens } from '@zigordev/tokens/native';
-import { Children, cloneElement, isValidElement, type ReactNode } from 'react';
-import {
-  Pressable,
-  type PressableProps,
-  type StyleProp,
-  Text,
-  type TextStyle,
-  View,
-} from 'react-native';
+import { Children, isValidElement, type ReactNode } from 'react';
+import { Pressable, type PressableProps, Text, View } from 'react-native';
 import { List } from '../list/list.native.tsx';
 import { useTokens } from '../theme.native.tsx';
-import { written } from '../written.native.tsx';
+import { written, writtenTitle } from '../written.native.tsx';
 import { isWords } from '../written.ts';
 import { type CardStyles, cardListStyle, cardStyles } from './style.ts';
 
@@ -26,13 +19,6 @@ interface Slots {
   readonly title: ReactNode;
   readonly end: ReactNode;
   readonly children: ReactNode;
-}
-
-function titleOf(title: ReactNode, style: TextStyle): ReactNode {
-  if (isValidElement<{ style?: StyleProp<TextStyle> }>(title) && title.type === Text) {
-    return cloneElement(title, { style: [style, title.props.style] });
-  }
-  return written(title, style);
 }
 
 function bodyOf(
@@ -70,7 +56,7 @@ function parts({ label, title, end, children }: Slots, tokens: NativeTokens, sty
       {label ? written(label, styles.label) : null}
       {row ? (
         <View style={styles.row}>
-          {title ? <View style={styles.title}>{titleOf(title, styles.titleText)}</View> : null}
+          {title ? <View style={styles.title}>{writtenTitle(title, styles.titleText)}</View> : null}
           {end ? <View style={styles.end}>{written(end, styles.text)}</View> : null}
         </View>
       ) : null}

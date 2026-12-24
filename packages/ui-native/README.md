@@ -4,43 +4,47 @@ The design system's components for React Native: the Button, the form fields, th
 
 ## What it is
 
-| Export                                 | What it is                                                                                                                                                                                                                                                                                  |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ThemeProvider`                        | Picks the tokens for the phone's light or dark setting, or a mode the app sets, and a product's colours. Every component needs it above                                                                                                                                                     |
-| `useTokens()`                          | The tokens of the nearest `ThemeProvider`, for a screen's own styles                                                                                                                                                                                                                        |
-| `Button`                               | A button in four variants (`solid`, `soft`, `outline`, `ghost`), three tones (`accent`, `neutral`, `danger`) and three sizes, with icons, an icon-only form and a loading state                                                                                                             |
-| `TextField`, `TextArea`                | A labelled input, with an optional description and an error, and the same with four lines                                                                                                                                                                                                   |
-| `CodeInput`                            | One field for the six-digit code from an email, drawn as six boxes, with the phone's own code autofill, an optional description and an error                                                                                                                                                |
-| `Checkbox`                             | A labelled checkbox, with an optional description, in a row 48 points high                                                                                                                                                                                                                  |
-| `CheckboxGroup`                        | Checkboxes under one label, with an optional description and an error, in one column, or two where each is at least 256 points wide                                                                                                                                                         |
-| `Chip`, `ToggleChip`, `ChipGroup`      | Small pills: a `Chip` does something, and a `ToggleChip` is chosen or not, as a checkbox or one of a few as a radio. Each takes a `lead`, such as an icon or an avatar, and a chosen one shows a check mark in its place. A `ChipGroup` wraps them under one label                          |
-| `RadioGroup`, `RadioCard`, `RadioRow`  | One choice out of a few in view, under one label: cards in one column or two, or rows of a `List`. Each option takes a `lead`, and the chosen one takes the accent                                                                                                                          |
-| `NumberStepper`                        | A number between a minus and a plus button, which a person can also type, within a lowest and a highest value, in two sizes                                                                                                                                                                 |
-| `SegmentedControl`, `Segment`          | Two or more options side by side on a sunken track, the chosen one raised with a hairline ring, under one label for the screen reader                                                                                                                                                       |
-| `Select`                               | One choice out of a longer list: a field that shows the chosen option and opens all of them in the sheet, with a check mark beside the chosen one. `SelectOption` is one option: its `value`, its `label`, an optional `lead` such as an icon or an avatar, and whether it is `disabled`    |
-| `List`, `ListRow`                      | Rows of one kind with a hairline between them. A row holds an optional place number and lead, the title in semibold with an optional muted detail under it, an optional bold value and an end. With `onPress` the whole row is a button, and `current` tints it with the accent's soft fill |
-| `Switch`, `SwitchRow`                  | The phone's own switch in the tokens' colours, alone in a touch target of 48 points under a `label` for the screen reader, or at the end of a list row whose whole row turns it on and off                                                                                                  |
-| `Alert`                                | A message in four tones (`info`, `success`, `warning`, `danger`), with an optional title                                                                                                                                                                                                    |
-| `Card`                                 | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or a small button at the end, and any content below. With `onPress` the whole card is a button                                                                               |
-| `PageHeader`, `PageSection`            | The top of a screen, with its title as a heading and an optional muted label, description, status and end, larger on a site's inner page, and the parts of a screen under their own headings                                                                                                |
-| `Tiles`, `Tile`                        | A few key numbers, each a small muted label over a bold number. On a phone one above the other, two to a row or all in one row, as `layout` says, and in one row from 600 points wide                                                                                                       |
-| `Pill`                                 | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`). Its words stay on one line and end in an ellipsis                                                                                                                             |
-| `Avatar`                               | A person's initials or photo in a circle, in one colour for everyone: the product's soft accent. In three sizes, and square for a group such as a team                                                                                                                                      |
-| `AvatarGroup`                          | Two or more avatars that overlap, such as a pair, which the screen reader reads as one picture with one name                                                                                                                                                                                |
-| `Badge`                                | A count, such as 3 picks missing, or a dot for something new, on an icon button. The screen reader skips it, so its words go into the button's label                                                                                                                                        |
-| `Icon`, `iconNames`                    | One of Lucide's icons by the web's name, such as `bell`, in the colour of its button. The screen reader skips it, as on the web. `iconNames` lists the names                                                                                                                                |
-| `Sheet`                                | A short task or a choice over the screen: a panel that rises from the bottom of a phone, and a card in the middle from 600 points wide                                                                                                                                                      |
-| `ToastProvider`                        | The place for toasts, around the whole app: short messages after an action, such as Note saved, at the bottom of the screen. Some hold one button, such as Undo                                                                                                                             |
-| `useToast`                             | Shows a toast from any screen with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                                                                      |
-| `TopBar`                               | The bar at the top of the app: the logo at the start, and the group switcher and the account at the end. It reaches under the status bar                                                                                                                                                    |
-| `AppNav`                               | The bar of an app's main places: along the bottom of a phone, and a rail at the side from 600 points. `Place` is one place, with its `icon`                                                                                                                                                 |
-| `GroupSwitcher`                        | The button that switches between an app's groups, such as homes or teams, in a sheet. `SwitcherGroup` is one group                                                                                                                                                                          |
-| `PageTabs`                             | A row of tabs between the sections of one page, such as Mustache's games, players and pairs. It scrolls sideways when they do not fit                                                                                                                                                       |
-| `currentHref`, `isCurrentPlace`        | Which link holds the page that shows, by its path, as on the web. `PageLink` is one link: its `href` and its `label`                                                                                                                                                                        |
-| `buttonStyles` and the other `…Styles` | What each component looks like in each state, as a pure function from the tokens to React Native's style objects                                                                                                                                                                            |
-| `lineHeight`, `resolveMode`            | Turn a line-height ratio of the tokens into whole pixels, and pick light or dark from a mode and the phone's setting                                                                                                                                                                        |
-| `isWide`                               | Whether a window that wide gets the wide forms, from 600 points: the rail, the sheet's card and the toasts in the corner                                                                                                                                                                    |
-| `initialsOf`                           | The initials an avatar shows: the first letters of the first and the last word of a name, as on the web                                                                                                                                                                                     |
+| Export                                 | What it is                                                                                                                                                                                                                                                                                                           |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ThemeProvider`                        | Picks the tokens for the phone's light or dark setting, or a mode the app sets, and a product's colours. Every component needs it above                                                                                                                                                                              |
+| `useTokens()`                          | The tokens of the nearest `ThemeProvider`, for a screen's own styles                                                                                                                                                                                                                                                 |
+| `Button`                               | A button in four variants (`solid`, `soft`, `outline`, `ghost`), three tones (`accent`, `neutral`, `danger`) and three sizes, with icons, an icon-only form and a loading state                                                                                                                                      |
+| `TextField`, `TextArea`                | A labelled input, with an optional description and an error, and the same with four lines                                                                                                                                                                                                                            |
+| `CodeInput`                            | One field for the six-digit code from an email, drawn as six boxes, with the phone's own code autofill, an optional description and an error                                                                                                                                                                         |
+| `Checkbox`                             | A labelled checkbox, with an optional description, in a row 48 points high                                                                                                                                                                                                                                           |
+| `CheckboxGroup`                        | Checkboxes under one label, with an optional description and an error, in one column, or two where each is at least 256 points wide                                                                                                                                                                                  |
+| `Chip`, `ToggleChip`, `ChipGroup`      | Small pills: a `Chip` does something, and a `ToggleChip` is chosen or not, as a checkbox or one of a few as a radio. Each takes a `lead`, such as an icon or an avatar, and a chosen one shows a check mark in its place. A `ChipGroup` wraps them under one label                                                   |
+| `RadioGroup`, `RadioCard`, `RadioRow`  | One choice out of a few in view, under one label: cards in one column or two, or rows of a `List`. Each option takes a `lead`, and the chosen one takes the accent                                                                                                                                                   |
+| `NumberStepper`                        | A number between a minus and a plus button, which a person can also type, within a lowest and a highest value, in two sizes                                                                                                                                                                                          |
+| `SegmentedControl`, `Segment`          | Two or more options side by side on a sunken track, the chosen one raised with a hairline ring, under one label for the screen reader                                                                                                                                                                                |
+| `Select`                               | One choice out of a longer list: a field that shows the chosen option and opens all of them in the sheet, with a check mark beside the chosen one. `SelectOption` is one option: its `value`, its `label`, an optional `lead` such as an icon or an avatar, and whether it is `disabled`                             |
+| `List`, `ListRow`                      | Rows of one kind with a hairline between them. A row holds an optional place number and lead, the title in semibold with an optional muted detail under it, an optional bold value and an end. With `onPress` the whole row is a button, and `current` tints it with the accent's soft fill                          |
+| `Switch`, `SwitchRow`                  | The phone's own switch in the tokens' colours, alone in a touch target of 48 points under a `label` for the screen reader, or at the end of a list row whose whole row turns it on and off                                                                                                                           |
+| `Alert`                                | A message in four tones (`info`, `success`, `warning`, `danger`), with an optional title                                                                                                                                                                                                                             |
+| `Card`                                 | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or a small button at the end, and any content below. With `onPress` the whole card is a button                                                                                                        |
+| `PageHeader`, `PageSection`            | The top of a screen, with its title as a heading and an optional muted label, description, status and end, larger on a site's inner page, and the parts of a screen under their own headings                                                                                                                         |
+| `Tiles`, `Tile`                        | A few key numbers, each a small muted label over a bold number. On a phone one above the other, two to a row or all in one row, as `layout` says, and in one row from 600 points wide                                                                                                                                |
+| `DescriptionList`, `DescriptionItem`   | Short facts, each a small muted label and its value, such as a round's deadline: in rows, with the value at the end and a hairline between rows, or with `layout="columns"` as a column of labels beside a column of values, side by side from 840 points wide. `total` marks a last row that adds up the rows above |
+| `ActivityList`, `ActivityItem`         | What happened, newest first, such as a team's activity or a run's log: each row a muted time, an optional `kind` such as a pill, and a sentence, with a hairline between rows                                                                                                                                        |
+| `EmptyState`                           | What a list or a card shows before its first entry, or a search that finds nothing: an optional icon in a muted circle, a semibold title, a muted line and actions, all centred                                                                                                                                      |
+| `ProgressBar`, `Meter`                 | How far a job has run, and an amount out of a known whole, such as a person's points this week: a bar 8 points high that fills from its start, and on a meter an optional mark at a `target`                                                                                                                         |
+| `Pill`                                 | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`). Its words stay on one line and end in an ellipsis                                                                                                                                                      |
+| `Avatar`                               | A person's initials or photo in a circle, in one colour for everyone: the product's soft accent. In three sizes, and square for a group such as a team                                                                                                                                                               |
+| `AvatarGroup`                          | Two or more avatars that overlap, such as a pair, which the screen reader reads as one picture with one name                                                                                                                                                                                                         |
+| `Badge`                                | A count, such as 3 picks missing, or a dot for something new, on an icon button. The screen reader skips it, so its words go into the button's label                                                                                                                                                                 |
+| `Icon`, `iconNames`                    | One of Lucide's icons by the web's name, such as `bell`, in the colour of its button. The screen reader skips it, as on the web. `iconNames` lists the names                                                                                                                                                         |
+| `Sheet`                                | A short task or a choice over the screen: a panel that rises from the bottom of a phone, and a card in the middle from 600 points wide                                                                                                                                                                               |
+| `ToastProvider`                        | The place for toasts, around the whole app: short messages after an action, such as Note saved, at the bottom of the screen. Some hold one button, such as Undo                                                                                                                                                      |
+| `useToast`                             | Shows a toast from any screen with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                                                                                               |
+| `TopBar`                               | The bar at the top of the app: the logo at the start, and the group switcher and the account at the end. It reaches under the status bar                                                                                                                                                                             |
+| `AppNav`                               | The bar of an app's main places: along the bottom of a phone, and a rail at the side from 600 points. `Place` is one place, with its `icon`                                                                                                                                                                          |
+| `GroupSwitcher`                        | The button that switches between an app's groups, such as homes or teams, in a sheet. `SwitcherGroup` is one group                                                                                                                                                                                                   |
+| `PageTabs`                             | A row of tabs between the sections of one page, such as Mustache's games, players and pairs. It scrolls sideways when they do not fit                                                                                                                                                                                |
+| `currentHref`, `isCurrentPlace`        | Which link holds the page that shows, by its path, as on the web. `PageLink` is one link: its `href` and its `label`                                                                                                                                                                                                 |
+| `buttonStyles` and the other `…Styles` | What each component looks like in each state, as a pure function from the tokens to React Native's style objects                                                                                                                                                                                                     |
+| `lineHeight`, `resolveMode`            | Turn a line-height ratio of the tokens into whole pixels, and pick light or dark from a mode and the phone's setting                                                                                                                                                                                                 |
+| `isWide`                               | Whether a window that wide gets the wide forms, from 600 points: the rail, the sheet's card and the toasts in the corner                                                                                                                                                                                             |
+| `initialsOf`                           | The initials an avatar shows: the first letters of the first and the last word of a name, as on the web                                                                                                                                                                                                              |
 
 ## Why we have it
 
@@ -422,6 +426,89 @@ const [picked, setPicked] = useState(false);
 
 - **Where they go.** On a phone, as `layout` says: one above the other by default, two to a row with `pairs`, where a last tile without a partner takes a whole row, or all in one row with `row`. From 600 points wide they share one row, whatever the layout. The tiles of a row are as wide and as high as each other, 8 points apart, as on the web.
 - **What the screen reader hears.** Each tile is one stop, its label and then its number, such as "Points, 117". The web reads the same pairs from a description list.
+
+### The description list
+
+`DescriptionList` takes the web's `layout`, and each `DescriptionItem` its `label`, `value` and `total`:
+
+```tsx
+<>
+  <DescriptionList>
+    <DescriptionItem label="Your pick" value="0–2" />
+    <DescriptionItem label="Exact score" value="+5" />
+    <DescriptionItem label="Total" value="+5" total />
+  </DescriptionList>
+  <DescriptionList layout="columns">
+    <DescriptionItem label="Role" value="Product engineer, alone" />
+    <DescriptionItem label="When" value="2024 to 2026" />
+  </DescriptionList>
+</>;
+```
+
+- **Its look.** As on the web. In rows, each label is small and muted at the start of its row, and its value at the end, on the same baseline, with figures of one width. A hairline separates the rows. A value too long to sit beside its label moves under it and starts at the same edge. `total` sets a row's label and value in semibold and the text's colour. In a card, the first row starts right under the title and the last ends at the card's padding.
+- **In columns.** Below 840 points wide, each fact is a row, with a hairline above the list and under each row. The labels sit in a column at least 80 points wide and as wide as the longest, and the values beside them in medium weight, with the line height of running text. From 840 points, such as on an iPad held sideways, the facts sit side by side in equal columns, each label over its value, split by hairlines.
+- **What the screen reader hears.** Each fact is one stop, its label and then its value, such as "Exact score, +5". The web reads each label with its value from a description list.
+
+### The activity list
+
+`ActivityList` holds the rows. Each `ActivityItem` takes the web's `time`, `dateTime` and `kind`, with its sentence inside it:
+
+```tsx
+<ActivityList>
+  <ActivityItem
+    time="14:02"
+    dateTime="2026-12-18T14:02:11"
+    kind={<Pill tone="success">Filled</Pill>}
+  >
+    Bought 0.004 BTC at 61,840.20 USDT.
+  </ActivityItem>
+  <ActivityItem time="13:47" dateTime="2026-12-18T13:47:05" kind={<Pill tone="info">Signal</Pill>}>
+    The price crossed under the lower band.
+  </ActivityItem>
+</ActivityList>;
+```
+
+- **Its look.** As on the web. Each time is small and muted, with figures of one width, such as 19:38, Mon or Oct 12. The times share one column, as wide as the longest, so every sentence starts at the same edge, and a sentence that wraps stays beside the times. `kind` puts a pill in a second column, as wide as the widest pill. On a phone, a list with pills moves each sentence under its time and its pill, across the whole row. From 600 points wide, the three sit side by side. A hairline separates the rows, and in a card the first row starts right under the title and the last ends at the card's padding.
+- **How the columns line up.** The phone has no grid, so each time and each pill measures itself before the list is first drawn, and the list makes its column as wide as the widest. When one changes, or the phone's text size does, it measures itself again.
+- **What the screen reader hears.** The rows form a list, and each row is one stop: its time, its pill and its sentence, such as "14:02, Filled, Bought 0.004 BTC at 61,840.20 USDT."
+- **`dateTime`.** The web puts it in a `time` element, for machines. The phone has no such element and draws only `time`, but it takes `dateTime` as well, so that the props stay the web's.
+
+### The empty state
+
+`EmptyState` takes the web's `title`, `icon`, `description` and `actions`:
+
+```tsx
+<EmptyState
+  icon={<Icon name="circle-play" />}
+  title="No runs yet"
+  description="A run starts when you start a strategy on a pair. Its trades, its value and its log show here."
+  actions={<Button onPress={() => router.navigate('/runs/new')}>Start a run</Button>}
+/>;
+```
+
+- **Its look.** As on the web: every part is centred, with 32 points above and below. The icon sits in a circle of 48 points on the sunken fill, in the muted colour, at 24 points unless it names its own size. The title is semibold. The line under it is small and muted, and keeps within the measure, 672 points. The actions sit in a row that wraps, 8 points apart, 16 points under the line.
+- **A heading.** A title that is a `Text` with `accessibilityRole="header"` keeps the title's look, and the screen reader hears it as a heading, as an `h2` in the web's title.
+
+### The progress bar and the meter
+
+`ProgressBar` takes the web's `value` and `max`, which is 100 unless said, and `Meter` takes the same and `target`. Each needs a name, from `accessibilityLabel`:
+
+```tsx
+<>
+  <ProgressBar value={62} accessibilityLabel="Filling in history" />
+  <Meter
+    value={30}
+    max={60}
+    target={40}
+    accessibilityLabel="Your points this week"
+    aria-valuetext="30 points"
+  />
+</>;
+```
+
+- **Their look.** As on the web: a bar 8 points high on a rounded sunken track, filled from its start in the charts' highlight colour. A value below 0 fills nothing, and one past `max` fills the whole bar. A meter's `target` is a line 2 points thick in the text's colour, which reaches 4 points past the track above and below. Beside words in a row, such as a percentage, the bar takes the room they leave.
+- **Their motion.** When the value changes, the fill and the mark move to it over 320 milliseconds, on the standard curve, and at once when the phone is set to reduce motion.
+- **What the screen reader hears.** Each is one stop, read as a progress bar, with its name and its value as a share, such as "Filling in history, 62%". When the number is not a share, such as 30 points, `aria-valuetext` says it in words. Neither phone has a role for a meter, so a meter is read as a progress bar too, where the web says meter. Words beside a bar that repeat its value, such as 42 %, hide from the screen reader with `accessibilityElementsHidden` and `importantForAccessibility="no-hide-descendants"`, as `aria-hidden` hides them on the web.
 
 ## How to check that it works
 
