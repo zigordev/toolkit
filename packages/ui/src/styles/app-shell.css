@@ -31,6 +31,10 @@
     );
   }
 
+  :root:has(.ds-app-shell__top :focus:not([href*="#"])) {
+    scroll-padding-block-start: auto;
+  }
+
   @media (height < 30rem) {
     .ds-app-shell__top {
       position: static;
