@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { currentHref, isCurrentPlace, tabRole } from './places.ts';
+import {
+  currentHref,
+  isCurrentPlace,
+  type Place,
+  placeLabel,
+  shownBadge,
+  tabListRole,
+  tabRole,
+} from './places.ts';
+
+const picks: Place = { href: '/picks', label: 'Picks', icon: 'list-checks' };
 
 describe('tabRole', () => {
   it('makes each tab a tab for TalkBack', () => {
@@ -8,6 +18,33 @@ describe('tabRole', () => {
 
   it('makes each tab a button for VoiceOver, because iOS has no tab role, as Expo Router does', () => {
     expect(tabRole('ios')).toBe('button');
+  });
+});
+
+describe('tabListRole', () => {
+  it('makes the row of tabs a tab list for TalkBack', () => {
+    expect(tabListRole('android')).toBe('tablist');
+  });
+
+  it('makes it a tab bar on iOS, where React Native gives the tab list no meaning', () => {
+    expect(tabListRole('ios')).toBe('tabbar');
+  });
+});
+
+describe('placeLabel', () => {
+  it('says the name of a place, and the words of its badge after it', () => {
+    expect(placeLabel(picks)).toBe('Picks');
+    expect(placeLabel({ ...picks, badge: { count: 3, label: '3 picks missing' } })).toBe(
+      'Picks, 3 picks missing'
+    );
+    expect(placeLabel({ ...picks, badge: { label: 'New picks' } })).toBe('Picks, New picks');
+  });
+
+  it('leaves out the words of a badge that counts 0, which nobody sees, as on the web', () => {
+    const none = { ...picks, badge: { count: 0, label: '0 picks missing' } };
+
+    expect(shownBadge(none)).toBeUndefined();
+    expect(placeLabel(none)).toBe('Picks');
   });
 });
 

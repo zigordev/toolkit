@@ -4,6 +4,7 @@ import {
   closesOnRelease,
   isWide,
   type SheetLook,
+  sheetEdge,
   sheetMotion,
   sheetStyles,
   startsDrag,
@@ -21,6 +22,13 @@ describe('isWide', () => {
     expect(wideFrom).toBe(600);
     expect(isWide(599)).toBe(false);
     expect(isWide(600)).toBe(true);
+  });
+});
+
+describe('sheetEdge', () => {
+  it('keeps 16 points at the sides of a sheet on a phone, and 20 from 600 points', () => {
+    expect(sheetEdge(light, false)).toBe(light['space-4']);
+    expect(sheetEdge(light, true)).toBe(light['space-5']);
   });
 });
 

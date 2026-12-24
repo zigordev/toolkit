@@ -1,14 +1,27 @@
 import { useContext, useEffect } from 'react';
-import { Platform, Pressable, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, BadgeAnchorContext } from '../badge/badge.native.tsx';
-import { showsBadge } from '../badge/style.ts';
 import { Icon } from '../icon/icon.native.tsx';
-import { currentHref, type Place, tabRole } from '../places/places.ts';
-import { isWide } from '../sheet/style.ts';
+import {
+  currentHref,
+  type Place,
+  placeLabel,
+  shownBadge,
+  tabListRole,
+  tabRole,
+} from '../places/places.ts';
 import { useTokens } from '../theme.native.tsx';
 import { BottomBarContext } from '../toast/toast.native.tsx';
-import { appNavPlaceStyles, appNavStyles, barHeight } from './style.ts';
+import { appNavForm, appNavPlaceStyles, appNavStyles, barHeight } from './style.ts';
 
 export interface AppNavProps {
   readonly label: string;
@@ -16,6 +29,7 @@ export interface AppNavProps {
   readonly pathname: string;
   readonly rail?: boolean;
   readonly onSelect: (place: Place) => void;
+  readonly onHeightChange?: ((height: number) => void) | undefined;
   readonly testID?: string;
 }
 
@@ -28,12 +42,14 @@ interface PlaceTabProps {
 
 function PlaceTab({ place, current, style, onSelect }: PlaceTabProps) {
   const tokens = useTokens();
-  const badge = place.badge && showsBadge(place.badge.count) ? place.badge : undefined;
+  const badge = shownBadge(place);
   return (
     <Pressable
       accessibilityRole={tabRole(Platform.OS)}
       accessibilityState={{ selected: current }}
-      accessibilityLabel={badge ? `${place.label}, ${badge.label}` : place.label}
+      accessibilityLabel={placeLabel(place)}
+      accessibilityLargeContentTitle={place.label}
+      accessibilityShowsLargeContentViewer
       onPress={() => onSelect(place)}
       style={style}
     >
@@ -59,47 +75,69 @@ function PlaceTab({ place, current, style, onSelect }: PlaceTabProps) {
   );
 }
 
-export function AppNav({ label, places, pathname, rail = true, onSelect, testID }: AppNavProps) {
+export function AppNav({
+  label,
+  places,
+  pathname,
+  rail = true,
+  onSelect,
+  onHeightChange,
+  testID,
+}: AppNavProps) {
   const tokens = useTokens();
   const insets = useSafeAreaInsets();
-  const wide = isWide(useWindowDimensions().width);
+  const form = appNavForm(useWindowDimensions().width, rail);
   const report = useContext(BottomBarContext);
 
   useEffect(() => () => report(0), [report]);
   useEffect(() => {
-    if (wide) {
+    if (form !== 'bar') {
       report(0);
     }
-  }, [wide, report]);
+  }, [form, report]);
 
-  if (wide && !rail) {
+  if (form === 'hidden') {
     return null;
   }
+  const wide = form === 'rail';
   const styles = appNavStyles(tokens, { wide, insets });
   const current = currentHref(
     places.map((place) => place.href),
     pathname
   );
+  const tabs = places.map((place) => (
+    <PlaceTab
+      key={place.href}
+      place={place}
+      current={place.href === current}
+      style={styles.place}
+      onSelect={onSelect}
+    />
+  ));
   return (
     <View
-      accessibilityRole="tablist"
+      accessibilityRole={tabListRole(Platform.OS)}
       accessibilityLabel={label}
       collapsable={false}
       style={styles.bar}
       onLayout={
-        wide ? undefined : (event) => report(barHeight(event.nativeEvent.layout.height, insets))
+        wide
+          ? undefined
+          : (event) => {
+              const { height } = event.nativeEvent.layout;
+              report(barHeight(height, insets));
+              onHeightChange?.(height);
+            }
       }
       {...(testID === undefined ? {} : { testID })}
     >
-      {places.map((place) => (
-        <PlaceTab
-          key={place.href}
-          place={place}
-          current={place.href === current}
-          style={styles.place}
-          onSelect={onSelect}
-        />
-      ))}
+      {wide ? (
+        <ScrollView alwaysBounceVertical={false} contentContainerStyle={styles.list}>
+          {tabs}
+        </ScrollView>
+      ) : (
+        <View style={styles.list}>{tabs}</View>
+      )}
     </View>
   );
 }

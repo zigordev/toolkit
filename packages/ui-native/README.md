@@ -32,6 +32,7 @@ The design system's components for React Native: the Button, the form fields, th
 | `currentHref`, `isCurrentPlace`        | Which link holds the page that shows, by its path, as on the web. `PageLink` is one link: its `href` and its `label`                                                                                                                                                                        |
 | `buttonStyles` and the other `…Styles` | What each component looks like in each state, as a pure function from the tokens to React Native's style objects                                                                                                                                                                            |
 | `lineHeight`, `resolveMode`            | Turn a line-height ratio of the tokens into whole pixels, and pick light or dark from a mode and the phone's setting                                                                                                                                                                        |
+| `isWide`                               | Whether a window that wide gets the wide forms, from 600 points: the rail, the sheet's card and the toasts in the corner                                                                                                                                                                    |
 | `initialsOf`                           | The initials an avatar shows: the first letters of the first and the last word of a name, as on the web                                                                                                                                                                                     |
 
 ## Why we have it
@@ -150,8 +151,10 @@ The choices, lists and code of a screen:
 
 - **Where it shows.** On a phone it rises from the bottom over a scrim, with a grab bar at its top, and stays 48 points below the top of the screen. From 600 points wide it is a card, 512 points wide, or 384 with `size="sm"`, 48 points from the top, as on the web. Its content scrolls when it does not fit, and a sheet with fields stays above the keyboard.
 - **How it closes.** The close button, a tap on the scrim, the back button on Android, and a swipe down on the grab bar or the title close it. A swipe of more than a quarter of its height, or a quick flick, closes it, and a shorter one springs back.
+- **What comes after it.** `onOpenChange` runs as the sheet starts to close, and `onClosed` once it has left the screen. Another sheet opens from `onClosed`: iOS shows one at a time, and never shows one that is asked for while the first is still there.
 - **What the screen reader hears.** The title is a heading, and the close button reads `closeLabel`. While the sheet is open, VoiceOver stays inside it, and the escape gesture closes it. The grab bar is only drawn.
 - **Motion.** It slides up with the emphasized curve in 200 ms, and a card fades in from a little smaller. When the phone asks for less motion, it shows and hides at once.
+- **Its tests** find its close button as `<testID>-close`.
 
 ### The toast
 
@@ -185,13 +188,19 @@ toast.show({ message: 'Note deleted', action: { label: 'Undo', onPress: restore 
 
 ### The bottom bar
 
-`AppNav` takes the web's `label`, `places`, `pathname` and `rail`. In place of the web's links it takes `onSelect`, which gets the pressed place. An app gives it to Expo Router's tabs as their `tabBar`, and handles a press as Expo Router's own bar does: it sends the `tabPress` event through the bar's `emitter`, and then moves with `navigateToTab`. A press on the tab that shows already only sends the event, which scrolls its screen back to the top with `useScrollToTop`, or takes its stack back to its first screen. Expo Router names a tab's route after its file, so the place `/picks` is the route `picks`, and `/` is `index`. It draws only the tabs that the layout declares, and nothing at all when the layout declares none, so the layout has one `Tabs.Screen` for each place:
+`AppNav` takes the web's `label`, `places`, `pathname` and `rail`. In place of the web's links it takes `onSelect`, which gets the pressed place. An app gives it to Expo Router's tabs as their `tabBar`, and handles a press as Expo Router's own bar does: it sends the `tabPress` event through the bar's `emitter`, and then moves with `navigateToTab`. A press on the tab that shows already only sends the event, which scrolls its screen back to the top with `useScrollToTop`, or takes its stack back to its first screen. Expo Router names a tab's route after its file, so the place `/picks` is the route `picks`, and `/` is `index`. It draws only the tabs that the layout declares, and nothing at all when the layout declares none, so the layout, `app/(tabs)/_layout.tsx`, has one `Tabs.Screen` for each place:
 
 ```tsx
-import { AppNav, type Place, TopBar } from '@zigordev/ui-native';
+import { AppNav, isWide, type Place, TopBar } from '@zigordev/ui-native';
 import { usePathname } from 'expo-router';
-import { Tabs } from 'expo-router/js-tabs';
+import {
+  BottomTabBarHeightCallbackContext,
+  type BottomTabBarProps,
+  Tabs,
+} from 'expo-router/js-tabs';
+import { useContext } from 'react';
 import { useWindowDimensions } from 'react-native';
+import { AccountButton, Logo } from '../../src/top-bar.native';
 
 const places: readonly Place[] = [
   { href: '/', label: 'Home', icon: 'house' },
@@ -202,37 +211,43 @@ function routeOf(place: Place): string {
   return place.href === '/' ? 'index' : place.href.slice(1);
 }
 
-export default function TabsLayout() {
+function MainNav({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const pathname = usePathname();
-  const wide = useWindowDimensions().width >= 600;
+  const onHeightChange = useContext(BottomTabBarHeightCallbackContext);
+  return (
+    <AppNav
+      label="Main"
+      places={places}
+      pathname={pathname}
+      onHeightChange={onHeightChange}
+      onSelect={(place) => {
+        const route = state.routes.find((one) => one.name === routeOf(place));
+        if (route === undefined) {
+          return;
+        }
+        const event = emitter.emit({
+          type: 'tabPress',
+          target: route.key,
+          canPreventDefault: true,
+        });
+        const showing = state.routes[state.index]?.key === route.key;
+        if (!showing && !event.defaultPrevented) {
+          navigateToTab(route.key);
+        }
+      }}
+    />
+  );
+}
+
+export default function TabsLayout() {
+  const wide = isWide(useWindowDimensions().width);
   return (
     <Tabs
       screenOptions={{
         header: () => <TopBar start={<Logo />} end={<AccountButton />} />,
         tabBarPosition: wide ? 'left' : 'bottom',
       }}
-      tabBar={({ state, emitter, navigateToTab }) => (
-        <AppNav
-          label="Main"
-          places={places}
-          pathname={pathname}
-          onSelect={(place) => {
-            const route = state.routes.find((one) => one.name === routeOf(place));
-            if (route === undefined) {
-              return;
-            }
-            const event = emitter.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-            const showing = state.routes[state.index]?.key === route.key;
-            if (!showing && !event.defaultPrevented) {
-              navigateToTab(route.key);
-            }
-          }}
-        />
-      )}
+      tabBar={(props) => <MainNav {...props} />}
     >
       {places.map((place) => (
         <Tabs.Screen key={place.href} name={routeOf(place)} />
@@ -242,10 +257,18 @@ export default function TabsLayout() {
 }
 ```
 
-- **Where it shows.** On a phone it is a bar along the bottom, above the home indicator, with each place as wide as the others. From 600 points it is a rail 80 points wide at the start, beside the screens, unless `rail` is false, as on the web.
-- **Its look.** Each place is its icon, 24 points, over its label, in the muted colour. The current place has the soft accent behind its icon, the accent text colour and a semibold label. A press fills the space behind the icon with the colour the web uses for a hover.
+`Logo` and `AccountButton` are the app's own parts, for the start and the end of its top bar. The root layout of an app made from the template is a `Stack`, which draws a header over each of its screens. It hides that header for the tabs, or two show, one above the other:
+
+```tsx
+<Stack.Screen name="(tabs)" options={{ headerShown: false }} />;
+```
+
+- **Where it shows.** On a phone it is a bar along the bottom, above the home indicator, with each place as wide as the others. From 600 points it is a rail 80 points wide at the start, beside the screens, and its places scroll when the window is too low for all of them. With `rail={false}` it hides from 600 points, as on the web. `AppNav` turns into the rail by `isWide`, so the layout asks `isWide` too when it places the bar.
+- **Its look.** Each place is its icon, 24 points, over its label, both in the muted colour. The current place has the soft accent behind its icon, the icon in the accent's text colour, and its label semibold in the text colour. A press fills the space behind the icon with the colour the web uses for a hover.
 - **Badges.** A place's `badge` shows its `count`, or a dot without one, where the web puts it on the icon.
-- **What the screen reader hears.** On Android the bar is a tab list named by `label`, and TalkBack hears each place as a tab. iOS has no role for a tab, so VoiceOver hears each place as a button, as in Expo Router's own tab bar. Each place says whether it is selected, and its badge's `label` follows its name.
+- **What the screen reader hears.** On Android the bar is a tab list named by `label`, and TalkBack hears each place as a tab. On iOS it has the trait of the phone's own tab bars, with which VoiceOver says that a place is a tab, and which one of how many, in the phone's language. Each place says whether it is selected, and its badge's `label` follows its name.
+- **Holding a place.** When an iPhone's text is set to one of the accessibility sizes, holding a place shows its name large in the middle of the screen, as in the phone's own tab bars, and lifting the finger opens it. A long press does nothing more, so Expo Router's `tabLongPress` event is never sent.
+- **Its height.** `onHeightChange` gets the height of the bar along the bottom, with the room of the home indicator. The example passes it on to Expo Router, so `useBottomTabBarHeight` tells a screen the real height. Without it, that hook gives the height of Expo Router's own bar, 18 points less.
 - **The toasts.** As a bar along the bottom, it lifts the toasts above itself.
 
 ### The group switcher
@@ -254,7 +277,7 @@ export default function TabsLayout() {
 
 - **Its button** shows the current group's name, with `label` before it for the screen reader. It is 256 points wide at most, and a longer name is cut with an ellipsis, as on the web.
 - **Its sheet** opens on a press, with one row for each group: its initials, its name, its `detail`, its `status` as a pill, and a check on the current one. A long name or detail gives way to the pill. The `actions`, such as a new group, are buttons at the foot of the sheet.
-- **A choice** closes the sheet and passes the group or the action to `onSelect`.
+- **A choice** closes the sheet, and `onSelect` gets the group or the action once the sheet has left the screen. So the app can open a screen or another sheet from it.
 - **From 600 points** the web shows a menu. A phone has no menu, so the sheet takes its own wide form, a dialog in the middle.
 - **Its tests** find its button as `<testID>-open` and the sheet's close button as `<testID>-close`.
 
@@ -279,7 +302,7 @@ const pathname = usePathname();
 - **Which tab is current.** The tab whose `href` holds the path, and the longest one when several do, as on the web. It is semibold, in the text colour, over a thick line in the accent. The others are muted until a press.
 - **When the tabs do not fit.** The row scrolls sideways, and it scrolls by itself to show the current tab.
 - **Touch.** Each tab is 48 points high, as on the web.
-- **What the screen reader hears.** On Android the row is a tab list named by `label`, and TalkBack hears each tab as a tab. iOS has no role for a tab, so VoiceOver hears each one as a button, as in Expo Router's own tab bar. Each tab says whether it is selected.
+- **What the screen reader hears.** On Android the row is a tab list named by `label`, and TalkBack hears each tab as a tab. On iOS it has the trait of the phone's own tab bars, with which VoiceOver says that each one is a tab, and which one of how many. Each tab says whether it is selected.
 
 ## How to check that it works
 

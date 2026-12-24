@@ -113,6 +113,18 @@ export function groupRowStyles(tokens: NativeTokens, look: GroupRowLook): GroupR
   };
 }
 
+export function currentName(
+  groups: readonly SwitcherGroup[],
+  current: string,
+  title: string
+): string {
+  return groups.find((group) => group.href === current)?.label ?? title;
+}
+
+export function switcherLabel(label: string, name: string): string {
+  return `${label}: ${name}`;
+}
+
 export function groupRowLabel(group: SwitcherGroup): string {
   return [group.label, group.detail, group.status?.label]
     .filter((part) => part !== undefined && part !== '')

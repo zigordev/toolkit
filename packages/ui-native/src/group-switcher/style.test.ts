@@ -1,7 +1,14 @@
 import { nativeTokens } from '@zigordev/tokens/native';
 import { describe, expect, it } from 'vitest';
 import { buttonStyles } from '../button/style.ts';
-import { groupRowLabel, groupRowStyles, groupSwitcherStyles, switcherButton } from './style.ts';
+import {
+  currentName,
+  groupRowLabel,
+  groupRowStyles,
+  groupSwitcherStyles,
+  switcherButton,
+  switcherLabel,
+} from './style.ts';
 
 const light = nativeTokens.default.light;
 const dark = nativeTokens.default.dark;
@@ -105,6 +112,28 @@ describe('groupRowStyles', () => {
 
     expect(tile.backgroundColor).toBe(dark['color-accent-solid']);
     expect(checkColor).toBe(dark['color-accent-text']);
+  });
+});
+
+describe('currentName', () => {
+  const groups = [
+    { href: '/groups/olaso', label: 'Casa Olaso' },
+    { href: '/groups/lonja', label: 'Lonja' },
+  ];
+
+  it('shows the name of the current group on the button', () => {
+    expect(currentName(groups, '/groups/lonja', 'Your homes')).toBe('Lonja');
+  });
+
+  it('shows the title while no group is the current one, as on the web', () => {
+    expect(currentName(groups, '/groups/gone', 'Your homes')).toBe('Your homes');
+    expect(currentName([], '', 'Your homes')).toBe('Your homes');
+  });
+});
+
+describe('switcherLabel', () => {
+  it('says what the button switches before the name it shows', () => {
+    expect(switcherLabel('Home', 'Casa Olaso')).toBe('Home: Casa Olaso');
   });
 });
 

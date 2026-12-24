@@ -1,17 +1,29 @@
 import { nativeTokens } from '@zigordev/tokens/native';
 import { describe, expect, it } from 'vitest';
-import { appNavPlaceStyles, appNavStyles, barHeight } from './style.ts';
+import { appNavForm, appNavPlaceStyles, appNavStyles, barHeight } from './style.ts';
 
 const light = nativeTokens.default.light;
 const dark = nativeTokens.default.dark;
 const none = { top: 0, right: 0, bottom: 0, left: 0 };
-const notch = { top: 59, right: 44, bottom: 34, left: 44 };
+const notch = { top: 59, right: 21, bottom: 34, left: 44 };
+
+describe('appNavForm', () => {
+  it('is a bar on a phone and a rail from 600 points', () => {
+    expect(appNavForm(599, true)).toBe('bar');
+    expect(appNavForm(600, true)).toBe('rail');
+  });
+
+  it('hides from 600 points when the app turns the rail off, and keeps the bar on a phone', () => {
+    expect(appNavForm(600, false)).toBe('hidden');
+    expect(appNavForm(599, false)).toBe('bar');
+  });
+});
 
 describe('appNavStyles', () => {
   it('lays the places out in a row along the bottom, each as wide as the others, as on the web', () => {
-    const { bar, place } = appNavStyles(light, { wide: false, insets: none });
+    const { bar, list, place } = appNavStyles(light, { wide: false, insets: none });
 
-    expect(bar.flexDirection).toBe('row');
+    expect(list).toEqual({ flexDirection: 'row' });
     expect(bar.backgroundColor).toBe(light['color-bg-raised']);
     expect(bar.borderTopWidth).toBe(light['border-width-hairline']);
     expect(bar.borderTopColor).toBe(light['color-border-subtle']);
@@ -31,15 +43,15 @@ describe('appNavStyles', () => {
 
     expect(bar.paddingBottom).toBe(34);
     expect(bar.paddingLeft).toBe(44);
-    expect(bar.paddingRight).toBe(44);
+    expect(bar.paddingRight).toBe(21);
   });
 
   it('turns into a rail 80 points wide at the start from 600 points, with a hairline at its end', () => {
-    const { bar, place } = appNavStyles(light, { wide: true, insets: none });
+    const { bar, list, place } = appNavStyles(light, { wide: true, insets: none });
 
-    expect(bar.flexDirection).toBe('column');
+    expect(list.flexDirection).toBe('column');
+    expect(list.gap).toBe(light['space-1']);
     expect(bar.width).toBe(light['size-nav-rail']);
-    expect(bar.gap).toBe(light['space-1']);
     expect(bar.borderRightWidth).toBe(light['border-width-hairline']);
     expect(bar.borderTopWidth).toBeUndefined();
     expect(place.flexGrow).toBeUndefined();
@@ -48,10 +60,20 @@ describe('appNavStyles', () => {
   it('keeps the rail clear of the status bar, the home indicator and a notch at the start', () => {
     const { bar } = appNavStyles(light, { wide: true, insets: notch });
 
-    expect(bar.paddingTop).toBe(59 + light['space-3']);
-    expect(bar.paddingBottom).toBe(34 + light['space-3']);
+    expect(bar.paddingTop).toBe(59);
+    expect(bar.paddingBottom).toBe(34);
     expect(bar.paddingLeft).toBe(44);
     expect(bar.width).toBe(light['size-nav-rail'] + 44);
+  });
+
+  it('scrolls only the places and the 12 points around them, so no place slides under the clock', () => {
+    const { list } = appNavStyles(light, { wide: true, insets: notch });
+
+    expect(list).toEqual({
+      flexDirection: 'column',
+      gap: light['space-1'],
+      paddingVertical: light['space-3'],
+    });
   });
 });
 
