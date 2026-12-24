@@ -14,8 +14,31 @@
   }
 
   .ds-app-shell__top {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
     grid-area: top;
     min-inline-size: 0;
+    background-color: var(--ds-color-bg-page);
+  }
+
+  :root:has(.ds-app-shell__top) {
+    scroll-padding-block-start: calc(
+      var(--ds-size-control-lg) +
+      2 *
+      var(--ds-space-3) +
+      var(--ds-space-4)
+    );
+  }
+
+  @media (height < 30rem) {
+    .ds-app-shell__top {
+      position: static;
+    }
+
+    :root:has(.ds-app-shell__top) {
+      scroll-padding-block-start: auto;
+    }
   }
 
   .ds-app-shell__main {
@@ -112,7 +135,7 @@
     position: absolute;
     inset-block-start: var(--ds-space-2);
     inset-inline-start: var(--ds-space-2);
-    z-index: 2;
+    z-index: 3;
     padding-block: var(--ds-space-2);
     padding-inline: var(--ds-space-3);
     border-radius: var(--ds-radius-button);

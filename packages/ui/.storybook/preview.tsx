@@ -51,6 +51,11 @@ const preview: Preview = {
     viewport: {
       options: {
         phone: { name: 'Phone', styles: { width: '390px', height: '844px' }, type: 'mobile' },
+        sideways: {
+          name: 'Phone turned sideways',
+          styles: { width: '844px', height: '390px' },
+          type: 'mobile',
+        },
         tablet: { name: 'Tablet', styles: { width: '834px', height: '1112px' }, type: 'tablet' },
         laptop: {
           name: 'Small computer',

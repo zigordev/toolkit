@@ -51,13 +51,13 @@
     outline-offset: calc(-1 * var(--ds-focus-width));
   }
 
-  .ds-header-nav__link[aria-current="page"] {
+  .ds-header-nav__link:is([aria-current="page"], [aria-current="location"]) {
     background-color: var(--ds-color-accent-soft);
     color: var(--ds-color-accent-text);
     font-weight: var(--ds-font-weight-semibold);
   }
 
-  .ds-header-nav__link[aria-current="page"]:hover {
+  .ds-header-nav__link:is([aria-current="page"], [aria-current="location"]):hover {
     background-color: var(--ds-color-accent-soft-hover);
   }
 
@@ -261,7 +261,7 @@
     outline-offset: calc(-1 * var(--ds-focus-width));
   }
 
-  .ds-menu-sheet__link[aria-current="page"] {
+  .ds-menu-sheet__link:is([aria-current="page"], [aria-current="location"]) {
     background-color: var(--ds-color-accent-soft);
     color: var(--ds-color-accent-text);
   }
@@ -272,8 +272,8 @@
   }
 
   @media (forced-colors: active) {
-    .ds-header-nav__link[aria-current="page"],
-    .ds-menu-sheet__link[aria-current="page"] {
+    .ds-header-nav__link:is([aria-current="page"], [aria-current="location"]),
+    .ds-menu-sheet__link:is([aria-current="page"], [aria-current="location"]) {
       outline: var(--ds-border-width-thick) solid Highlight;
       outline-offset: calc(-1 * var(--ds-border-width-thick));
     }

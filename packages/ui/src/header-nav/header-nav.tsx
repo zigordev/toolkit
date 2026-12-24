@@ -13,6 +13,7 @@ interface HeaderNavBaseProps {
   readonly label: string;
   readonly links: readonly PageLink[];
   readonly pathname: string;
+  readonly inView?: string | undefined;
   readonly switchAt?: 600 | 900;
   readonly renderLink?: (link: PageLink) => ReactElement;
   readonly className?: string;
@@ -37,7 +38,7 @@ export type HeaderNavProps = HeaderNavWithMenuProps | HeaderNavWithoutMenuProps;
 interface HeaderLinkProps {
   readonly block: string;
   readonly link: PageLink;
-  readonly current: boolean;
+  readonly current: boolean | 'location';
   readonly render: ReactElement | undefined;
   readonly onClick?: (() => void) | undefined;
 }
@@ -49,7 +50,7 @@ function HeaderLink({ block, link, current, render, onClick }: HeaderLinkProps) 
     props: {
       href: link.href,
       className: `${block}__link`,
-      'aria-current': current ? 'page' : undefined,
+      'aria-current': current === 'location' ? 'location' : current ? 'page' : undefined,
       onClick,
       children: link.label,
     },
@@ -57,7 +58,7 @@ function HeaderLink({ block, link, current, render, onClick }: HeaderLinkProps) 
 }
 
 export function HeaderNav(props: HeaderNavProps) {
-  const { label, links, pathname, switchAt = 600, renderLink, className } = props;
+  const { label, links, pathname, inView, switchAt = 600, renderLink, className } = props;
   const menu = props.menuLabel === undefined ? undefined : props;
   const folds = menu !== undefined;
   const box = useRef<HTMLDivElement>(null);
@@ -101,7 +102,7 @@ export function HeaderNav(props: HeaderNavProps) {
               <HeaderLink
                 block="ds-header-nav"
                 link={link}
-                current={link.href === current}
+                current={link.href === inView ? 'location' : link.href === current}
                 render={renderLink?.(link)}
               />
             </li>
@@ -150,7 +151,7 @@ export function HeaderNav(props: HeaderNavProps) {
                         <HeaderLink
                           block="ds-menu-sheet"
                           link={link}
-                          current={link.href === current}
+                          current={link.href === inView ? 'location' : link.href === current}
                           render={renderLink?.(link)}
                           onClick={() => setOpen(false)}
                         />

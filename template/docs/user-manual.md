@@ -6,12 +6,12 @@ Every pull request that changes what a person can see or do changes this page to
 
 ## A visitor
 
-| Flow                   | Where                                                                            | What happens                                                                                                                    |
-| ---------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Open the page          | <https://template.zigordev.com>, or <http://template.localhost> on the laptop    | The top bar shows the logo and the name. The page shows the greeting that the API returns, or says that the API does not answer |
-| Find the tab           | The browser's tab, a bookmark, or the home screen of a phone that saved the page | The logo marks it                                                                                                               |
-| Share a page           | A page's address, pasted into a chat or a social site                            | The preview shows the logo as the page's picture                                                                                |
-| Ask whether it is well | `/health` at the same address                                                    | JSON with `status`, the service's name, the `version` that runs, and the state of what it needs                                 |
+| Flow                   | Where                                                                            | What happens                                                                                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Open the page          | <https://template.zigordev.com>, or <http://template.localhost> on the laptop    | The top bar shows the logo and the name, and stays at the top of the screen while the page scrolls. The page shows the greeting that the API returns, or says that the API does not answer |
+| Find the tab           | The browser's tab, a bookmark, or the home screen of a phone that saved the page | The logo marks it                                                                                                                                                                          |
+| Share a page           | A page's address, pasted into a chat or a social site                            | The preview shows the logo as the page's picture                                                                                                                                           |
+| Ask whether it is well | `/health` at the same address                                                    | JSON with `status`, the service's name, the `version` that runs, and the state of what it needs                                                                                            |
 
 ## A person with an account
 
