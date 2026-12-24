@@ -79,7 +79,7 @@ export function codeInputStyles(tokens: NativeTokens, look: CodeInputLook): Code
       left: 0,
       padding: 0,
       borderWidth: 0,
-      color: 'transparent',
+      color: '#ffffff00',
       backgroundColor: 'transparent',
       fontSize: size.digit,
     },

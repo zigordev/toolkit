@@ -1,0 +1,105 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { Button } from '../button/button.native.tsx';
+import { Icon } from '../icon/icon.native.tsx';
+import type { IconName } from '../icon/names.ts';
+import { FieldInput } from '../text-field/field-input.native.tsx';
+import { useTokens } from '../theme.native.tsx';
+import { canStep, parsed, type StepDirection, shown, stepped } from './stepper.ts';
+import { type NumberStepperSize, numberStepperStyles } from './style.ts';
+
+export interface NumberStepperProps {
+  readonly label: string;
+  readonly decrementLabel: string;
+  readonly incrementLabel: string;
+  readonly value?: number | null;
+  readonly defaultValue?: number | null;
+  readonly onValueChange?: (value: number | null) => void;
+  readonly min?: number;
+  readonly max?: number;
+  readonly step?: number;
+  readonly format?: Intl.NumberFormatOptions;
+  readonly locale?: string;
+  readonly placeholder?: string;
+  readonly size?: NumberStepperSize;
+  readonly disabled?: boolean;
+  readonly readOnly?: boolean;
+  readonly testID?: string;
+}
+
+export function NumberStepper({
+  label,
+  decrementLabel,
+  incrementLabel,
+  value,
+  defaultValue = null,
+  onValueChange,
+  min,
+  max,
+  step = 1,
+  format,
+  locale,
+  placeholder,
+  size = 'md',
+  disabled = false,
+  readOnly = false,
+  testID,
+}: NumberStepperProps) {
+  const tokens = useTokens();
+  const [own, setOwn] = useState(defaultValue);
+  const [typed, setTyped] = useState<string | undefined>(undefined);
+  const current = value === undefined ? own : value;
+  const bounds = { min, max, step };
+  const styles = numberStepperStyles(tokens, { size, focused: typed !== undefined, disabled });
+  const apply = (next: number | null) => {
+    setOwn(next);
+    if (next !== current) {
+      onValueChange?.(next);
+    }
+  };
+  const commit = (next: number | null) => {
+    apply(next);
+    setTyped((text) => (text === undefined ? undefined : String(next ?? '')));
+  };
+  const button = (direction: StepDirection, name: string, icon: IconName) => (
+    <Button
+      variant="outline"
+      tone="neutral"
+      size={styles.button}
+      iconOnly
+      accessibilityLabel={name}
+      disabled={disabled || readOnly || !canStep(current, direction, bounds)}
+      onPress={() => commit(stepped(current, direction, bounds))}
+    >
+      <Icon name={icon} />
+    </Button>
+  );
+  return (
+    <View style={styles.group} {...(testID === undefined ? {} : { testID })}>
+      {button(-1, decrementLabel, 'minus')}
+      <FieldInput
+        reach={styles.inputHitSlop}
+        accessibilityLabel={label}
+        keyboardType="number-pad"
+        editable={!(disabled || readOnly)}
+        placeholderTextColor={styles.placeholder}
+        {...(placeholder === undefined ? {} : { placeholder })}
+        value={typed ?? shown(current, format, locale)}
+        onFocus={() => setTyped(current === null ? '' : String(current))}
+        onChangeText={setTyped}
+        onBlur={() => {
+          if (typed === undefined) {
+            return;
+          }
+          const next = parsed(typed, bounds);
+          setTyped(undefined);
+          if (next !== undefined) {
+            apply(next);
+          }
+        }}
+        style={styles.input}
+      />
+      {button(1, incrementLabel, 'plus')}
+    </View>
+  );
+}

@@ -11,8 +11,10 @@ export interface FieldLook {
 
 export interface FieldStyles {
   readonly field: ViewStyle;
+  readonly room: ViewStyle;
   readonly label: TextStyle;
   readonly input: TextStyle;
+  readonly inputHitSlop: number;
   readonly description: TextStyle;
   readonly error: TextStyle;
   readonly placeholder: string;
@@ -29,8 +31,11 @@ export function fieldStyles(tokens: NativeTokens, look: FieldLook): FieldStyles 
   const small = tokens['font-size-sm'];
   const fieldSize = tokens['font-size-field'];
   const line = lineHeight(fieldSize, tokens['font-line-height-normal']);
+  const height = look.multiline ? line * 4 + tokens['space-2'] * 2 : tokens['size-control-md'];
+  const reach = Math.max(0, (tokens['size-control-lg'] - height) / 2);
   return {
     field: { gap: tokens['space-2'] },
+    room: reach === 0 ? {} : { paddingBottom: reach, marginBottom: -reach },
     label: {
       color: tokens['color-fg-default'],
       fontSize: small,
@@ -38,7 +43,7 @@ export function fieldStyles(tokens: NativeTokens, look: FieldLook): FieldStyles 
       lineHeight: lineHeight(small, tokens['font-line-height-normal']),
     },
     input: {
-      minHeight: look.multiline ? line * 4 + tokens['space-2'] * 2 : tokens['size-control-md'],
+      minHeight: height,
       paddingHorizontal: tokens['space-3'],
       paddingVertical: look.multiline ? tokens['space-2'] : 0,
       borderWidth:
@@ -51,6 +56,7 @@ export function fieldStyles(tokens: NativeTokens, look: FieldLook): FieldStyles 
       lineHeight: line,
       textAlignVertical: look.multiline ? 'top' : 'center',
     },
+    inputHitSlop: reach,
     description: {
       color: tokens['color-fg-muted'],
       fontSize: small,
