@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import { AppNav } from '../app-shell/app-nav.tsx';
 import { AppShell, TopBar } from '../app-shell/app-shell.tsx';
-import { LinkButton } from '../button/button.tsx';
+import { Button, LinkButton } from '../button/button.tsx';
 import type { IconName } from '../icon/icon.tsx';
 import type { Place } from '../places/places.ts';
 import { SearchAnswer } from './search-answer.tsx';
@@ -254,7 +254,7 @@ const sitePlaces: Place[] = [
   { href: '/#contact', label: 'Contact', icon: 'mail' },
 ];
 
-function SiteWithSearchInTheBar() {
+function SiteWithSearchInTheBar({ top = false }: { readonly top?: boolean }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
   return (
@@ -267,22 +267,31 @@ function SiteWithSearchInTheBar() {
               Ada Lovelace
             </LinkButton>
           }
+          end={
+            top ? (
+              <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+                Search
+              </Button>
+            ) : undefined
+          }
         />
       }
       nav={
-        <AppNav
-          floating
-          switchAt={900}
-          label="Main"
-          places={sitePlaces}
-          pathname="/projects"
-          action={{
-            label: 'Search',
-            icon: 'search',
-            popup: 'dialog',
-            onClick: () => setOpen(true),
-          }}
-        />
+        top ? undefined : (
+          <AppNav
+            floating
+            switchAt={900}
+            label="Main"
+            places={sitePlaces}
+            pathname="/projects"
+            action={{
+              label: 'Search',
+              icon: 'search',
+              popup: 'dialog',
+              onClick: () => setOpen(true),
+            }}
+          />
+        )
       }
     >
       <div style={{ padding: 'var(--ds-space-6) var(--ds-space-4)' }}>
@@ -791,6 +800,50 @@ export const SearchInTheFloatingBar: Story = {
     await userEvent.type(input, 'design');
     await userEvent.click(await within(sheet).findByRole('option', { name: /^Design system/ }));
     await expect(selected).toHaveBeenCalledWith(expect.objectContaining({ id: 'design-system' }));
+    await sheetGone();
+  },
+};
+
+export const PanelFromTheTopBar: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => <SiteWithSearchInTheBar top />,
+  play: async ({ canvas, userEvent }) => {
+    const opener = canvas.getByRole('button', { name: 'Search' });
+    await userEvent.click(opener);
+    const panel = await sheetShown();
+    const box = panel.getBoundingClientRect();
+    await expect(box.width).toBe(512);
+    await expect(box.left).toBeCloseTo((document.documentElement.clientWidth - box.width) / 2, 0);
+    await expect(box.top).toBeGreaterThan(0);
+    await expect(box.bottom).toBeLessThan(window.innerHeight);
+    const input = within(panel).getByRole('combobox', { name: 'Search' });
+    await waitFor(() => expect(input).toHaveFocus());
+
+    await userEvent.type(input, 'design');
+    await expect(
+      await within(panel).findByRole('option', { name: /^Design system/ })
+    ).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await sheetGone();
+    await waitFor(() => expect(opener).toHaveFocus());
+
+    await userEvent.click(opener);
+    const again = await sheetShown();
+    await userEvent.click(again.parentElement ?? again);
+    await sheetGone();
+  },
+};
+
+export const SheetFromTheTopBar: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  render: () => <SiteWithSearchInTheBar top />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Search' }));
+    const sheet = await sheetShown();
+    const { width, height } = sheet.getBoundingClientRect();
+    await expect([width, height]).toEqual([window.innerWidth, window.innerHeight]);
+    await expect(document.querySelector('.ds-command-palette__backdrop')).toBeNull();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
     await sheetGone();
   },
 };
