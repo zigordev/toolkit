@@ -104,6 +104,7 @@ export function SearchBar({
   const live = useInTheBrowser();
   const focusedEarly = useRef(false);
   const sheetOpen = open && (narrow || !field);
+  const panel = !narrow && !field;
   const dropdownOpen = open && field && !narrow;
   const anchor = useRef<HTMLDivElement>(null);
   const fieldInput = useRef<HTMLInputElement>(null);
@@ -374,9 +375,12 @@ export function SearchBar({
           </Drawer.Trigger>
         ) : null}
         <Drawer.Portal>
-          <Drawer.Viewport className="ds-menu-sheet__viewport">
+          {panel ? <Drawer.Backdrop className="ds-command-palette__backdrop" /> : null}
+          <Drawer.Viewport
+            className={panel ? 'ds-command-palette__viewport' : 'ds-menu-sheet__viewport'}
+          >
             <Drawer.Popup
-              className="ds-menu-sheet ds-search-bar__sheet"
+              className={panel ? 'ds-command-palette' : 'ds-menu-sheet ds-search-bar__sheet'}
               aria-label={label}
               initialFocus={sheetInput}
             >

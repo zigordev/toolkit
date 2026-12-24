@@ -212,7 +212,7 @@ Until it opens, the palette renders its button alone, which a server can render.
 | Below the switch point | A button shaped like the field, with the placeholder. It opens the search on the whole screen: the menu sheet, with the field and a close button at the top |
 | From the switch point  | The field. Its results drop down under it, as wide as the field and at most 24 rem high, and scroll inside                                                  |
 
-The switch point is 900 px, or 600 px with `switchAt={600}`. With `field={false}` there is no field, only the whole-screen search, which the app opens with `open`. On a site with a floating `AppNav`, its `action` is that Search button, as the bar's last item.
+The switch point is 900 px, or 600 px with `switchAt={600}`. With `field={false}` there is no field, only the search itself, which the app opens with `open`, from a button of its own: on the whole screen below the switch point, and from there in a panel at the middle of the page, as the command palette looks. On a site with a floating `AppNav`, its `action` is that Search button, as the bar's last item.
 
 The app does the finding. It passes `groups`: the results it found, in groups with a label, each with a second line, an icon and the words found marked with `SearchMatch`. `onSelect` runs when a result is chosen, and the search closes. With nothing typed, the app can pass suggestions the same way, such as questions to try and places to go. `emptyLabel`, when given, shows when something is typed and nothing matches.
 
@@ -220,7 +220,7 @@ The app does the finding. It passes `groups`: the results it found, in groups wi
 
 The results are Base UI's autocomplete. The first row is highlighted, the arrow keys move, Enter or a click chooses, and Escape or a press outside closes. The field keeps the focus, and the words found are underlined in the accent's solid colour. While the results are open, Base UI hides the rest of the page from assistive technology, so the Ask button leaves the tab order, and the Ask row does its work. Tab and Shift+Tab close the results before the focus moves, so the page is shown again before the focus reaches it, and Tab goes on to the Ask button, as it does with the results closed.
 
-When an answer shows, Tab goes from the field into it, through its sources and its button. Shift+Tab from the first of them goes back to the field. Tab after the last one closes the search and goes on to the Ask button. Escape closes it and puts the focus back in the field. The whole-screen search keeps Tab inside it, as every sheet does.
+When an answer shows, Tab goes from the field into it, through its sources and its button. Shift+Tab from the first of them goes back to the field. Tab after the last one closes the search and goes on to the Ask button. Escape closes it and puts the focus back in the field. The whole-screen search and the panel keep Tab inside them, as every sheet does.
 
 axe still reports `aria-hidden-focus` while the results are open on a page with links, because the hidden page holds things that take the focus. Base UI hides the page on purpose and has no setting to stop it, as its [issue 6071](https://github.com/mui/base-ui/issues/6071) says, and the field never lets the focus reach the page while it is hidden. So a product's axe check of the open results reads the popup alone, `.ds-search-bar__popup`.
 
