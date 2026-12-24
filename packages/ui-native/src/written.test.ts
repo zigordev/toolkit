@@ -1,6 +1,6 @@
 import { createElement, Fragment, type ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { isWords } from './written.ts';
+import { isWords, ownText } from './written.ts';
 
 function Badge() {
   return null;
@@ -88,5 +88,28 @@ describe('isWords with a check for elements that sit inside words', () => {
     expect(isWords(['Ana approved ', createElement(Text, { key: 'round' }, 'round 30')])).toBe(
       false
     );
+  });
+});
+
+describe('ownText', () => {
+  const part = { color: '#1f282a', fontSize: 15 };
+
+  it('gives a lone Text the look of the part, under its own style', () => {
+    const own = { fontWeight: '600' as const };
+    expect(ownText({ style: own }, part, {})).toEqual({ style: [part, own] });
+    expect(ownText({}, part, {})).toEqual({ style: [part, undefined] });
+  });
+
+  it('gives it the other props of the part, such as one line for a pill', () => {
+    expect(ownText({}, part, { numberOfLines: 1 })).toEqual({
+      numberOfLines: 1,
+      style: [part, undefined],
+    });
+  });
+
+  it('keeps the props the Text sets itself, such as its own lines or its role', () => {
+    expect(
+      ownText({ numberOfLines: 2, accessibilityRole: 'header' }, part, { numberOfLines: 1 })
+    ).toEqual({ numberOfLines: 2, accessibilityRole: 'header', style: [part, undefined] });
   });
 });

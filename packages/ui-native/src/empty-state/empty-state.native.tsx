@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { IconColorContext } from '../icon/color.ts';
 import { Icon, type IconProps } from '../icon/icon.native.tsx';
 import { useTokens } from '../theme.native.tsx';
-import { written, writtenTitle } from '../written.native.tsx';
+import { written } from '../written.native.tsx';
 import { emptyStateStyles } from './style.ts';
 
 export interface EmptyStateProps {
@@ -30,7 +30,7 @@ export function EmptyState({ title, icon, description, actions, testID }: EmptyS
           <IconColorContext value={styles.iconColor}>{large(icon)}</IconColorContext>
         </View>
       ) : null}
-      {writtenTitle(title, styles.title)}
+      {written(title, styles.title)}
       {description ? written(description, styles.description) : null}
       {actions ? <View style={styles.actions}>{actions}</View> : null}
     </View>

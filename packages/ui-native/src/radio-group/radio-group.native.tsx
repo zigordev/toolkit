@@ -3,6 +3,7 @@ import { Pressable, type PressableProps, Text, View } from 'react-native';
 import { Lead } from '../lead.native.tsx';
 import { listRowStyles } from '../list/style.ts';
 import { useTokens } from '../theme.native.tsx';
+import { written } from '../written.native.tsx';
 import {
   type RadioGroupColumns,
   type RadioStyles,
@@ -90,7 +91,7 @@ export function RadioCard({
             <Lead color={styles.title.color} style={styles.lead}>
               {lead}
             </Lead>
-            {typeof children === 'string' ? <Text style={styles.title}>{children}</Text> : children}
+            {written(children, styles.title)}
             <Mark styles={mark} checked={checked} />
           </>
         );
@@ -131,9 +132,7 @@ export function RadioRow({
             <Lead color={tokens['color-fg-muted']} style={styles.lead}>
               {lead}
             </Lead>
-            <View style={styles.text}>
-              {typeof title === 'string' ? <Text style={styles.title}>{title}</Text> : title}
-            </View>
+            <View style={styles.text}>{written(title, styles.title)}</View>
           </>
         );
       }}

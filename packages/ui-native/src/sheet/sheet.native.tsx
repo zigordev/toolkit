@@ -18,7 +18,6 @@ import {
   Platform,
   Pressable,
   Text,
-  type TextStyle,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -27,6 +26,7 @@ import { Button } from '../button/button.native.tsx';
 import { Icon } from '../icon/icon.native.tsx';
 import { useReducedMotion } from '../motion.native.ts';
 import { useTokens } from '../theme.native.tsx';
+import { written } from '../written.native.tsx';
 import { SheetScroll } from './scroll.native.tsx';
 import {
   closesOnRelease,
@@ -63,10 +63,6 @@ const orientations: ModalProps['supportedOrientations'] = [
 
 const oneHeading =
   Platform.OS === 'ios' ? ({ accessible: true, accessibilityRole: 'header' } as const) : {};
-
-function words(node: ReactNode, style: TextStyle) {
-  return typeof node === 'string' ? <Text style={style}>{node}</Text> : node;
-}
 
 export function Sheet({
   title,
@@ -230,7 +226,7 @@ export function Sheet({
                   ) : null}
                   <View style={styles.head}>
                     <View {...oneHeading} style={styles.heading}>
-                      {words(label, styles.label)}
+                      {written(label, styles.label)}
                       <Text accessibilityRole="header" style={styles.title}>
                         {title}
                       </Text>
@@ -250,8 +246,8 @@ export function Sheet({
                 </View>
               </View>
               <SheetScroll style={styles.scroll} contentStyle={styles.body}>
-                {words(description, styles.description)}
-                {children}
+                {written(description, styles.description)}
+                {written(children, styles.text)}
               </SheetScroll>
               {footer ? <View style={styles.foot}>{footer}</View> : null}
             </Animated.View>

@@ -139,6 +139,15 @@ describe('sheetStyles on both', () => {
     expect(description.marginBottom).toBe(light['space-4']);
   });
 
+  it('sets words given straight to it as running text, in light and in dark', () => {
+    expect(sheetStyles(light, phone).text).toEqual({
+      color: light['color-fg-default'],
+      fontSize: light['font-size-md'],
+      lineHeight: Math.round(light['font-size-md'] * light['font-line-height-normal']),
+    });
+    expect(sheetStyles(dark, phone).text.color).toBe(dark['color-fg-default']);
+  });
+
   it('lets the content scroll by itself, and sets the buttons at the end under a hairline', () => {
     const { scroll, foot } = sheetStyles(light, phone);
 

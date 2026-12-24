@@ -1,6 +1,9 @@
 import { Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
+import type { StyleProp, TextProps, TextStyle } from 'react-native';
 
 export type InlineCheck = (element: ReactElement) => boolean;
+
+export type PartText = Omit<TextProps, 'style' | 'children'>;
 
 function isNothing(node: ReactNode): boolean {
   return node === null || node === undefined || typeof node === 'boolean';
@@ -28,4 +31,8 @@ export function isWords(node: ReactNode, inline?: InlineCheck): boolean {
     pieces.some((piece) => !isNothing(piece)) &&
     pieces.every((piece) => isNothing(piece) || isWords(piece, inline))
   );
+}
+
+export function ownText(own: TextProps, style: StyleProp<TextStyle>, text: PartText): TextProps {
+  return { ...text, ...own, style: [style, own.style] };
 }

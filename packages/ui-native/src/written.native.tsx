@@ -1,6 +1,6 @@
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
-import { type StyleProp, Text, type TextStyle } from 'react-native';
-import { isWords } from './written.ts';
+import { type StyleProp, Text, type TextProps, type TextStyle } from 'react-native';
+import { isWords, ownText, type PartText } from './written.ts';
 
 function isText(element: ReactElement): boolean {
   return element.type === Text;
@@ -10,13 +10,19 @@ export function isWritten(node: ReactNode): boolean {
   return isWords(node, isText);
 }
 
-export function written(node: ReactNode, style: TextStyle): ReactNode {
-  return isWritten(node) ? <Text style={style}>{node}</Text> : node;
-}
-
-export function writtenTitle(title: ReactNode, style: TextStyle): ReactNode {
-  if (isValidElement<{ style?: StyleProp<TextStyle> }>(title) && isText(title)) {
-    return cloneElement(title, { style: [style, title.props.style] });
+export function written(
+  node: ReactNode,
+  style: StyleProp<TextStyle>,
+  text: PartText = {}
+): ReactNode {
+  if (isValidElement<TextProps>(node) && isText(node)) {
+    return cloneElement(node, ownText(node.props, style, text));
   }
-  return written(title, style);
+  return isWritten(node) ? (
+    <Text {...text} style={style}>
+      {node}
+    </Text>
+  ) : (
+    node
+  );
 }
