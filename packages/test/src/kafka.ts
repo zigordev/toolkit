@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { GenericContainer, type StartedTestContainer, Wait } from 'testcontainers';
 import { inject } from 'vitest';
 import type { TestProject } from 'vitest/node';
+import { downloadImages } from './download.ts';
 
 declare module 'vitest' {
   export interface ProvidedContext {
@@ -121,11 +122,11 @@ async function addUser(
 }
 
 export async function startKafka(options: StartKafkaOptions = {}): Promise<KafkaServer> {
+  const image = options.image ?? kafkaImage;
+  await downloadImages(image);
   const timeout = options.startupTimeout ?? 120_000;
   const deadline = Date.now() + timeout;
-  const container = await new KafkaContainer(options.image ?? kafkaImage)
-    .withStartupTimeout(timeout)
-    .start();
+  const container = await new KafkaContainer(image).withStartupTimeout(timeout).start();
   const password = randomBytes(24).toString('hex');
   try {
     await addUser(container, password, deadline);

@@ -60,6 +60,7 @@ flowchart LR
   dropB --> stop
 ```
 
+- The images come from Docker Hub: PostgreSQL's or Kafka's, and the one of Testcontainers' own clean-up container. A run on GitHub downloads them every time. Testcontainers asks once, so one slow answer ended a run before its first test. The helpers download the images before they start anything, and ask up to three times, 5 and then 15 seconds apart. Each new try says why in one line of the log. A name that the registry does not know fails at once.
 - One container serves the whole run of a Vitest project. Its server runs with `fsync` off, because nothing in a test database has to survive a crash.
 - `prepare` receives the template's address, usually to run the migrations. After it, the template refuses new clients, and any client that `prepare` left open is closed, so a copy never waits.
 - `useTestDatabase` makes the copy in a `beforeAll` and drops it in an `afterAll`. The tests of one file share it, in order.
@@ -182,6 +183,7 @@ const topic = uniqueTopic('notes');
 ## How to check that it works
 
 - `pnpm exec vitest run --project test --project test:db` in `toolkit` runs this package's own tests. The database tests ask the server for its version, and fail on anything but PostgreSQL 18. The Kafka tests sign in as the test user, are refused with a wrong password, make a topic, are refused a topic that nobody made, and find nothing left after the stop.
+- A run that ends with `Docker could not download <image> in 3 tries` got no image from the registry three times. Docker's own reason stands under it. Nothing is wrong with the tests: run them again later.
 - A Kafka start that fails with `did not accept its test user in time` means the broker did not answer within two minutes, often because Docker has too little memory. Run the test again with `DEBUG='testcontainers*'`, and Testcontainers prints the broker's own log.
 - A database test that fails with `Could not find a working container runtime strategy` means Docker is not running. Start Docker Desktop and run it again.
 - A test that hangs in its `beforeAll` while it makes the copy usually holds a client open on the template. `prepare` has to close what it opens. The package closes what is left, but only once, right after `prepare`.
