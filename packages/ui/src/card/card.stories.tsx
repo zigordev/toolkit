@@ -3,7 +3,10 @@ import type { ComponentPropsWithRef, CSSProperties } from 'react';
 import { renderToString } from 'react-dom/server';
 import { expect, fn } from 'storybook/test';
 import { Button } from '../button/button.tsx';
+import { Icon } from '../icon/icon.tsx';
+import { List } from '../list/list.tsx';
 import { Pill } from '../pill/pill.tsx';
+import { SwitchRow } from '../switch/switch-row.tsx';
 import { Card } from './card.tsx';
 
 const pick = fn();
@@ -44,6 +47,11 @@ function tokenColour(token: string): string {
 function middle(element: Element): number {
   const box = element.getBoundingClientRect();
   return (box.top + box.bottom) / 2;
+}
+
+function elementAtTheMiddleOf(element: Element): Element | null {
+  const box = element.getBoundingClientRect();
+  return document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2);
 }
 
 function partOf(canvasElement: HTMLElement, part: string): HTMLElement {
@@ -144,6 +152,35 @@ export const LinkedTitle: Story = {
     button.blur();
     await userEvent.tab();
     await expect(link).toHaveFocus();
+  },
+};
+
+export const OpensFromAnywhere: Story = {
+  args: {
+    label: 'Next project',
+    title: <RouterLink href="#/projects/notifications">Notifications</RouterLink>,
+    end: <Icon name="arrow-right" />,
+    children: (
+      <>
+        <p style={{ margin: 0 }}>Sends the email of every product.</p>
+        <RouterLink href="#/docs">Its docs</RouterLink>
+        <List>
+          <SwitchRow title="Follow it" />
+        </List>
+      </>
+    ),
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const link = canvas.getByRole('link', { name: 'Notifications' });
+    const arrow = partOf(canvasElement, 'end').querySelector('svg');
+    if (!arrow) throw new Error('The arrow is missing');
+    await expect(elementAtTheMiddleOf(arrow)).toBe(link);
+    await expect(elementAtTheMiddleOf(canvas.getByText(/^Sends the email/))).toBe(link);
+    const docs = canvas.getByRole('link', { name: 'Its docs' });
+    await expect(elementAtTheMiddleOf(docs)).toBe(docs);
+    const follow = canvas.getByRole('switch', { name: 'Follow it' });
+    await userEvent.click(canvas.getByText('Follow it'));
+    await expect(follow).toBeChecked();
   },
 };
 

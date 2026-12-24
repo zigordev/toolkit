@@ -68,8 +68,6 @@
   }
 
   .ds-card__end {
-    position: relative;
-    z-index: 1;
     display: flex;
     flex: none;
     align-items: center;
@@ -77,9 +75,13 @@
   }
 
   .ds-card__body {
+    margin-block-start: var(--ds-space-2);
+  }
+
+  :where(.ds-card:has(.ds-card__title a) :is(.ds-card__end, .ds-card__body))
+    :where(a, button, input, select, textarea, summary, label, [tabindex]:not([tabindex="-1"])) {
     position: relative;
     z-index: 1;
-    margin-block-start: var(--ds-space-2);
   }
 
   @media (forced-colors: active) {

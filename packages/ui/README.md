@@ -481,7 +481,7 @@ From 600 px wide, `Tiles` puts every tile in one row of equal columns. On a phon
 | `pairs`             | Two tiles to a row. A last tile without a partner takes a whole row | Four numbers, such as a round's entered, hits, misses and best possible |
 | `row`               | Every tile in one row, in equal columns                             | Two or three short numbers, such as You 79 and Ane 86                   |
 
-A link in a card's title opens from anywhere on the card: the link stretches over it, and its focus ring goes around the whole card. The end of the row and the content below stay above the link, so a button there still works. A card holds one such link.
+A link in a card's title opens from anywhere on the card: the link stretches over it, and its focus ring goes around the whole card. That includes the card's text and an icon at the end of the row, such as an arrow. A link, a button or a field in the content or at the end still works on its own. A card holds one such link.
 
 In a card, a `List` reaches the card's edges, and the start of each row lines up with the card's title. A hairline separates the rows from the title. At the top of a card without a title, the first row's corners follow the card's. A `ListRow` is one of three kinds:
 
