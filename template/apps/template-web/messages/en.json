@@ -92,6 +92,7 @@
     "deleteFailed": "The request failed."
   },
   "push": {
+    "title": "Notifications",
     "channel": "Notes",
     "turnOn": "Turn on notifications",
     "on": "Notifications are on for this phone.",

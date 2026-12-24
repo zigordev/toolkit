@@ -1,24 +1,37 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Alert, Button, lineHeight, TextField, useTokens } from '@zigordev/ui-native';
+import {
+  Alert,
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  PageHeader,
+  Pill,
+  Segment,
+  SegmentedControl,
+  TextField,
+  useTokens,
+} from '@zigordev/ui-native';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Platform, Pressable, RefreshControl, Text, View } from 'react-native';
+import { FlatList, Platform, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTranslations } from 'use-intl';
+import { useFormatter, useTranslations } from 'use-intl';
 import { api } from '../../src/api-client.native';
 import { showsFailure } from '../../src/failure';
 import { spaceBelow } from '../../src/insets';
 import {
   allNotes,
+  emptyListOf,
   filterOf,
-  isFiltered,
   type Note,
   type NoteStatus,
   type NotesFilter,
   notesIn,
   notesQuery,
+  statusPillOf,
 } from '../../src/notes';
-import { Body } from '../../src/screen.native';
+import { Actions } from '../../src/screen.native';
 import { SignedIn, useSessionCheck } from '../../src/signed-in.native';
 
 const filters = [
@@ -35,39 +48,22 @@ export default function Notes() {
   );
 }
 
-function NoteRow({ note }: { readonly note: Note }) {
-  const t = useTranslations();
+function Gap() {
   const tokens = useTokens();
-  const size = tokens['font-size-md'];
+  return <View style={{ height: tokens['space-2'] }} />;
+}
+
+function NoteCard({ note }: { readonly note: Note }) {
+  const t = useTranslations();
+  const format = useFormatter();
+  const pill = statusPillOf(note.status);
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Card
+      label={format.dateTime(new Date(note.createdAt), { dateStyle: 'medium' })}
+      title={note.title}
+      end={<Pill tone={pill.tone}>{t(pill.text)}</Pill>}
       onPress={() => router.push({ pathname: '/notes/[noteId]', params: { noteId: note.id } })}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: tokens['space-3'],
-        paddingVertical: tokens['space-3'],
-        borderBottomWidth: tokens['border-width-hairline'],
-        borderBottomColor: tokens['color-border-subtle'],
-        backgroundColor: pressed ? tokens['color-bg-pressed'] : 'transparent',
-      })}
-    >
-      <Text
-        style={{
-          flex: 1,
-          color: tokens['color-fg-default'],
-          fontSize: size,
-          lineHeight: lineHeight(size, tokens['font-line-height-normal']),
-        }}
-      >
-        {note.title}
-      </Text>
-      <Text style={{ color: tokens['color-fg-muted'], fontSize: tokens['font-size-sm'] }}>
-        {note.status === 'done' ? t('notes.done') : t('notes.open')}
-      </Text>
-    </Pressable>
+    />
   );
 }
 
@@ -97,9 +93,14 @@ function NotesList() {
 
   const header = (
     <View style={{ gap: tokens['space-4'], paddingBottom: tokens['space-4'] }}>
-      <Button onPress={() => router.push('/notes/new')} testID="new-note">
-        {t('notes.new')}
-      </Button>
+      <PageHeader
+        title={t('notes.title')}
+        end={
+          <Button onPress={() => router.push('/notes/new')} testID="new-note">
+            {t('notes.new')}
+          </Button>
+        }
+      />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: tokens['space-3'] }}>
         <View style={{ flex: 1 }}>
           <TextField
@@ -116,69 +117,61 @@ function NotesList() {
           {t('notes.search')}
         </Button>
       </View>
-      <View
-        accessibilityLabel={t('notes.filterLabel')}
-        style={{ flexDirection: 'row', gap: tokens['space-2'] }}
-      >
+      <SegmentedControl label={t('notes.filterLabel')}>
         {filters.map(({ id, status, label }) => (
-          <Button
+          <Segment
             key={id}
-            size="sm"
-            tone="neutral"
-            variant={filter.status === status ? 'soft' : 'ghost'}
-            accessibilityState={{ selected: filter.status === status }}
+            current={filter.status === status}
             onPress={() => show(status)}
             testID={`show-${id}`}
           >
             {t(label)}
-          </Button>
+          </Segment>
         ))}
-      </View>
+      </SegmentedControl>
     </View>
   );
 
-  const filtered = isFiltered(filter);
+  const nothing = emptyListOf(filter);
 
   const empty = showsFailure(notes) ? (
     <View style={{ gap: tokens['space-4'] }}>
       <Alert tone="danger" testID="notes-failed">
         {t('notes.loadFailed')}
       </Alert>
-      <Button
-        variant="soft"
-        loading={notes.isFetching}
-        onPress={() => void notes.refetch()}
-        testID="retry"
-      >
-        {t('failure.retry')}
-      </Button>
+      <Actions>
+        <Button
+          variant="soft"
+          loading={notes.isFetching}
+          onPress={() => void notes.refetch()}
+          testID="retry"
+        >
+          {t('failure.retry')}
+        </Button>
+      </Actions>
     </View>
   ) : notes.isPending ? undefined : (
-    <View style={{ gap: tokens['space-2'] }}>
-      <Body testID="notes-empty">{filtered ? t('notes.noMatch') : t('notes.emptyTitle')}</Body>
-      <Text
-        style={{
-          color: tokens['color-fg-muted'],
-          fontSize: tokens['font-size-md'],
-          lineHeight: lineHeight(tokens['font-size-md'], tokens['font-line-height-normal']),
-        }}
-      >
-        {filtered ? t('notes.noMatchText') : t('notes.emptyText')}
-      </Text>
-    </View>
+    <EmptyState
+      icon={<Icon name={nothing.icon} />}
+      title={t(nothing.title)}
+      description={t(nothing.text)}
+      testID="notes-empty"
+    />
   );
 
   const footer = notes.hasNextPage ? (
     <View style={{ paddingTop: tokens['space-4'] }}>
-      <Button
-        variant="outline"
-        tone="neutral"
-        loading={notes.isFetchingNextPage}
-        onPress={() => void notes.fetchNextPage()}
-        testID="more"
-      >
-        {t('notes.more')}
-      </Button>
+      <Actions>
+        <Button
+          variant="outline"
+          tone="neutral"
+          loading={notes.isFetchingNextPage}
+          onPress={() => void notes.fetchNextPage()}
+          testID="more"
+        >
+          {t('notes.more')}
+        </Button>
+      </Actions>
     </View>
   ) : undefined;
 
@@ -193,7 +186,8 @@ function NotesList() {
       keyboardShouldPersistTaps="handled"
       data={notesIn(notes.data)}
       keyExtractor={(note) => note.id}
-      renderItem={({ item }) => <NoteRow note={item} />}
+      renderItem={({ item }) => <NoteCard note={item} />}
+      ItemSeparatorComponent={Gap}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
       ListFooterComponent={footer}

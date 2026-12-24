@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Button } from '@zigordev/ui-native';
+import { Button, PageHeader, PageSection } from '@zigordev/ui-native';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'use-intl';
@@ -83,21 +83,30 @@ export default function Account() {
 
   return (
     <Screen>
-      <Body testID="who">{t('account.who', { name, email })}</Body>
-      {push === null ? null : <Body testID="push-state">{t(pushTextOf(push))}</Body>}
-      {push === 'on' ? (
-        <Button variant="soft" loading={testing} onPress={() => void testPush()} testID="push-test">
-          {t('push.test')}
+      <PageHeader title={t('account.title')} description={t('account.who', { name, email })} />
+      <PageSection title={t('push.title')}>
+        {push === null ? null : <Body testID="push-state">{t(pushTextOf(push))}</Body>}
+        {push === 'on' ? (
+          <Button
+            variant="soft"
+            loading={testing}
+            onPress={() => void testPush()}
+            testID="push-test"
+          >
+            {t('push.test')}
+          </Button>
+        ) : (
+          <Button variant="soft" loading={busy} onPress={() => void turnOn()} testID="push-on">
+            {t('push.turnOn')}
+          </Button>
+        )}
+        {test === null ? null : <Body testID="push-test-state">{t(testPushTextOf(test))}</Body>}
+      </PageSection>
+      <PageSection title={t('account.leave')}>
+        <Button variant="outline" tone="neutral" onPress={leave} testID="sign-out">
+          {t('account.signOut')}
         </Button>
-      ) : (
-        <Button variant="soft" loading={busy} onPress={() => void turnOn()} testID="push-on">
-          {t('push.turnOn')}
-        </Button>
-      )}
-      {test === null ? null : <Body testID="push-test-state">{t(testPushTextOf(test))}</Body>}
-      <Button variant="outline" tone="neutral" onPress={leave} testID="sign-out">
-        {t('account.signOut')}
-      </Button>
+      </PageSection>
     </Screen>
   );
 }

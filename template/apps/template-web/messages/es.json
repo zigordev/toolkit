@@ -92,6 +92,7 @@
     "deleteFailed": "La petición ha fallado."
   },
   "push": {
+    "title": "Notificaciones",
     "channel": "Notas",
     "turnOn": "Activar las notificaciones",
     "on": "Las notificaciones están activadas en este teléfono.",
