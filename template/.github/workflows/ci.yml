@@ -15,7 +15,7 @@ concurrency:
 jobs:
   pipeline:
     name: Pipeline
-    uses: zigordev/toolkit/.github/workflows/check.yml@ec723bc73a0c472773ee4dd46ee5740d35abbdd3 # v1.109.0
+    uses: zigordev/toolkit/.github/workflows/check.yml@e4a7820a3d19c8b326e95a44c6c00ca7b25b56d9 # v1.112.1
     with:
       product-folder: .
       browser: true
@@ -43,7 +43,7 @@ jobs:
     name: Publish
     needs: [check]
     if: github.event_name == 'push'
-    uses: zigordev/toolkit/.github/workflows/publish.yml@ec723bc73a0c472773ee4dd46ee5740d35abbdd3 # v1.109.0
+    uses: zigordev/toolkit/.github/workflows/publish.yml@e4a7820a3d19c8b326e95a44c6c00ca7b25b56d9 # v1.112.1
     permissions:
       contents: read
       packages: write
@@ -54,7 +54,7 @@ jobs:
     name: Deploy
     needs: [publish]
     if: github.event_name == 'push'
-    uses: zigordev/toolkit/.github/workflows/deploy.yml@ec723bc73a0c472773ee4dd46ee5740d35abbdd3 # v1.109.0
+    uses: zigordev/toolkit/.github/workflows/deploy.yml@e4a7820a3d19c8b326e95a44c6c00ca7b25b56d9 # v1.112.1
     with:
       target: template
       health-url: https://template.zigordev.com/health
