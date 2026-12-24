@@ -1,3 +1,14 @@
+export type {
+  ActivityItemProps,
+  ActivityListProps,
+} from './activity-list/activity-list.native.tsx';
+export { ActivityItem, ActivityList } from './activity-list/activity-list.native.tsx';
+export type {
+  ActivityForm,
+  ActivityItemLook,
+  ActivityItemStyles,
+} from './activity-list/style.ts';
+export { activityItemStyles } from './activity-list/style.ts';
 export type { AlertProps } from './alert/alert.native.tsx';
 export { Alert } from './alert/alert.native.tsx';
 export type { AlertStyles, AlertTone } from './alert/style.ts';
@@ -67,6 +78,25 @@ export type { CodeInputProps } from './code-input/code-input.native.tsx';
 export { CodeInput } from './code-input/code-input.native.tsx';
 export type { CodeInputLook, CodeInputStyles } from './code-input/style.ts';
 export { codeInputStyles } from './code-input/style.ts';
+export type {
+  DescriptionItemProps,
+  DescriptionListProps,
+} from './description-list/description-list.native.tsx';
+export {
+  DescriptionItem,
+  DescriptionList,
+} from './description-list/description-list.native.tsx';
+export type {
+  DescriptionForm,
+  DescriptionItemLook,
+  DescriptionItemStyles,
+  DescriptionListLayout,
+} from './description-list/style.ts';
+export { descriptionItemStyles } from './description-list/style.ts';
+export type { EmptyStateProps } from './empty-state/empty-state.native.tsx';
+export { EmptyState } from './empty-state/empty-state.native.tsx';
+export type { EmptyStateStyles } from './empty-state/style.ts';
+export { emptyStateStyles } from './empty-state/style.ts';
 export type { GroupSwitcherProps } from './group-switcher/group-switcher.native.tsx';
 export { GroupSwitcher } from './group-switcher/group-switcher.native.tsx';
 export type {
@@ -116,6 +146,12 @@ export type { PillStyles, PillTone } from './pill/style.ts';
 export { pillStyles } from './pill/style.ts';
 export type { PageLink, Place, PlaceBadge } from './places/places.ts';
 export { currentHref, isCurrentPlace } from './places/places.ts';
+export type { MeterProps } from './progress-bar/meter.native.tsx';
+export { Meter } from './progress-bar/meter.native.tsx';
+export type { ProgressBarProps } from './progress-bar/progress-bar.native.tsx';
+export { ProgressBar } from './progress-bar/progress-bar.native.tsx';
+export type { ProgressStyles } from './progress-bar/style.ts';
+export { progressStyles } from './progress-bar/style.ts';
 export type {
   RadioCardProps,
   RadioGroupProps,
