@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useId, useState } from 'react';
+import { Platform, View } from 'react-native';
 import { Button } from '../button/button.native.tsx';
 import { Icon } from '../icon/icon.native.tsx';
 import type { IconName } from '../icon/names.ts';
 import { FieldInput } from '../text-field/field-input.native.tsx';
+import { fieldName } from '../text-field/name.ts';
 import { useTokens } from '../theme.native.tsx';
 import { canStep, parsed, type StepDirection, shown, stepped } from './stepper.ts';
 import { type NumberStepperSize, numberStepperStyles } from './style.ts';
@@ -46,6 +47,7 @@ export function NumberStepper({
   testID,
 }: NumberStepperProps) {
   const tokens = useTokens();
+  const labelId = useId();
   const [own, setOwn] = useState(defaultValue);
   const [typed, setTyped] = useState<string | undefined>(undefined);
   const current = value === undefined ? own : value;
@@ -75,11 +77,16 @@ export function NumberStepper({
     </Button>
   );
   return (
-    <View style={styles.group} {...(testID === undefined ? {} : { testID })}>
+    <View
+      nativeID={labelId}
+      accessibilityLabel={label}
+      style={styles.group}
+      {...(testID === undefined ? {} : { testID })}
+    >
       {button(-1, decrementLabel, 'minus')}
       <FieldInput
         reach={styles.inputHitSlop}
-        accessibilityLabel={label}
+        {...fieldName(Platform.OS, label, labelId)}
         keyboardType="number-pad"
         editable={!(disabled || readOnly)}
         placeholderTextColor={styles.placeholder}

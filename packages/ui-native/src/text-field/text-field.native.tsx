@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Text, type TextInputProps, View } from 'react-native';
+import { useId, useState } from 'react';
+import { Platform, Text, type TextInputProps, View } from 'react-native';
 import { useTokens } from '../theme.native.tsx';
 import { FieldInput } from './field-input.native.tsx';
+import { fieldName } from './name.ts';
 import { fieldStyles } from './style.ts';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
@@ -20,6 +21,7 @@ export function TextField({
   ...input
 }: TextFieldProps) {
   const tokens = useTokens();
+  const labelId = useId();
   const [focused, setFocused] = useState(false);
   const styles = fieldStyles(tokens, {
     focused,
@@ -29,10 +31,12 @@ export function TextField({
   });
   return (
     <View style={[styles.field, styles.room]}>
-      <Text style={styles.label}>{label}</Text>
+      <Text nativeID={labelId} style={styles.label}>
+        {label}
+      </Text>
       <FieldInput
         reach={styles.inputHitSlop}
-        accessibilityLabel={label}
+        {...fieldName(Platform.OS, label, labelId)}
         placeholderTextColor={styles.placeholder}
         editable={editable}
         {...input}

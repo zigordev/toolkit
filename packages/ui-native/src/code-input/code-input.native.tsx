@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Text, TextInput, type TextInputProps, View } from 'react-native';
+import { useId, useState } from 'react';
+import { Platform, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { fieldName } from '../text-field/name.ts';
 import { fieldStyles } from '../text-field/style.ts';
 import { useTokens } from '../theme.native.tsx';
 import { codeLength, codeOf } from './code.ts';
@@ -40,6 +41,7 @@ export function CodeInput({
   ...input
 }: CodeInputProps) {
   const tokens = useTokens();
+  const labelId = useId();
   const [own, setOwn] = useState(() => codeOf(defaultValue ?? ''));
   const [focused, setFocused] = useState(false);
   const [width, setWidth] = useState(0);
@@ -55,7 +57,9 @@ export function CodeInput({
   });
   return (
     <View style={field.field} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-      <Text style={field.label}>{label}</Text>
+      <Text nativeID={labelId} style={field.label}>
+        {label}
+      </Text>
       <View style={styles.frame}>
         {positions.map((position) => (
           <View
@@ -68,7 +72,7 @@ export function CodeInput({
           </View>
         ))}
         <TextInput
-          accessibilityLabel={label}
+          {...fieldName(Platform.OS, label, labelId)}
           keyboardType="number-pad"
           autoComplete="one-time-code"
           textContentType="oneTimeCode"
