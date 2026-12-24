@@ -26,11 +26,13 @@
 @import "./empty-state.css";
 @import "./card.css";
 @import "./list.css";
+@import "./entry-list.css";
 @import "./disclosure.css";
 @import "./hero.css";
 @import "./avatar.css";
 @import "./segmented-control.css";
 @import "./icon.css";
+@import "./icon-tile.css";
 @import "./company-logo.css";
 @import "./app-shell.css";
 @import "./app-nav.css";

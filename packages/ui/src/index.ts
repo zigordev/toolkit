@@ -64,6 +64,8 @@ export type { DisclosureProps } from './disclosure/disclosure.tsx';
 export { Disclosure } from './disclosure/disclosure.tsx';
 export type { EmptyStateProps } from './empty-state/empty-state.tsx';
 export { EmptyState } from './empty-state/empty-state.tsx';
+export type { EntryItemProps, EntryListProps } from './entry-list/entry-list.tsx';
+export { EntryItem, EntryList } from './entry-list/entry-list.tsx';
 export type {
   GroupSwitcherProps,
   SwitcherGroup,
@@ -76,6 +78,12 @@ export type { HeroProps } from './hero/hero.tsx';
 export { Hero } from './hero/hero.tsx';
 export type { IconName, IconProps } from './icon/icon.tsx';
 export { Icon, iconNames } from './icon/icon.tsx';
+export type {
+  IconTileIconProps,
+  IconTileLogoProps,
+  IconTileProps,
+} from './icon-tile/icon-tile.tsx';
+export { IconTile } from './icon-tile/icon-tile.tsx';
 export type {
   LanguageOption,
   LanguageSelectorProps,

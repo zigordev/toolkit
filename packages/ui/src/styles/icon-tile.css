@@ -1,0 +1,21 @@
+@layer ds.components {
+  .ds-icon-tile {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--ds-size-control-md);
+    block-size: var(--ds-size-control-md);
+    border-radius: var(--ds-radius-lg);
+    background-color: var(--ds-color-accent-soft);
+    color: var(--ds-color-accent-text);
+  }
+
+  .ds-icon-tile[data-logo] {
+    background-color: transparent;
+  }
+
+  .ds-icon-tile > .ds-icon {
+    inline-size: var(--ds-size-icon-md);
+    block-size: var(--ds-size-icon-md);
+  }
+}
