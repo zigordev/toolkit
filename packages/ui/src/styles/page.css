@@ -133,4 +133,30 @@
       font-size: var(--ds-font-size-display-min);
     }
   }
+
+  .ds-page-section[data-layout="aside"] {
+    display: grid;
+    gap: var(--ds-space-4) var(--ds-space-8);
+    padding-block: var(--ds-space-10);
+    border-block-start: var(--ds-border-width-hairline) solid var(--ds-color-border-default);
+  }
+
+  .ds-page-section__body {
+    min-inline-size: 0;
+  }
+
+  @media (width >= 52.5rem) {
+    .ds-page-section[data-layout="aside"] {
+      grid-template-columns: var(--ds-size-column-sm) minmax(0, 1fr);
+      padding-block: var(--ds-space-12);
+    }
+
+    .ds-page-section[data-layout="aside"] > .ds-page-section__header {
+      flex-direction: column;
+      align-items: flex-start;
+      align-self: start;
+      justify-content: flex-start;
+      padding-block-start: var(--ds-space-1);
+    }
+  }
 }

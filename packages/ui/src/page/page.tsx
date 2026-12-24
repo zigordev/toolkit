@@ -19,9 +19,12 @@ export type PageHeaderProps = Omit<
 
 export type PageSectionVariant = 'title' | 'label';
 
+export type PageSectionLayout = 'stack' | 'aside';
+
 export type PageSectionProps = Omit<ComponentPropsWithRef<'section'>, 'className' | 'title'> & {
   title: ReactNode;
   variant?: PageSectionVariant;
+  layout?: PageSectionLayout;
   end?: ReactNode;
   className?: string;
   children?: ReactNode;
@@ -66,18 +69,25 @@ export function PageHeader({
 export function PageSection({
   title,
   variant = 'title',
+  layout = 'stack',
   end,
   className,
   children,
   ...props
 }: PageSectionProps) {
+  const aside = layout === 'aside';
   return (
-    <section {...props} className={classNames('ds-page-section', className)} data-variant={variant}>
+    <section
+      {...props}
+      className={classNames('ds-page-section', className)}
+      data-variant={variant}
+      data-layout={aside ? 'aside' : undefined}
+    >
       <div className="ds-page-section__header">
         <h2 className="ds-page-section__title">{title}</h2>
         {end ? <div className="ds-page-section__end">{end}</div> : null}
       </div>
-      {children}
+      {aside ? <div className="ds-page-section__body">{children}</div> : children}
     </section>
   );
 }

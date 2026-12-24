@@ -1,7 +1,10 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { classNames } from '../internal/class-names.ts';
 
+export type TimelineVariant = 'line' | 'rows';
+
 export type TimelineProps = Omit<ComponentPropsWithRef<'ol'>, 'className' | 'children'> & {
+  variant?: TimelineVariant;
   className?: string;
   children: ReactNode;
 };
@@ -17,9 +20,13 @@ export type TimelineItemProps = Omit<
   children?: ReactNode;
 };
 
-export function Timeline({ className, children, ...props }: TimelineProps) {
+export function Timeline({ variant = 'line', className, children, ...props }: TimelineProps) {
   return (
-    <ol {...props} className={classNames('ds-timeline', className)}>
+    <ol
+      {...props}
+      className={classNames('ds-timeline', className)}
+      data-variant={variant === 'rows' ? 'rows' : undefined}
+    >
       {children}
     </ol>
   );

@@ -93,6 +93,7 @@ export { NumberStepper } from './number-stepper/number-stepper.tsx';
 export type {
   PageHeaderProps,
   PageHeaderSize,
+  PageSectionLayout,
   PageSectionProps,
   PageSectionVariant,
 } from './page/page.tsx';
@@ -168,7 +169,7 @@ export type { TextAreaProps, TextFieldProps } from './text-field/text-field.tsx'
 export { TextArea, TextField } from './text-field/text-field.tsx';
 export type { TileProps, TilesLayout, TilesProps } from './tile/tile.tsx';
 export { Tile, Tiles } from './tile/tile.tsx';
-export type { TimelineItemProps, TimelineProps } from './timeline/timeline.tsx';
+export type { TimelineItemProps, TimelineProps, TimelineVariant } from './timeline/timeline.tsx';
 export { Timeline, TimelineItem } from './timeline/timeline.tsx';
 export type {
   ToastAction,
