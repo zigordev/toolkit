@@ -55,6 +55,7 @@ export function PageTabs({ label, tabs, pathname, onSelect, testID }: PageTabsPr
         ref={scroller}
         horizontal
         showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         scrollEventThrottle={16}
         contentContainerStyle={styles.list}
         onLayout={(event) => {

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, PageHeader } from '@zigordev/ui-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert as Dialog } from 'react-native';
 import { useTranslations } from 'use-intl';
@@ -49,6 +49,7 @@ function OneNote({ noteId }: { readonly noteId: string }) {
 
   return (
     <Screen>
+      <Stack.Screen options={{ title: note.data?.title ?? '' }} />
       {status === 404 || status === 400 ? (
         <Alert tone="danger" testID="note-missing">
           {t('notFound.title')}
