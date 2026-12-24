@@ -4,6 +4,7 @@ import { AppShell, TopBar } from '../app-shell/app-shell.tsx';
 import { LinkButton } from '../button/button.tsx';
 import { Card } from '../card/card.tsx';
 import { DescriptionItem, DescriptionList } from '../description-list/description-list.tsx';
+import { EntryItem, EntryList } from '../entry-list/entry-list.tsx';
 import { PageHeader, PageSection } from '../page/page.tsx';
 import { Tile, Tiles } from '../tile/tile.tsx';
 import { Timeline, TimelineItem } from '../timeline/timeline.tsx';
@@ -73,6 +74,9 @@ function Page() {
             place="Taylor's Scientific Memoirs"
           />
         </Timeline>
+        <EntryList>
+          <EntryItem title="The Analytical Engine" />
+        </EntryList>
       </PageSection>
       <LinkButton href="#contact">Get in touch</LinkButton>
     </AppShell>
@@ -111,7 +115,7 @@ export const Printed: Story = {
         await expect(surface.borderTopColor).toBe(transparent);
         await expect(surface.breakInside).toBe('avoid');
       }
-      for (const selector of ['.ds-description-list__item', '.ds-timeline__item']) {
+      for (const selector of ['.ds-description-list__item', '.ds-timeline__item', '.ds-entry']) {
         await expect(getComputedStyle(one(canvasElement, selector)).breakInside).toBe('avoid');
       }
       await expect(getComputedStyle(one(canvasElement, 'h1')).breakAfter).toBe('avoid');

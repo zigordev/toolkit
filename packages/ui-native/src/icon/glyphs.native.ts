@@ -59,6 +59,7 @@ import Menu from 'lucide-react-native/icons/menu';
 import Minus from 'lucide-react-native/icons/minus';
 import NotebookPen from 'lucide-react-native/icons/notebook-pen';
 import OctagonX from 'lucide-react-native/icons/octagon-x';
+import Palette from 'lucide-react-native/icons/palette';
 import PanelLeftClose from 'lucide-react-native/icons/panel-left-close';
 import PanelLeftOpen from 'lucide-react-native/icons/panel-left-open';
 import Pause from 'lucide-react-native/icons/pause';
@@ -70,6 +71,7 @@ import RotateCcw from 'lucide-react-native/icons/rotate-ccw';
 import ScrollText from 'lucide-react-native/icons/scroll-text';
 import Search from 'lucide-react-native/icons/search';
 import Send from 'lucide-react-native/icons/send';
+import Server from 'lucide-react-native/icons/server';
 import Settings from 'lucide-react-native/icons/settings';
 import Share2 from 'lucide-react-native/icons/share-2';
 import Shield from 'lucide-react-native/icons/shield';
@@ -82,6 +84,7 @@ import Sun from 'lucide-react-native/icons/sun';
 import Swords from 'lucide-react-native/icons/swords';
 import Target from 'lucide-react-native/icons/target';
 import Ticket from 'lucide-react-native/icons/ticket';
+import Toolbox from 'lucide-react-native/icons/toolbox';
 import Trash from 'lucide-react-native/icons/trash';
 import Trophy from 'lucide-react-native/icons/trophy';
 import Undo2 from 'lucide-react-native/icons/undo-2';
@@ -159,6 +162,7 @@ export const glyphs: Record<IconName, ComponentType<GlyphProps>> = {
   minus: Minus,
   'notebook-pen': NotebookPen,
   'octagon-x': OctagonX,
+  palette: Palette,
   'panel-left-close': PanelLeftClose,
   'panel-left-open': PanelLeftOpen,
   pause: Pause,
@@ -170,6 +174,7 @@ export const glyphs: Record<IconName, ComponentType<GlyphProps>> = {
   'scroll-text': ScrollText,
   search: Search,
   send: Send,
+  server: Server,
   settings: Settings,
   'share-2': Share2,
   shield: Shield,
@@ -182,6 +187,7 @@ export const glyphs: Record<IconName, ComponentType<GlyphProps>> = {
   swords: Swords,
   target: Target,
   ticket: Ticket,
+  toolbox: Toolbox,
   trash: Trash,
   trophy: Trophy,
   'undo-2': Undo2,
