@@ -17,7 +17,6 @@ import {
   PanResponder,
   Platform,
   Pressable,
-  ScrollView,
   Text,
   type TextStyle,
   useWindowDimensions,
@@ -28,6 +27,7 @@ import { Button } from '../button/button.native.tsx';
 import { Icon } from '../icon/icon.native.tsx';
 import { useReducedMotion } from '../motion.native.ts';
 import { useTokens } from '../theme.native.tsx';
+import { SheetScroll } from './scroll.native.tsx';
 import {
   closesOnRelease,
   isWide,
@@ -243,14 +243,10 @@ export function Sheet({
                   </Button>
                 </View>
               </View>
-              <ScrollView
-                style={styles.scroll}
-                contentContainerStyle={styles.body}
-                keyboardShouldPersistTaps="handled"
-              >
+              <SheetScroll style={styles.scroll} contentStyle={styles.body}>
                 {words(description, styles.description)}
                 {children}
-              </ScrollView>
+              </SheetScroll>
               {footer ? <View style={styles.foot}>{footer}</View> : null}
             </Animated.View>
           </View>
