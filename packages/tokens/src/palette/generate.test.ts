@@ -125,6 +125,14 @@ describe('the status colours', () => {
   });
 });
 
+describe('the ink accent', () => {
+  it('has soft fills lighter than the dark page and its cards, because no colour sets them apart', () => {
+    const colour = roleColours('cv', 'dark');
+    expect(colour('accent.soft').l).toBeGreaterThan(colour('bg.raised').l);
+    expect(colour('accent.soft-hover').l).toBeGreaterThan(colour('accent.soft').l);
+  });
+});
+
 describe('roleColours', () => {
   it('refuses a name that is not a colour role', () => {
     expect(() => roleColours('default', 'dark')('not.a.role')).toThrow(/not a colour role/);

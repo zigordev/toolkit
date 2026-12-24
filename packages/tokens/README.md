@@ -68,6 +68,8 @@ The colour files under `color/` are generated, never written by hand. Each produ
 
 So contrast holds by construction. Where an accent sits close to a status colour, that status colour moves for that product: gpool's success is a leaf green, and trading-bot's danger leans toward crimson. The generator does its colour maths itself, with no library, and makes November's colours exactly.
 
+In the dark, steps 1 to 7 of the backgrounds sit on a lighter curve than those of the accents and the states. A soft fill of an accent or a state shows there because of its colour. Ink has none, so its steps 1 to 7 sit on the backgrounds' curve: its soft fill is lighter than the page and its cards.
+
 ## How to use it
 
 An app loads the stylesheet of `@zigordev/ui`, which holds the tokens, and writes its own CSS Modules with token names only:

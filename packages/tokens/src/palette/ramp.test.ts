@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { modes } from '../index.ts';
 import { contrast, type Oklch, swatch, white } from './color.ts';
 import { createRamp, type Ramp, search, surfacesOf, targets } from './ramp.ts';
-import { accents, backgrounds, palettes } from './seeds.ts';
+import { accents, backgrounds, palettes, type RampSeed } from './seeds.ts';
 
 const deepBlue: Oklch = { l: 0.52, c: 0.18, h: 270 };
 
@@ -36,13 +36,10 @@ describe.each(modes)('createRamp in %s mode', (mode) => {
     expect(weakest(ramp, 12)).toBeGreaterThanOrEqual(targets.strong);
   });
 
-  it.each(Object.entries(backgrounds))(
+  it.each(Object.entries({ ...backgrounds, ...accents }))(
     'keeps the surfaces of %s in order of lightness',
-    (_, background) => {
-      const ramp = createRamp(background.seed, mode, {
-        inkHue: 270,
-        overrides: background.overrides?.[mode],
-      });
+    (_, { seed, overrides }: RampSeed) => {
+      const ramp = createRamp(seed, mode, { inkHue: 270, overrides: overrides?.[mode] });
       const lightness = ramp.steps.slice(0, 7).map((surface) => surface.l);
       const sorted = [...lightness].sort((a, b) => (mode === 'light' ? b - a : a - b));
       expect(lightness).toEqual(sorted);
