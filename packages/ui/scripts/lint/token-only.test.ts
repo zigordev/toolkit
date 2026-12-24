@@ -126,6 +126,7 @@ describe('the CSS sources', () => {
     ['avatar.css', 'ds.components'],
     ['segmented-control.css', 'ds.components'],
     ['icon.css', 'ds.components'],
+    ['company-logo.css', 'ds.components'],
     ['app-shell.css', 'ds.components'],
     ['app-nav.css', 'ds.components'],
     ['command-palette.css', 'ds.components'],

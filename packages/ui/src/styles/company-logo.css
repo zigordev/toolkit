@@ -1,0 +1,8 @@
+@layer ds.components {
+  .ds-company-logo {
+    flex: none;
+    inline-size: var(--ds-size-icon-md);
+    block-size: var(--ds-size-icon-md);
+    fill: var(--ds-color-logo-company);
+  }
+}
