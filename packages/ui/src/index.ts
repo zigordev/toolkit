@@ -52,6 +52,8 @@ export type {
   CommandPaletteProps,
 } from './command-palette/command-palette.tsx';
 export { CommandPalette } from './command-palette/command-palette.tsx';
+export type { CompanyLogoProps, CompanyName } from './company-logo/company-logo.tsx';
+export { CompanyLogo, companyNames } from './company-logo/company-logo.tsx';
 export type {
   DescriptionItemProps,
   DescriptionListLayout,

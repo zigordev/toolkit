@@ -55,6 +55,7 @@ export interface NativeTokens {
   readonly 'color-info-solid': string;
   readonly 'color-info-solid-hover': string;
   readonly 'color-info-text': string;
+  readonly 'color-logo-company': string;
   readonly 'color-neutral-on': string;
   readonly 'color-neutral-soft': string;
   readonly 'color-neutral-soft-hover': string;
@@ -301,6 +302,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-info-solid": "#1a79b9",
       "color-info-solid-hover": "#006cac",
       "color-info-text": "#1e6ea7",
+      "color-logo-company": "#000000",
       "color-neutral-on": "#fcfdfd",
       "color-neutral-soft": "#f0f3f4",
       "color-neutral-soft-hover": "#e8edee",
@@ -559,6 +561,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-info-solid": "#1a79b9",
       "color-info-solid-hover": "#116da9",
       "color-info-text": "#87c5f9",
+      "color-logo-company": "#ffffff",
       "color-neutral-on": "#1c2527",
       "color-neutral-soft": "#293437",
       "color-neutral-soft-hover": "#2f3c3f",
@@ -819,6 +822,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-info-solid": "#1a79b9",
       "color-info-solid-hover": "#006cac",
       "color-info-text": "#1e6ea7",
+      "color-logo-company": "#000000",
       "color-neutral-on": "#fcfdfd",
       "color-neutral-soft": "#f0f3f2",
       "color-neutral-soft-hover": "#e8edeb",
@@ -1077,6 +1081,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-info-solid": "#1a79b9",
       "color-info-solid-hover": "#116da9",
       "color-info-text": "#87c5f9",
+      "color-logo-company": "#ffffff",
       "color-neutral-on": "#1a2621",
       "color-neutral-soft": "#27352f",
       "color-neutral-soft-hover": "#2e3d37",
@@ -1337,6 +1342,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-info-solid": "#1a79b9",
       "color-info-solid-hover": "#006cac",
       "color-info-text": "#1e6ea7",
+      "color-logo-company": "#000000",
       "color-neutral-on": "#fdfcfd",
       "color-neutral-soft": "#f4f1f4",
       "color-neutral-soft-hover": "#eeeaef",
@@ -1595,6 +1601,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-info-solid": "#1a79b9",
       "color-info-solid-hover": "#116da9",
       "color-info-text": "#87c5f9",
+      "color-logo-company": "#ffffff",
       "color-neutral-on": "#272029",
       "color-neutral-soft": "#372e39",
       "color-neutral-soft-hover": "#3f3542",
@@ -1855,6 +1862,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-info-solid": "#1a79b9",
       "color-info-solid-hover": "#006cac",
       "color-info-text": "#1e6ea7",
+      "color-logo-company": "#000000",
       "color-neutral-on": "#fcfdfe",
       "color-neutral-soft": "#f0f2f6",
       "color-neutral-soft-hover": "#e9ecf1",
@@ -2113,6 +2121,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-info-solid": "#1a79b9",
       "color-info-solid-hover": "#116da9",
       "color-info-text": "#87c5f9",
+      "color-logo-company": "#ffffff",
       "color-neutral-on": "#1c2330",
       "color-neutral-soft": "#2a3241",
       "color-neutral-soft-hover": "#313949",

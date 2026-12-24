@@ -86,6 +86,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `SwitcherGroup`    | The type of one group in `GroupSwitcher`: its address, its name, an optional detail such as 8 players, and an optional state shown as a pill, such as Live                                                                                                                                                                                                                                                                           |
 | `Command`          | The type of one entry of the palette: an id, a label, an optional icon, keywords and language, and what it does. `CommandGroup` holds entries under a label                                                                                                                                                                                                                                                                          |
 | `Icon`             | One of the design system's icons, from Lucide, by its name                                                                                                                                                                                                                                                                                                                                                                           |
+| `CompanyLogo`      | The logo of another company, such as GitHub's or LinkedIn's, for a link to a page there                                                                                                                                                                                                                                                                                                                                              |
 | `ui.css`           | One minified stylesheet: the tokens of [`@zigordev/tokens`](../tokens/README.md), a small reset, the base styles of the page, each component's styles and the utility classes                                                                                                                                                                                                                                                        |
 
 Two tools sit under it. Base UI gives the behaviour of each component: the keyboard, the focus and the right roles for assistive technology, with no styles of its own. Storybook is the showroom: it shows every component in every state, in the template's colours and in each product's, in both modes, on this Mac.
@@ -307,6 +308,18 @@ Every group and every action is a link, through the router's own link when the a
 The list is one object, so an app that draws any icon ships every icon on the list, even those it never shows: about 10.4 KB of compressed script for the 91, where the first 22 took 3.5 KB. So a name joins the list when a product draws it, never in advance.
 
 Lucide 1 renamed some icons and kept their old names as aliases. A name on the list is Lucide's own or one of those aliases, as the products' plans write them: `history` is Lucide's `rotate-ccw-clock`, and `circle-help` its `circle-question-mark`. In Lucide 1, `trash` is the bin with two lines inside, which Lucide 0 called `trash-2`.
+
+### The logos of other companies
+
+`CompanyLogo` draws another company's logo, `github` or `linkedin`, for a link to a page there. Lucide 1 holds no company's logo, so `Icon` cannot draw one. The logo is decorative, as an icon is: the link's `aria-label`, or the text beside the logo, names the company.
+
+A logo is a trademark, and each company says how others may show it. These are the rules of [GitHub](https://brand.github.com/foundations/logo) and [LinkedIn](https://brand.linkedin.com/in-logo), read on 2026-12-24, and the part keeps them:
+
+- **The shape is the company's own**, copied from its brand page and never redrawn, turned or stretched. GitHub replaced its shape in 2025, and asks that the older ones are no longer used. When a company replaces its logo, the path in `src/company-logo/company-logo.tsx` follows.
+- **The colour is black or white.** Both companies allow those two. The token `--ds-color-logo-company` is pure black in the light mode and pure white in the dark one, so a logo never takes the accent, nor the grey of the text around it.
+- **A logo links to that company's site**, such as to a person's own profile. It never stands for the product, and stays smaller than the product's or the person's own name.
+
+A company joins the list when a product draws its logo, never in advance, with its rules read first.
 
 ### The Button
 

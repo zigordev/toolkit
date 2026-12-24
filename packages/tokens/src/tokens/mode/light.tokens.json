@@ -22,6 +22,15 @@
         }
       }
     },
+    "logo": {
+      "company": {
+        "$description": "Another company's logo: pure black on light, the one-colour version that both GitHub and LinkedIn allow.",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [0, 0, 0]
+        }
+      }
+    },
     "focus": {
       "ring": {
         "$value": "{color.scale.accent.11}"

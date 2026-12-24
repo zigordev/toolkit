@@ -52,6 +52,11 @@ describe('tokens.css', () => {
     );
   });
 
+  it("draws another company's logo in pure white on dark, and in pure black on light", () => {
+    expect(value(root, '--ds-color-logo-company')).toBe('oklch(100% 0 0)');
+    expect(value(light, '--ds-color-logo-company')).toBe('oklch(0% 0 0)');
+  });
+
   it('follows the system to light only when the page asks for it', () => {
     expect(css).toContain('@media (prefers-color-scheme: light)');
     expect(value(system, '--ds-color-scale-accent-9')).toBe(

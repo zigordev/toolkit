@@ -43,7 +43,7 @@ The source is a set of JSON files in the format of the W3C's design tokens group
 | `base`            | The tokens that do not change with the product or the mode: type, spacing, corners, motion, layout, control sizes and the colour roles         |
 | `color/<product>` | The colour ramps of one product, `default` for the template: its background, its accent and the four states, each with a light and a dark half |
 | `color/scale-*`   | Which half of each ramp a mode reads                                                                                                           |
-| `mode`            | The surfaces and the elevation of each mode                                                                                                    |
+| `mode`            | The surfaces and the elevation of each mode, and the colour of another company's logo: black or white                                          |
 
 `resolver.json` says which files form the base, which belong to each product and which to each mode. Terrazzo builds them into `dist/tokens.css`:
 
