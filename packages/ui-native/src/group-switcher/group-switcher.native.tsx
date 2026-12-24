@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   type GestureResponderEvent,
   Pressable,
@@ -15,12 +15,14 @@ import { Sheet } from '../sheet/sheet.native.tsx';
 import { isWide } from '../sheet/style.ts';
 import { useTokens } from '../theme.native.tsx';
 import {
+  currentName,
   type GroupSwitcherStyles,
   groupRowLabel,
   groupRowStyles,
   groupSwitcherStyles,
   type SwitcherGroup,
   switcherButton,
+  switcherLabel,
 } from './style.ts';
 
 export interface GroupSwitcherProps {
@@ -48,7 +50,7 @@ function SwitcherButton({ label, name, styles, onPress, testID }: SwitcherButton
       <View style={styles.fit}>
         <Button
           {...switcherButton}
-          accessibilityLabel={`${label}: ${name}`}
+          accessibilityLabel={switcherLabel(label, name)}
           endIcon={<Icon name="chevrons-up-down" />}
           {...(onPress === undefined ? {} : { onPress })}
           {...(testID === undefined ? {} : { testID })}
@@ -121,12 +123,21 @@ export function GroupSwitcher({
   const tokens = useTokens();
   const wide = isWide(useWindowDimensions().width);
   const [open, setOpen] = useState(false);
-  const name = groups.find((group) => group.href === current)?.label ?? title;
+  const choice = useRef<PageLink>(undefined);
+  const name = currentName(groups, current, title);
   const styles = groupSwitcherStyles(tokens, wide);
 
   function choose(link: PageLink) {
+    choice.current ??= link;
     setOpen(false);
-    onSelect(link);
+  }
+
+  function passOn() {
+    const link = choice.current;
+    choice.current = undefined;
+    if (link !== undefined) {
+      onSelect(link);
+    }
   }
 
   return (
@@ -135,6 +146,7 @@ export function GroupSwitcher({
       closeLabel={closeLabel}
       open={open}
       onOpenChange={setOpen}
+      onClosed={passOn}
       trigger={
         <SwitcherButton
           label={label}

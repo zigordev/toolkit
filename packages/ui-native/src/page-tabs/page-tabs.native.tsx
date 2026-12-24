@@ -1,6 +1,6 @@
 import { type ComponentRef, useCallback, useEffect, useRef } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
-import { currentHref, type PageLink, tabRole } from '../places/places.ts';
+import { currentHref, type PageLink, tabListRole, tabRole } from '../places/places.ts';
 import { useTokens } from '../theme.native.tsx';
 import { pageTabsStyles, scrollToShow } from './style.ts';
 
@@ -45,7 +45,7 @@ export function PageTabs({ label, tabs, pathname, onSelect, testID }: PageTabsPr
 
   return (
     <View
-      accessibilityRole="tablist"
+      accessibilityRole={tabListRole(Platform.OS)}
       accessibilityLabel={label}
       collapsable={false}
       style={styles.bar}

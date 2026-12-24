@@ -1,4 +1,5 @@
 import type { PlatformOSType } from 'react-native';
+import { showsBadge } from '../badge/style.ts';
 import type { IconName } from '../icon/names.ts';
 
 export interface PageLink {
@@ -18,6 +19,19 @@ export interface Place extends PageLink {
 
 export function tabRole(os: PlatformOSType): 'tab' | 'button' {
   return os === 'ios' ? 'button' : 'tab';
+}
+
+export function tabListRole(os: PlatformOSType): 'tablist' | 'tabbar' {
+  return os === 'ios' ? 'tabbar' : 'tablist';
+}
+
+export function shownBadge({ badge }: Place): PlaceBadge | undefined {
+  return badge && showsBadge(badge.count) ? badge : undefined;
+}
+
+export function placeLabel(place: Place): string {
+  const badge = shownBadge(place);
+  return badge ? `${place.label}, ${badge.label}` : place.label;
 }
 
 export function isCurrentPlace(href: string, pathname: string): boolean {

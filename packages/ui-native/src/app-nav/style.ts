@@ -1,7 +1,10 @@
 import type { NativeTokens } from '@zigordev/tokens/native';
 import type { TextStyle, ViewStyle } from 'react-native';
 import type { SafeAreaInsets } from '../insets.ts';
+import { isWide } from '../sheet/style.ts';
 import { lineHeight } from '../theme.ts';
+
+export type AppNavForm = 'bar' | 'rail' | 'hidden';
 
 export interface AppNavFrame {
   readonly wide: boolean;
@@ -10,6 +13,7 @@ export interface AppNavFrame {
 
 export interface AppNavStyles {
   readonly bar: ViewStyle;
+  readonly list: ViewStyle;
   readonly place: ViewStyle;
 }
 
@@ -22,6 +26,13 @@ export interface AppNavPlaceStyles {
   readonly indicator: ViewStyle;
   readonly label: TextStyle;
   readonly iconColor: string;
+}
+
+export function appNavForm(width: number, rail: boolean): AppNavForm {
+  if (!isWide(width)) {
+    return 'bar';
+  }
+  return rail ? 'rail' : 'hidden';
 }
 
 export function appNavStyles(tokens: NativeTokens, { wide, insets }: AppNavFrame): AppNavStyles {
@@ -38,22 +49,24 @@ export function appNavStyles(tokens: NativeTokens, { wide, insets }: AppNavFrame
   if (wide) {
     return {
       bar: {
-        flexDirection: 'column',
-        gap: tokens['space-1'],
         width: tokens['size-nav-rail'] + insets.left,
-        paddingTop: insets.top + tokens['space-3'],
-        paddingBottom: insets.bottom + tokens['space-3'],
+        paddingTop: insets.top,
+        paddingBottom: insets.bottom,
         paddingLeft: insets.left,
         borderRightWidth: edge,
         borderRightColor: line,
         backgroundColor: tokens['color-bg-raised'],
+      },
+      list: {
+        flexDirection: 'column',
+        gap: tokens['space-1'],
+        paddingVertical: tokens['space-3'],
       },
       place,
     };
   }
   return {
     bar: {
-      flexDirection: 'row',
       paddingBottom: insets.bottom,
       paddingLeft: insets.left,
       paddingRight: insets.right,
@@ -61,6 +74,7 @@ export function appNavStyles(tokens: NativeTokens, { wide, insets }: AppNavFrame
       borderTopColor: line,
       backgroundColor: tokens['color-bg-raised'],
     },
+    list: { flexDirection: 'row' },
     place: { ...place, flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
   };
 }

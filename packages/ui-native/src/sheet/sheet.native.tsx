@@ -15,6 +15,7 @@ import {
   Modal,
   type ModalProps,
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -45,6 +46,7 @@ export interface SheetProps {
   readonly open?: boolean;
   readonly defaultOpen?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
+  readonly onClosed?: () => void;
   readonly footer?: ReactNode;
   readonly size?: SheetSize;
   readonly children?: ReactNode;
@@ -72,6 +74,7 @@ export function Sheet({
   open,
   defaultOpen = false,
   onOpenChange,
+  onClosed,
   footer,
   size = 'md',
   children,
@@ -97,9 +100,9 @@ export function Sheet({
     }
     onOpenChange?.(next);
   };
-  const latest = useRef(setOpen);
+  const latest = useRef({ setOpen, onClosed });
   useEffect(() => {
-    latest.current = setOpen;
+    latest.current = { setOpen, onClosed };
   });
   const close = () => setOpen(false);
 
@@ -126,6 +129,9 @@ export function Sheet({
     }).start(({ finished }) => {
       if (finished && !shown) {
         setMounted(false);
+        if (Platform.OS !== 'ios') {
+          latest.current.onClosed?.();
+        }
       }
     });
   }, [shown, mounted, progress, drag, duration, curve]);
@@ -137,7 +143,7 @@ export function Sheet({
         onPanResponderMove: (_, move) => drag.setValue(Math.max(0, move.dy)),
         onPanResponderRelease: (_, move) => {
           if (closesOnRelease(move.dy, move.vy, height)) {
-            latest.current(false);
+            latest.current.setOpen(false);
             return;
           }
           Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
@@ -190,6 +196,7 @@ export function Sheet({
         navigationBarTranslucent
         supportedOrientations={orientations}
         onRequestClose={close}
+        onDismiss={() => onClosed?.()}
       >
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <View style={styles.root}>

@@ -132,7 +132,7 @@ export { segmentedControlStyles, segmentStyles } from './segmented-control/style
 export type { SheetProps } from './sheet/sheet.native.tsx';
 export { Sheet } from './sheet/sheet.native.tsx';
 export type { SheetLook, SheetSize, SheetStyles } from './sheet/style.ts';
-export { sheetStyles } from './sheet/style.ts';
+export { isWide, sheetStyles } from './sheet/style.ts';
 export type { SwitchLook, SwitchPlatform, SwitchStyles } from './switch/style.ts';
 export { switchStyles } from './switch/style.ts';
 export type { SwitchProps, SwitchRowProps } from './switch/switch.native.tsx';
