@@ -24,12 +24,18 @@ export interface Colours {
 
 const liftedSurfaces = [0.255, 0.285, 0.315, 0.345, 0.375, 0.415, 0.47];
 
-function background(seed: Oklch, darkChroma: number): RampSeed {
+const midnightChroma = 0.026;
+
+function lifted(chroma: number): RampOverrides {
   const overrides: RampOverrides = {};
   liftedSurfaces.forEach((l, index) => {
-    overrides[(index + 1) as keyof RampOverrides] = { l, c: darkChroma + index * 0.0015 };
+    overrides[(index + 1) as keyof RampOverrides] = { l, c: chroma + index * 0.0015 };
   });
-  return { seed, overrides: { dark: overrides } };
+  return overrides;
+}
+
+function background(seed: Oklch, darkChroma: number): RampSeed {
+  return { seed, overrides: { dark: lifted(darkChroma) } };
 }
 
 function brightInDark(seed: Oklch, share: number): RampSeed {
@@ -38,7 +44,7 @@ function brightInDark(seed: Oklch, share: number): RampSeed {
 
 export const backgrounds = {
   anthracite: background({ l: 0.56, c: 0.024, h: 215 }, 0.013),
-  midnight: background({ l: 0.55, c: 0.04, h: 262 }, 0.026),
+  midnight: background({ l: 0.55, c: 0.04, h: 262 }, midnightChroma),
   pine: background({ l: 0.56, c: 0.032, h: 168 }, 0.018),
   plum: background({ l: 0.56, c: 0.035, h: 318 }, 0.02),
 };
@@ -51,7 +57,12 @@ export const accents = {
     seed: { l: 0.3, c: 0.03, h: 262 },
     overrides: {
       light: { 11: { l: 0.32 } },
-      dark: { 9: { l: 0.93, c: 0.015 }, 10: { l: 0.86, c: 0.015 }, 11: { l: 0.9, c: 0.02 } },
+      dark: {
+        ...lifted(midnightChroma),
+        9: { l: 0.93, c: 0.015 },
+        10: { l: 0.86, c: 0.015 },
+        11: { l: 0.9, c: 0.02 },
+      },
     },
   },
 };
