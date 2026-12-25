@@ -5,6 +5,7 @@ import { expect, waitFor, within } from 'storybook/test';
 import { Button, LinkButton } from '../button/button.tsx';
 import { Card } from '../card/card.tsx';
 import { currentHref, isCurrentPlace, type Place, type PlaceGroup } from '../places/places.ts';
+import { SearchBar } from '../search-bar/search-bar.tsx';
 import { SideNav } from '../side-nav/side-nav.tsx';
 import { AppNav } from './app-nav.tsx';
 import { AppShell, TopBar } from './app-shell.tsx';
@@ -128,6 +129,12 @@ async function scrolledTo(top: number) {
   const target = Math.round(top);
   window.scrollTo({ top: target, behavior: 'instant' });
   await waitFor(() => expect(Math.abs(window.scrollY - target)).toBeLessThanOrEqual(1));
+}
+
+function nextFrame() {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
 }
 
 function backToTheTop() {
@@ -422,6 +429,63 @@ export const LinksAndFocusLandBelowTheTopBar: Story = {
           banner.getBoundingClientRect().bottom
         )
       );
+    } finally {
+      backToTheTop();
+    }
+  },
+};
+
+export const FocusInTheTopBarKeepsThePageStill: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => (
+    <AppShell
+      skipLinkLabel="Skip to content"
+      topBar={
+        <TopBar
+          start={
+            <LinkButton href="#venue" variant="ghost" tone="neutral">
+              Venue
+            </LinkButton>
+          }
+          nav={
+            <SearchBar
+              label="Search the notes"
+              placeholder="Search the notes"
+              closeLabel="Close the search"
+              value=""
+              onValueChange={() => undefined}
+              groups={[]}
+              onSelect={() => undefined}
+            />
+          }
+          end={
+            <Button variant="ghost" tone="neutral">
+              Share
+            </Button>
+          }
+        />
+      }
+    >
+      <LongPage />
+    </AppShell>
+  ),
+  play: async ({ canvas }) => {
+    const bar = within(canvas.getByRole('banner'));
+    const padding = () => getComputedStyle(document.documentElement).scrollPaddingBlockStart;
+    try {
+      await scrolledTo(900);
+      const reading = window.scrollY;
+      const padded = padding();
+      for (const control of [bar.getByRole('combobox'), bar.getByRole('button')]) {
+        control.focus();
+        await expect(control).toHaveFocus();
+        await nextFrame();
+        await expect(window.scrollY).toBe(reading);
+        await expect(padding()).toBe('auto');
+      }
+
+      bar.getByRole('link', { name: 'Venue' }).focus({ preventScroll: true });
+      await expect(padding()).toBe(padded);
     } finally {
       backToTheTop();
     }
