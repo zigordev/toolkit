@@ -83,7 +83,7 @@ An app loads the stylesheet of `@zigordev/ui`, which holds the tokens, and write
 }
 ```
 
-The app sets the attributes on the root: the mode, to follow the system's light or dark, and the product, to wear its colours. The template sets no product, so it wears the template's colours:
+The app sets the attributes on the root: the mode, to follow the system's light or dark, and the product, to wear its colours. A name with no colours of its own, such as the template's, wears the default ones:
 
 ```tsx
 import { themeAttributes } from '@zigordev/tokens';
@@ -91,7 +91,7 @@ import { themeAttributes } from '@zigordev/tokens';
 <html lang="en" {...{ [themeAttributes.mode]: 'system', [themeAttributes.product]: 'gpool' }}>
 ```
 
-A new product's colours start in toolkit: add its name to `products` in `src/index.ts`, its seeds to `src/palette/seeds.ts`, its context to `src/tokens/resolver.json`, then run `pnpm --dir packages/tokens run generate`. Until a release carries them, the product wears the template's colours.
+A new product's colours start in toolkit: add its name to `products` in `src/index.ts`, its seeds to `src/palette/seeds.ts`, its context to `src/tokens/resolver.json`, then run `pnpm --dir packages/tokens run generate`. Until a release carries them, the product wears the default ones.
 
 ### In a React Native app
 

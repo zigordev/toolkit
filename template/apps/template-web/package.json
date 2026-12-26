@@ -2,7 +2,7 @@
   "name": "template-web",
   "version": "0.0.0",
   "private": true,
-  "description": "The web app of the product template: a Next.js app that shows what the API says",
+  "description": "The web app of Template: a Next.js app that shows what the API says",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {

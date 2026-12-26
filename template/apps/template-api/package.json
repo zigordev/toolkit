@@ -2,7 +2,7 @@
   "name": "template-api",
   "version": "0.0.0",
   "private": true,
-  "description": "The API of the product template: a Fastify service that answers the health route and says hello",
+  "description": "The API of Template: a Fastify service that answers the health route and says hello",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {

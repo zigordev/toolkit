@@ -19,6 +19,7 @@ import {
   notificationTopicsOf,
 } from './plugins/notifications.ts';
 import { anyOf, sendAuthEmails } from './plugins/sign-in.ts';
+import { product } from './product.ts';
 
 export interface NotificationsTuning {
   readonly topics?: NotificationTopics;
@@ -31,11 +32,6 @@ export interface AppOptions {
   readonly notifications?: NotificationsTuning;
 }
 
-function productOf(service: string): { readonly name: string; readonly displayName: string } {
-  const name = service.replace(/-api$/, '');
-  return { name, displayName: `${name.charAt(0).toUpperCase()}${name.slice(1)}` };
-}
-
 export async function buildApp(options: AppOptions) {
   const { config, logger } = options;
   const service = config.OTEL_SERVICE_NAME;
@@ -45,8 +41,8 @@ export async function buildApp(options: AppOptions) {
     service,
     logger,
     docs: {
-      title: 'Template API',
-      description: 'The API of the product template: a greeting, and notes kept in PostgreSQL',
+      title: `${product.displayName} API`,
+      description: `The API of ${product.displayName}: a greeting, and notes kept in PostgreSQL`,
       version: '1.0.0',
       tags: [
         { name: 'hello', description: 'A greeting, to see that the API answers' },
@@ -62,7 +58,6 @@ export async function buildApp(options: AppOptions) {
     schema: { notes: notesTable, devices: devicesTable },
   });
   const topics = options.notifications?.topics ?? notificationTopicsOf(service);
-  const product = productOf(service);
   if (signIn !== undefined) {
     const auth = createAuth({
       appName: product.name,
