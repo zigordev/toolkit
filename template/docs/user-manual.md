@@ -73,7 +73,7 @@ Every error is a problem in the platform's format: `type`, `title`, `status`, `d
 
 ## Critical paths
 
-Sign-up with its email, sign-in, the notes pages, the phone's sign-in and notes, and the health route are the critical paths.
+Sign-up with its email, sign-in, the notes and the health route are the critical paths.
 
 - Every sign-in path runs against a real PostgreSQL and a real Kafka in `apps/template-api/src/features/account/sign-in.db.test.ts`, with a stand-in for the notifications service. It also checks that a person reaches only the notes they wrote.
 - The API's routes are tested on a real PostgreSQL, and the web app's routes on their own and as the built server.

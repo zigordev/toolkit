@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createApi } from './api';
 
 describe('createApi', () => {
-  it('gives the template’s typed client with its query hooks', () => {
+  it('gives the typed client of the API with its query hooks', () => {
     const api = createApi();
 
     expect(typeof api.client.GET).toBe('function');

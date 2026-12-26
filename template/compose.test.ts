@@ -77,7 +77,7 @@ describe('the scripts', () => {
   };
   const product = 'docker compose --file compose.yaml --file compose.local.yaml';
 
-  it('start the shared services first, from the package the template depends on', () => {
+  it('start the shared services first, from the package the product depends on', () => {
     expect(manifest.scripts['local:up']).toBe(
       `zigordev-stack up && ${product} up --build --detach --wait`
     );
@@ -148,19 +148,17 @@ describe('the web image', () => {
 describe('the product', () => {
   it('is one Compose project named after the product: its apps, the job and the store', () => {
     expect(everywhere.name).toBe('template');
-    expect(Object.keys(everywhere.services).sort()).toEqual([
-      'template-api',
-      'template-api-migrate',
-      'template-postgres',
-      'template-web',
-    ]);
+    expect(new Set(Object.keys(everywhere.services))).toEqual(
+      new Set(['template-api', 'template-api-migrate', 'template-postgres', 'template-web'])
+    );
   });
 
   it('joins the network of the shared services, and keeps its database on one of its own', () => {
-    expect(Object.keys(everywhere.networks).sort()).toEqual(['template', 'zigordev']);
+    expect(new Set(Object.keys(everywhere.networks))).toEqual(new Set(['template', 'zigordev']));
     expect(everywhere.networks.zigordev).toMatchObject({ name: 'zigordev', external: true });
-    expect(everywhere.networks.template).toMatchObject({ name: 'template_template' });
-    expect(everywhere.networks.template?.external).toBeUndefined();
+    const own = everywhere.networks[everywhere.name];
+    expect(own).toMatchObject({ name: 'template_template' });
+    expect(own?.external).toBeUndefined();
   });
 
   it('is built from its own Dockerfiles on the laptop, and only there', () => {
@@ -280,8 +278,8 @@ describe.each(apps)('%s', (app) => {
     expect(service?.labels?.['traefik.enable']).toBe('true');
     expect(service?.labels?.[`traefik.http.services.${app}.loadbalancer.server.port`]).toBe('3000');
     expect(service?.ports).toBeUndefined();
-    expect(Object.keys(service?.networks ?? {}).sort()).toEqual(
-      app === 'template-api' ? ['template', 'zigordev'] : ['zigordev']
+    expect(new Set(Object.keys(service?.networks ?? {}))).toEqual(
+      new Set(app === 'template-api' ? ['template', 'zigordev'] : ['zigordev'])
     );
   });
 
@@ -340,7 +338,7 @@ describe('template-api-migrate, the one-shot job', () => {
     expect(job?.security_opt).toEqual(['no-new-privileges:true']);
     expect(Number(job?.mem_limit)).toBeGreaterThan(0);
     expect(job?.labels?.['traefik.enable']).toBeUndefined();
-    expect(Object.keys(job?.networks ?? {}).sort()).toEqual(['template', 'zigordev']);
+    expect(new Set(Object.keys(job?.networks ?? {}))).toEqual(new Set(['template', 'zigordev']));
   });
 });
 
@@ -416,12 +414,21 @@ describe('the secrets of production', () => {
   it('are named in .env.production.example, and only named', () => {
     const example = parseEnv(readFileSync(`${folder}.env.production.example`, 'utf8'));
 
-    expect(Object.keys(example).sort()).toEqual([
-      'KAFKA_PASSWORD',
-      'POSTGRES_PASSWORD',
-      'TEMPLATE_API_DATABASE_PASSWORD',
-      'TEMPLATE_API_KEYS',
-    ]);
+    expect(new Set(Object.keys(example))).toEqual(
+      new Set([
+        'KAFKA_PASSWORD',
+        'POSTGRES_PASSWORD',
+        'TEMPLATE_API_DATABASE_PASSWORD',
+        'TEMPLATE_API_KEYS',
+      ])
+    );
     expect(Object.values(example).every((value) => value === '')).toBe(true);
+  });
+
+  it('are all named on the page that says how the owner stores them', () => {
+    const example = parseEnv(readFileSync(`${folder}.env.production.example`, 'utf8'));
+    const page = readFileSync(`${folder}docs/cloud-first-deploy.md`, 'utf8');
+
+    expect(Object.keys(example).filter((name) => !page.includes(name))).toEqual([]);
   });
 });

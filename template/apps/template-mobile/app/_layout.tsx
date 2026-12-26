@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { IntlProvider, useTranslations } from 'use-intl';
 import { deviceLocale } from '../src/locale';
 import { messages } from '../src/messages';
+import { ownColours } from '../src/product';
 import { showWhileOpen } from '../src/push-device.native';
 import { createQueryClient } from '../src/query-client';
 
@@ -48,7 +49,7 @@ export default function RootLayout() {
       timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
     >
       <QueryClientProvider client={client}>
-        <ThemeProvider>
+        <ThemeProvider {...ownColours}>
           <StatusBar style="auto" />
           <Screens />
         </ThemeProvider>

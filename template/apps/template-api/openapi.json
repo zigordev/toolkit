@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Template API",
-    "description": "The API of the product template: a greeting, and notes kept in PostgreSQL",
+    "description": "The API of Template: a greeting, and notes kept in PostgreSQL",
     "version": "1.0.0"
   },
   "components": {

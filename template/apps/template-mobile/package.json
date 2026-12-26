@@ -2,7 +2,7 @@
   "name": "template-mobile",
   "version": "0.0.0",
   "private": true,
-  "description": "The mobile app of the product template: an Expo app for iOS and Android, one more client of the template's API",
+  "description": "The mobile app of Template: an Expo app for iOS and Android, one more client of its API",
   "license": "UNLICENSED",
   "type": "module",
   "main": "expo-router/entry",

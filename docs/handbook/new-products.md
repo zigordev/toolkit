@@ -1,0 +1,129 @@
+# New products
+
+## What it is
+
+A new product starts as a copy of the [product template](../../template/README.md): a small, complete product that lives in toolkit, with an API, a web app and a phone app. One command, `zigordev new-product`, makes the copy under the product's own name. The rest of this page is what happens around that command, from the owner's yes to the live site.
+
+Five terms come up throughout:
+
+- **The name** is the product's one technical name, such as `trading-bot`. Its repo, its folder, its apps, its address and its secrets all carry it.
+- **The shown name** is what people read, such as "Trading bot".
+- **A release** is one numbered version of toolkit, such as v1.113.1. A copy is made from a release, never from work in progress.
+- **The examples** are the template's own small features: a greeting, notes and a test push. They prove that everything is wired, and a product takes them out once it has pages of its own.
+- **Live** means that anyone on the internet can open the product.
+
+## Why we have it, and what we would lose without it
+
+- Without the template, each product would choose its tools, its safeguards and its docs again, and each would differ.
+- Without the command, the copy is about 60 steps by hand. The CV was made that way on 2026-12-22. It took 20 minutes, and left mistakes that nobody saw at first: the site went live wearing the template's logo, and its README described another repo's build.
+- Without one list of what every repo needs, the parts arrive one by one. The CV needed four changes in `platform`, and each one waited for the owner.
+
+An enterprise has a developer portal for this, such as Backstage, where a form makes the repo and everything around it. Here a command and a list do the same for one owner and a few products.
+
+## How it works here, on the laptop and in production
+
+The path has nine steps, and each one needs those before it:
+
+```mermaid
+flowchart TD
+  yes["1. The owner says yes: name, apps, logo, colours, room on the server"] --> colours["2. toolkit: the product's colours, when they are new"]
+  colours --> copy["3. The repo, with the copy in its first pull request"]
+  copy --> sitting["4. The owner stores the passwords, in one sitting"]
+  sitting --> platform["5. platform: settings, Kafka and deploy target, in one change"]
+  platform --> merge["6. The first merge"]
+  platform --> emails["7. notifications: the product may send email"]
+  merge --> build["8. The product's own pages, in pull requests of its own"]
+  emails --> build
+  build --> live["9. Going live"]
+```
+
+Five places change on the way:
+
+| Place               | What it gets                                                                                                                                                                                                                                                                  | Who                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `toolkit`           | The product's colours in [`@zigordev/tokens`](../../packages/tokens/README.md), as [record 0058](../adr/0058-each-product-wears-its-own-colours.md) says, and a release with them. Without colours of its own, a product wears the template's                                 | A session                                   |
+| GitHub              | The public repo `zigordev/<name>`                                                                                                                                                                                                                                             | A session, after the owner's yes            |
+| AWS Parameter Store | The product's passwords. The repo gets the secret `AWS_ACCOUNT_ID` in the same sitting                                                                                                                                                                                        | The owner, at the Mac                       |
+| `platform`          | One change with the repo's settings, the Kafka user with its topics, and the deploy target with its address and its share of the server's memory, as platform's [A new product](https://github.com/zigordev/platform/blob/main/docs/cloud-first-deploy.md#a-new-product) says | A session. The owner approves its plan once |
+| `notifications`     | The product's line in `producers.json`, so that it may send email and push                                                                                                                                                                                                    | A session                                   |
+
+The server's memory is shared out, and each product takes its part: 896 MiB with the template's limits. [Platform's catalog](https://github.com/zigordev/platform/blob/main/docs/catalog.md#the-products) says how much is free. So the first yes also settles whether the product fits. When it does not, the owner chooses between smaller limits and the next size of the server, and `pnpm check` in `platform` refuses the product until one of them is there, as [its record 0044](https://github.com/zigordev/platform/blob/main/docs/adr/0044-the-memory-limits-of-everything-on-the-host-fit-its-memory.md) says.
+
+The passwords come before `platform`'s change, because the deploy of the shared services reads one of them, `/<name>/KAFKA_PASSWORD`. `notifications` comes after it, because the service stops while a topic it should read is missing.
+
+### What the command makes
+
+It runs from a toolkit checkout that stands at a release, and it writes nothing until every check has passed:
+
+- **Every name.** It changes the template's name wherever it stands, in paths, code, texts, settings and docs. A line that names the template in a way it does not know stops it, with the file and the line.
+- **The root files.** It derives them from toolkit's own at that release: the scripts, the tools, the exact version of each dependency, and the compiler's and the tests' settings. The `@zigordev` packages come from npm at the release's version.
+- **The pipeline.** Its calls of toolkit's workflows are pinned to the release. It has no Deploy job yet, so nothing goes live by accident.
+- **The docs.** The README and the user manual describe the product as it is on its first day. New are record 0001, which says where the product comes from, and a `CLAUDE.md` for the sessions that build it. Links to toolkit's own pages become links to GitHub.
+- **The logo's shape,** the owner's, checked against the [drawing rules](logos.md).
+- **A free port** on the laptop for its PostgreSQL: the first one that no product beside the new folder uses, and that nothing listens on.
+
+It leaves out what holds only in toolkit: the parts screen of the phone app, as [record 0088](../adr/0088-only-toolkits-template-photographs-the-phone-parts.md) says, the sample logo, and each paragraph of the docs that starts with "In toolkit". Without `--phone` it leaves out the phone app and everything the docs say about it. The API keeps its routes for phones, so that a phone app can come later.
+
+A test in toolkit makes both kinds of copy from the template at every check. So a change to the template that would break the next product fails there, and not on the product's first day.
+
+## How to use it
+
+Ask Claude Code for a new product. The `new-product` skill holds the nine steps with their commands, and asks the owner for everything at the start. The logo and the colours are part of that first yes, because the first page should already look like the product. After the copy, the page `docs/cloud-first-deploy.md` in the product's repo lists what is still missing until it is live, and each pull request that brings a step writes its date there.
+
+The copy itself is one command, here for a shop with no phone app:
+
+```bash
+node <toolkit at a release>/packages/dev/bin/zigordev.js new-product my-shop --shown-name "My shop" --description "A shop for hand-made goods" --logo mark.svg
+```
+
+It ends with the commands that come next, from `pnpm install` to the first `pnpm check`. [Its part in the README of `@zigordev/dev`](../../packages/dev/README.md#the-new-product-command) explains each option.
+
+### Taking the examples out
+
+A product takes every part of the template, and removes what it does not need in one pull request of its own, before it goes live. That is simpler than leaving parts out of the copy, because the tests then say what else leaned on them. [The CV did so](https://github.com/zigordev/cv/pull/2) on 2026-12-22.
+
+| Part                      | Where it lives                                                                                                                                                                                                                                                                       | What stays behind it                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| The greeting and its flag | The API's `src/features/hello/` and the flag `friendly-greeting` in `flags.json`, and the start page of the web app and of the phone app                                                                                                                                             | The flag file, for the product's first real flag. `friendly-greeting` has a removal date, so it has to go in time |
+| The notes                 | The API's `src/features/notes/` and its table, the web app's `notes/` pages with the journey `journeys/notes.test.ts`, and the phone app's `app/notes/` with its smoke journey                                                                                                       | Live updates, `@zigordev/live`, once another feature sends notices                                                |
+| The test push             | The API's `src/features/devices/` and its table, and the button on the phone app's account screen                                                                                                                                                                                    | The devices, when the product sends pushes. Only the test push itself is an example                               |
+| Sign-in                   | The API's `src/plugins/sign-in.ts`, `src/features/account/` and its tables, the web app's pages for signing in and for the account, and the same screens of the phone app. It is no example: a product whose people have accounts keeps it, and the notes and the devices lean on it | The email path through Kafka. `src/plugins/notifications.db.test.ts` proves it without sign-in                    |
+
+Dropping a table deletes data, so the `migrations` rule stops that pull request until the owner adds the label `destructive-migration`. The typed client and its generator can go too while no page asks the API.
+
+### A product with only an API
+
+A product without pages, such as `notifications`, takes the copy without a phone app and drops the web app by hand:
+
+| File                                                            | What changes                                                                                                                                                                                                                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/<name>-web`                                               | Goes                                                                                                                                                                                                                                                               |
+| `README.md`, `CLAUDE.md`, `docs/`                               | Only the API's parts. In the user manual these are the caller of the API and the critical paths of the API                                                                                                                                                         |
+| `logo/`                                                         | Goes, and `sharp` and `@zigordev/tokens` leave the dev dependencies of `package.json`: without a web app or a phone app, no logo shows anywhere                                                                                                                    |
+| `compose.yaml`, `compose.local.yaml`, `compose.production.yaml` | The web service goes. The API's rule becomes the product's host alone, without `PathPrefix(/api)`, so `/health` at the product's address is the API's own: the deploy's outside check asks that address, and the contract needs only that each rule names the host |
+| `.github/workflows/ci.yml`                                      | No `browser: true` and no `journeys: true`, because without a web app there are no browser tests                                                                                                                                                                   |
+| `package.json`, `pnpm-workspace.yaml`                           | The hint of `pnpm dev` names only `api`, `test:journeys` goes, and the catalog loses what only the web app used                                                                                                                                                    |
+| `compose.test.ts`                                               | The list of apps, the web image's block, the rules and the number of `tmpfs` mounts                                                                                                                                                                                |
+
+Without the web app's code, the coverage of branches comes close to the floor of 90%: notifications started at 91.2%. [notifications#1](https://github.com/zigordev/notifications/pull/1) shows every change.
+
+## How to check that it works, and what to do when it does not
+
+| Try this                                                                                    | What must happen                                                                                                        |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check` in the new folder                                                              | It passes with no change by hand                                                                                        |
+| `pnpm check:contract` in the new folder                                                     | Both images keep every promise of [the platform](the-platform.md)                                                       |
+| Open the product's page on the laptop                                                       | It shows the product's name, logo and colours                                                                           |
+| Sign up on the laptop, once step 7 is done and the product has the newest `@zigordev/stack` | The email arrives in Mailpit, at `http://mail.localhost`. Before that the page works, and the email waits in the outbox |
+| Look at the repo's issues the day after the first merge                                     | One of them is the "Dependency Dashboard" of [the update bot](dependency-updates.md)                                    |
+| Open `https://<name>.zigordev.com/health` after the first deploy                            | `version` is the commit of the newest merge                                                                             |
+
+| What you see                                                                            | What it means                                                                                | What to do                                                                                        |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| "does not stand at a release"                                                           | The command runs from a checkout with other work in it                                       | Clone toolkit at its newest release into a folder of its own, as the skill shows                  |
+| "these lines still name the template"                                                   | The template gained a line that the command cannot rename                                    | Fix it in toolkit: word the line so that it holds in a copy, or teach the command the new place   |
+| `pnpm install` finds no version of a `@zigordev` package                                | npm shows a release some minutes after GitHub does                                           | Wait, and run it again                                                                            |
+| The job Dependencies fails with 403                                                     | `platform`'s change is not applied yet, so GitHub has no dependency graph of the repo        | Wait for the owner's approval of that change                                                      |
+| `pnpm check` in `platform` says that the memory limits come to more than the server has | There is no room for one more product with these limits                                      | The owner chooses: smaller limits in the product's `compose.yaml`, or the next size of the server |
+| A deploy of the shared services ends with `missing-secrets`                             | `/<name>/KAFKA_PASSWORD` is not stored, and `platform`'s change already names it             | The owner stores it, and runs the deploy again                                                    |
+| The product wears the template's colours                                                | `@zigordev/tokens` holds none for its name, or the product still has the release before them | Add them in toolkit, take the release, and run `pnpm exec zigordev logo`                          |
