@@ -203,12 +203,34 @@ jobs:
       - name: Switch the Mac's search index off
         run: sudo mdutil -a -i off > /dev/null
 
-      - name: Start the simulator
+      - name: Start the simulator once, and switch off what no test needs
+        env:
+          COPY: ${{ matrix.copy }}
         run: |
           udid="$(xcrun simctl list devices available --json | jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS")) | .value[] | select(.name == "iPhone 17 Pro")] | last | .udid')"
           test -n "$udid" && test "$udid" != "null"
           echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
+          date -u '+%H:%M:%S the first start begins'
           xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b > /dev/null
+          date -u '+%H:%M:%S the phone has started'
+          services="apsd diagnosticd"
+          if [ "$COPY" != 4 ]; then
+            services="$services chronod PosterBoard mobileassetd assetsubscriptiond"
+          fi
+          if [ "$COPY" = 1 ] || [ "$COPY" = 2 ]; then
+            services="$services modelcatalogd modelmanagerd triald intelligenceplatformd generativeexperiencesd textunderstandingd mlhostd biomed
+              assistantd assistant_service assistant_cdmd siriactionsd siriinferenced siriknowledged sirittsd corespeechd suggestd parsecd
+              healthd healthappd fitcore fitnesscoachingd fitnessintelligenced activitysharingd activityawardsd homed
+              mediaanalysisd photoanalysisd
+              appstored itunesstored itunescloudd amsaccountsd amsengagementd ap.promotedcontentd ap.adprivacyd gamed newsd financed
+              icloudmailagent email.maild findmy.findmylocated ScreenTimeAgent WebBookmarks.webbookmarksd"
+          fi
+          xargs -n 1 -P 6 -I {} xcrun simctl spawn "$udid" launchctl disable user/foreground/com.apple.{} <<< "$(tr -s ' \n' '\n' <<< "$services")"
+          date -u '+%H:%M:%S the services are off'
+          xcrun simctl spawn "$udid" launchctl print-disabled user/foreground | grep -c '=> disabled'
+          xcrun simctl shutdown "$udid"
+          date -u '+%H:%M:%S the phone is off'
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -228,31 +250,17 @@ jobs:
         env:
           MOBILE_APP: ${{ inputs.mobile-app }}
           EXPO_PUBLIC_PARTS_SCREEN: "1"
-          COPY: ${{ matrix.copy }}
           XCODE_XCCONFIG_FILE: ${{ runner.temp }}/arm64.xcconfig
         run: |
           echo 'ARCHS = arm64' > "$XCODE_XCCONFIG_FILE"
-          xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
-          if [ "$COPY" = 3 ]; then
-            xcrun simctl shutdown "$SIMULATOR"
-          else
-            python3 -I trial/push.py "$SIMULATOR"
-            xcrun simctl spawn "$SIMULATOR" launchctl bootout user/foreground/com.apple.apsd
-          fi
           date -u '+%H:%M:%S the build starts'
           pnpm --dir "$MOBILE_APP" exec expo run:ios --configuration Release --device generic --output "$RUNNER_TEMP/ios" --no-bundler
           date -u '+%H:%M:%S the build is done'
-          if [ "$COPY" = 3 ]; then
-            xcrun simctl boot "$SIMULATOR"
-            xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
-            xcrun simctl spawn "$SIMULATOR" launchctl bootout user/foreground/com.apple.apsd
-          fi
+          xcrun simctl boot "$SIMULATOR"
+          xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
+          date -u '+%H:%M:%S the phone has started again'
           xcrun simctl install "$SIMULATOR" "$RUNNER_TEMP"/ios/*.app
           open -a Simulator --args -CurrentDeviceUDID "$SIMULATOR"
-
-      - name: Stop the simulator's log streaming
-        if: matrix.copy != 4
-        run: xcrun simctl spawn "$SIMULATOR" launchctl bootout system/com.apple.diagnosticd
 
       - name: Start the measurements
         run: |

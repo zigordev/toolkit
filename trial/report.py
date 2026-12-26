@@ -92,6 +92,10 @@ if span:
     print(f"of these, inside the simulated phone: {100 * phone / span:.0f}%")
 
 if samples:
+    for when, sample in (("start", samples[0]), ("end", samples[-1])):
+        inside = [rss for _, rss, name, _ in sample["p"].values() if name.endswith("@phone")]
+        outside = [rss for _, rss, name, _ in sample["p"].values() if not name.endswith("@phone")]
+        print(f"processes at the {when}: {len(inside)} in the phone, {len(outside)} on the Mac")
     print("## Memory at the end, in MB, the twenty largest")
     held = {}
     for _, rss, name, _ in samples[-1]["p"].values():
