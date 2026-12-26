@@ -2,7 +2,7 @@
   "name": "template-client-generator",
   "version": "0.0.0",
   "private": true,
-  "description": "Writes the TypeScript types of the template's API from its OpenAPI file, with openapi-typescript on its own TypeScript 5.9.3",
+  "description": "Writes the TypeScript types of template-api from its OpenAPI file, with openapi-typescript on its own TypeScript 5.9.3",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
