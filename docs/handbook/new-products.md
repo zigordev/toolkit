@@ -57,6 +57,7 @@ It runs from a toolkit checkout that stands at a release, and it writes nothing 
 
 - **Every name.** It changes the template's name wherever it stands, in paths, code, texts, settings and docs. A line that names the template in a way it does not know stops it, with the file and the line.
 - **The root files.** It derives them from toolkit's own at that release: the scripts, the tools, the exact version of each dependency, and the compiler's and the tests' settings. The `@zigordev` packages come from npm at the release's version.
+- **The lockfile.** The product starts from toolkit's `pnpm-lock.yaml`, and its first `pnpm install` cuts that down to what the product uses. So it begins with the versions that toolkit has tested, also of the libraries that no `package.json` names.
 - **The pipeline.** Its calls of toolkit's workflows are pinned to the release. It has no Deploy job yet, so nothing goes live by accident.
 - **The docs.** The README and the user manual describe the product as it is on its first day. New are record 0001, which says where the product comes from, and a `CLAUDE.md` for the sessions that build it. Links to toolkit's own pages become links to GitHub.
 - **The logo's shape,** the owner's, checked against the [drawing rules](logos.md).

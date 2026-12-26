@@ -207,6 +207,8 @@ node toolkit/packages/dev/bin/zigordev.js new-product my-shop --shown-name "My s
 
 It checks everything first and writes last, so a refused run leaves nothing behind. It needs no `pnpm install` before it, only Node.js at the version that `mise.toml` names.
 
+The copy starts with this checkout's whole `pnpm-lock.yaml`. The product's first `pnpm install` keeps the versions in it and drops what the product does not use.
+
 When a line names the template in a way it cannot rename, it stops and prints the line with its place. The fix belongs in toolkit. A paragraph that holds only here starts with "In toolkit,", and the copy drops it. Any other line is worded so that it holds in a copy too, or `src/new-product/rename.ts` learns the new place, with a case in its test. `src/new-product/copy.test.ts` makes both kinds of copy from this checkout, so this shows in the pull request that brings the line.
 
 ### The session rules

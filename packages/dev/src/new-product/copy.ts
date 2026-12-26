@@ -117,6 +117,7 @@ export function copyOf(toolkit: string, product: Product, mark: string): Map<str
   files.set('logo/mark.svg', mark);
   files.set('.gitignore', read('.gitignore'));
   files.set('mise.toml', read('mise.toml'));
+  files.set('pnpm-lock.yaml', read('pnpm-lock.yaml'));
   const { overrides: _, ...biome } = JSON.parse(read('biome.json')) as Record<string, unknown>;
   files.set('biome.json', json(biome));
   files.set(

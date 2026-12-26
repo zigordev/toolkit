@@ -23,6 +23,7 @@ On 2026-12-26, with five more products planned, the owner asked for this: "I wou
 ## Decision
 
 - `zigordev new-product` makes the whole copy in one step, from a toolkit checkout that stands at a release: the names, the root files, the pipeline's pins, the docs and the shape of the logo. No part of the copy is made by hand.
+- The copy starts from toolkit's lockfile, so the product's first install takes the versions that toolkit has tested. Without it, a trial copy with a phone app took 263 of its 1,364 packages at newer versions on 2026-12-26, and one of them broke the iPhone build.
 - It refuses, and never guesses. A line that names the template in a way it does not know stops it before it writes anything.
 - What holds only in toolkit says so: its paragraph in the template's docs starts with "In toolkit,", and the copy drops it.
 - A test makes both kinds of copy, with and without a phone app, from the template of the same checkout at every check. A change that would break the next product fails there.

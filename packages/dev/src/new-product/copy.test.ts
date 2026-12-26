@@ -97,6 +97,7 @@ describe.each([
     () => {
       expect(paths.some((path) => path.startsWith('apps/my-shop-mobile/'))).toBe(phone);
       expect(text('README.md').includes('## The mobile app')).toBe(phone);
+      expect(text('README.md').includes('| `apps/my-shop-mobile` ')).toBe(phone);
       expect(text('docs/user-manual.md').includes('### On the phone app')).toBe(phone);
       expect(text('.github/workflows/ci.yml').includes('mobile-app: apps/my-shop-mobile')).toBe(
         phone
@@ -117,9 +118,11 @@ describe.each([
 
   it('listens on its own port on the laptop, wherever the port stands', () => {
     expect(text('compose.local.yaml')).toContain('- 127.0.0.1:5437:5432');
-    expect([...files].filter(([, file]) => file.includes('5433')).map(([path]) => path)).toEqual(
-      []
-    );
+    expect(
+      [...files]
+        .filter(([path, file]) => path !== 'pnpm-lock.yaml' && file.includes('5433'))
+        .map(([path]) => path)
+    ).toEqual([]);
   });
 
   it('builds its images from its own folder', () => {
@@ -146,6 +149,10 @@ describe.each([
       new Map([...used].map(([catalog, names]) => [catalog, [...names].sort()]))
     );
     expect(text('pnpm-workspace.yaml')).toContain('"@zigordev/api": 1.114.0\n');
+  });
+
+  it("installs what toolkit has tested, because it starts from toolkit's lockfile", () => {
+    expect(text('pnpm-lock.yaml')).toBe(readFileSync(join(toolkit, 'pnpm-lock.yaml'), 'utf8'));
   });
 
   it('is checked by the pipeline of the release, and deploys nothing yet', () => {
