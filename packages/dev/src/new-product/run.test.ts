@@ -14,11 +14,20 @@ const asked = ['--shown-name', 'My shop', '--description', 'A shop.', '--logo', 
 let box: Sandbox;
 let output = '';
 
-function machine({ tag = 'v1.114.0', changes = '', busy = [] as readonly number[] } = {}): Run {
+function machine({
+  tag = 'v1.114.0',
+  changes = '',
+  busy = [] as readonly number[],
+  lacking = [] as readonly string[],
+} = {}): Run {
   return (command, args) => {
-    const answer = (stdout: string, status = 0) => ({ status, stdout, stderr: '' });
+    const answer = (stdout: string, status = 0, stderr = '') => ({ status, stdout, stderr });
     if (command === 'lsof') {
       return answer('', busy.some((port) => args.includes(`-iTCP:${port}`)) ? 0 : 1);
+    }
+    if (command === 'npm') {
+      const [, name = '', version = ''] = /^(@zigordev\/[^@]+)@(.+)$/.exec(args[1] ?? '') ?? [];
+      return lacking.includes(name) ? answer('', 1, 'npm error code E404') : answer(`${version}\n`);
     }
     if (args[0] === 'describe') {
       return tag === '' ? answer('', 128) : answer(`${tag}\n`);
@@ -172,6 +181,11 @@ describe('the command refuses, and writes nothing', () => {
       [asked, { 'mark.svg': readFileSync(join(toolkit, 'template/logo/mark.svg'), 'utf8') }],
     ],
     ['a shape that is no drawing', 'mark', [asked, { 'mark.svg': '<html></html>' }]],
+    [
+      'a release whose packages npm does not show yet',
+      'npm does not show 1.114.0 of @zigordev/tokens, @zigordev/ui yet. The packages of a release arrive there one by one',
+      [asked, {}, machine({ lacking: ['@zigordev/ui', '@zigordev/tokens'] })],
+    ],
     ['a word as the port', '"high" is no port', [[...asked, '--port', 'high']]],
     ['a port of the system', '"1000" is no port', [[...asked, '--port', '1000']]],
     ['the port of another product', 'port 5434 belongs to', [[...asked, '--port', '5434'], beside]],

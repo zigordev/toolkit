@@ -3,7 +3,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { readMark } from '../logo/mark.ts';
 import { hash } from '../logo/run.ts';
-import type { Run } from '../release.ts';
+import { isPublished, type Run } from '../release.ts';
 import { sample } from '../rules/logo.ts';
 import { copyOf } from './copy.ts';
 import { namesOf } from './names.ts';
@@ -29,6 +29,7 @@ interface Wanted {
 
 const templatePort = 5433;
 const allowedBefore = new Set(['.git', 'README.md']);
+const ourPackage = /^ +"(@zigordev\/[^"]+)": (\S+)$/gm;
 
 export function wantedFrom(args: readonly string[]): Wanted | undefined {
   let parsed: ReturnType<typeof parse>;
@@ -81,6 +82,13 @@ function pinOf(toolkit: string, run: Run): Pin {
     throw new Error(`${toolkit} holds changes that no release has`);
   }
   return { release: tag.slice(1), commit };
+}
+
+function lackingOnNpm(workspace: string, release: string, toolkit: string, run: Run): string[] {
+  return [...workspace.matchAll(ourPackage)]
+    .filter(([, , version]) => version === release)
+    .map(([, name = '']) => name)
+    .filter((name) => !isPublished({ name, path: toolkit }, release, toolkit, run));
 }
 
 function descriptionOf(text: string): string {
@@ -192,6 +200,17 @@ export function newProduct(wanted: Wanted, io: NewProductIo): void {
     },
     mark
   );
+  const lacking = lackingOnNpm(
+    files.get('pnpm-workspace.yaml') ?? '',
+    pin.release,
+    toolkit,
+    io.run
+  );
+  if (lacking.length > 0) {
+    throw new Error(
+      `npm does not show ${pin.release} of ${lacking.join(', ')} yet. The packages of a release arrive there one by one, within about ten minutes, so run this again then`
+    );
+  }
   for (const [path, text] of files) {
     const to = join(folder, path);
     mkdirSync(dirname(to), { recursive: true });

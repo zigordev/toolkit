@@ -209,6 +209,8 @@ It checks everything first and writes last, so a refused run leaves nothing behi
 
 The copy starts with this checkout's whole `pnpm-lock.yaml`. The product's first `pnpm install` keeps the versions in it and drops what the product does not use.
 
+The command also asks npm for each `@zigordev` package of the copy at the release's version. npm shows the packages of a release one by one, some minutes after GitHub shows the release. When one is missing, the command names it and stops, so run it again a few minutes later.
+
 When a line names the template in a way it cannot rename, it stops and prints the line with its place. The fix belongs in toolkit. A paragraph that holds only here starts with "In toolkit,", and the copy drops it. Any other line is worded so that it holds in a copy too, or `src/new-product/rename.ts` learns the new place, with a case in its test. `src/new-product/copy.test.ts` makes both kinds of copy from this checkout, so this shows in the pull request that brings the line.
 
 ### The session rules
