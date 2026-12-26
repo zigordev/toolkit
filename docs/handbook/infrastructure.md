@@ -109,7 +109,9 @@ Every change to AWS, Cloudflare, GitHub's settings or Grafana Cloud waits for th
 
 ## How to use it, with one worked example
 
-This example gives a new product its address. Say the owner has said yes to a product named `gpool`, the name that [Delivery](delivery.md) uses too. Its whole change to `infra/products.json` is one entry:
+This example gives a new product its address, and nothing else, to show one change from start to end. A product that a session is about to build gets its address together with its settings, its Kafka user and its deploy target, in one change with one approval, as [A new product](https://github.com/zigordev/platform/blob/main/docs/cloud-first-deploy.md#a-new-product) says.
+
+Say the owner has said yes to a product named `gpool`, the name that [Delivery](delivery.md) uses too. Its whole change to `infra/products.json` is one entry:
 
 ```json
 "gpool": {
@@ -125,7 +127,7 @@ This example gives a new product its address. Say the owner has said yes to a pr
 5. On `main`, "Infrastructure apply" waits in the environment `infrastructure`. The owner opens the run's page, then "Review deployments", and approves. The job applies every stack but the bootstrap, and only `cloudflare` has something to do.
 6. `dig +short gpool.zigordev.com` now answers with Cloudflare's addresses, and `curl -sI http://gpool.zigordev.com` with a redirect to `https://`. Until a container of gpool asks for that name in its labels, Traefik answers 404.
 
-Later pull requests carry the product further. `"deploy": { "repo": "gpool", "repoId": <number> }` gives it its deploy command and role, once its repo is in `infra/github`, as [A new deploy target](https://github.com/zigordev/platform/blob/main/docs/cloud-first-deploy.md#a-new-deploy-target) says. `"live": true`, with `"answeredBy": "gpool-web"`, gives it an outside check once its `/health` answers over HTTPS, as [record 0041](https://github.com/zigordev/platform/blob/main/docs/adr/0041-the-outside-check-fails-when-another-app-answers-a-products-address.md) says.
+Later pull requests carry the product further. `"deploy": { "repo": "gpool", "repoId": <number> }` gives it its deploy command and role, once its repo is in `infra/github`, as [A new product](https://github.com/zigordev/platform/blob/main/docs/cloud-first-deploy.md#a-new-product) says. `"live": true`, with `"answeredBy": "gpool-web"`, gives it an outside check once its `/health` answers over HTTPS, as [record 0041](https://github.com/zigordev/platform/blob/main/docs/adr/0041-the-outside-check-fails-when-another-app-answers-a-products-address.md) says.
 
 ## How to check that it works, and what to do when it does not
 

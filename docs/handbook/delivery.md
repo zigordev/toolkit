@@ -213,7 +213,7 @@ jobs:
 
 A caller grants each called workflow every permission that its jobs ask for. GitHub checks that when the run starts, and a missing one fails the whole run at once.
 
-Before its first deploy, a product needs four things, and none of them is in the product's own repo:
+Before its first deploy, a product needs four things, and none of them is in the product's own repo. The product's page `docs/cloud-first-deploy.md` lists them in order, with the commands, and [New products](new-products.md) says how they fit into a product's first days:
 
 1. Its entry in `platform/infra/products.json`. `platform` makes the command, the role and the environment `production` from it.
 2. The secret `AWS_ACCOUNT_ID`, which the owner sets in the repo.
