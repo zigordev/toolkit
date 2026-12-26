@@ -185,6 +185,30 @@ It loads sharp and `@zigordev/tokens` from the repo's own `node_modules`, so the
 zigordev logo: logo/mark.svg reaches from 2.0 to 42.0 across and 6.0 to 42.0 down. Keep it inside 6 to 42, so it fits every tile and Android's safe zone
 ```
 
+### The new-product command
+
+`zigordev new-product` makes a new product from toolkit's template in one step, as [record 0101](../../docs/adr/0101-one-command-makes-the-copy-of-a-new-product.md) says. [New products](../../docs/handbook/new-products.md) explains the path around it, and this part explains the command.
+
+The package on npm holds no template, so the command runs from a toolkit checkout. That checkout has to stand at a release, with no change of its own, because the product's first record names the release it came from:
+
+```bash
+git clone --depth 1 --branch vX.Y.Z https://github.com/zigordev/toolkit.git toolkit
+node toolkit/packages/dev/bin/zigordev.js new-product my-shop --shown-name "My shop" --description "A shop for hand-made goods" --logo mark.svg
+```
+
+| Part            | What it says                                                                                                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The folder      | Where the product goes. The folder's name is the product's name: lower case letters, digits and single dashes. It may be a fresh clone that holds only `.git` and `README.md`   |
+| `--shown-name`  | The name that people read, such as "My shop"                                                                                                                                    |
+| `--description` | One line that says what the product is. The README, the first record and `package.json` start with it                                                                           |
+| `--logo`        | The file with the product's shape. It is held to the drawing rules of [Logos](../../docs/handbook/logos.md), and the template's sample is refused                               |
+| `--phone`       | Keeps the phone app. Without it, the copy has an API and a web app, and no word about a phone app                                                                               |
+| `--port`        | The port of the product's PostgreSQL on the laptop. Without it, the command takes the first one from 5434 up that no product beside the folder uses and that nothing listens on |
+
+It checks everything first and writes last, so a refused run leaves nothing behind. It needs no `pnpm install` before it, only Node.js at the version that `mise.toml` names.
+
+When a line names the template in a way it cannot rename, it stops and prints the line with its place. The fix belongs in toolkit. A paragraph that holds only here starts with "In toolkit,", and the copy drops it. Any other line is worded so that it holds in a copy too, or `src/new-product/rename.ts` learns the new place, with a case in its test. `src/new-product/copy.test.ts` makes both kinds of copy from this checkout, so this shows in the pull request that brings the line.
+
 ### The session rules
 
 Claude Code does the building in every repo, and `shared/.claude/` holds what it works under. `zigordev sync` links its rules and skills into each repo and copies its settings and hooks, so a session finds the same rules everywhere, in a cloud session too once it has installed.
@@ -315,26 +339,27 @@ The first line runs every rule. The second runs two of them. The third reads one
 
 ## How to check that it works
 
-| Try this                                                                 | What must happen                                                                       |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Stage a badly formatted `.ts` file and commit                            | The commit goes through with the file formatted                                        |
-| Stage a Markdown file with two top-level headings                        | The commit is refused, and markdownlint names the rule                                 |
-| Stage a file that holds something shaped like a secret                   | The commit is refused, and gitleaks reports one leak                                   |
-| Stage a file that holds a comment                                        | The commit is refused, and `zigordev` names the file and the line                      |
-| Commit with the message `added things`                                   | The commit is refused, because the title has no type                                   |
-| Link to a file that does not exist, then run `pnpm check`                | The check fails, and `zigordev` names the link                                         |
-| Change a line in `lefthook.yml`, then run `pnpm check`                   | The check fails and asks for `zigordev sync`, which puts the file back                 |
-| Push a branch                                                            | `pnpm check:quick` runs first, and the push waits for it                               |
-| Push a commit to `main`                                                  | The push is refused before it leaves the laptop                                        |
-| Push a branch and open a pull request for it on GitHub's site            | The description starts with the six sections, from What to Follow-ups                  |
-| Run `pnpm exec zigordev release plan` in a repo with no version tag      | It says how many packages are public, and that no version is tagged yet                |
-| Run `pnpm exec zigordev first-publish --dry-run` with a package's name   | It says whether the name is new on npm, and prints the command that would tie it       |
-| Run `pnpm exec zigordev contract` in the template, with its images built | It prints six lines for each app, and ends with code 0 when each says `kept`           |
-| Run `pnpm exec zigordev logo` twice in a product with `logo/mark.svg`    | It lists the files it wrote, ends with code 0, and the second run changes no file      |
-| Make an app print a line of plain text, build it, and run it again       | Promise 4 of that app says `broken`, and quotes the line                               |
-| In a session, commit while the repo is set up to commit as someone else  | The commit is refused before git runs, and the session is told how to set the identity |
-| In a session, write a file that holds a comment                          | The file is written, and the session is told to remove the comment                     |
-| In a session, read a migration, then run `/context`                      | `data.md` is among the loaded rules. Before that, it is not                            |
+| Try this                                                                 | What must happen                                                                                   |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Stage a badly formatted `.ts` file and commit                            | The commit goes through with the file formatted                                                    |
+| Stage a Markdown file with two top-level headings                        | The commit is refused, and markdownlint names the rule                                             |
+| Stage a file that holds something shaped like a secret                   | The commit is refused, and gitleaks reports one leak                                               |
+| Stage a file that holds a comment                                        | The commit is refused, and `zigordev` names the file and the line                                  |
+| Commit with the message `added things`                                   | The commit is refused, because the title has no type                                               |
+| Link to a file that does not exist, then run `pnpm check`                | The check fails, and `zigordev` names the link                                                     |
+| Change a line in `lefthook.yml`, then run `pnpm check`                   | The check fails and asks for `zigordev sync`, which puts the file back                             |
+| Push a branch                                                            | `pnpm check:quick` runs first, and the push waits for it                                           |
+| Push a commit to `main`                                                  | The push is refused before it leaves the laptop                                                    |
+| Push a branch and open a pull request for it on GitHub's site            | The description starts with the six sections, from What to Follow-ups                              |
+| Run `pnpm exec zigordev release plan` in a repo with no version tag      | It says how many packages are public, and that no version is tagged yet                            |
+| Run `pnpm exec zigordev first-publish --dry-run` with a package's name   | It says whether the name is new on npm, and prints the command that would tie it                   |
+| Run `pnpm exec zigordev contract` in the template, with its images built | It prints six lines for each app, and ends with code 0 when each says `kept`                       |
+| Run `pnpm exec zigordev logo` twice in a product with `logo/mark.svg`    | It lists the files it wrote, ends with code 0, and the second run changes no file                  |
+| Run `zigordev new-product` from a checkout with a change in it           | It ends with code 1, says that the checkout holds changes that no release has, and makes no folder |
+| Make an app print a line of plain text, build it, and run it again       | Promise 4 of that app says `broken`, and quotes the line                                           |
+| In a session, commit while the repo is set up to commit as someone else  | The commit is refused before git runs, and the session is told how to set the identity             |
+| In a session, write a file that holds a comment                          | The file is written, and the session is told to remove the comment                                 |
+| In a session, read a migration, then run `/context`                      | `data.md` is among the loaded rules. Before that, it is not                                        |
 
 When a session reports that a hook failed and blocked a git command, Node.js is missing from its path or `.claude/hooks/` is incomplete: run `mise install`, then `pnpm exec zigordev sync`.
 

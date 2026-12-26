@@ -1,75 +1,64 @@
 ---
 name: new-product
-description: Make a new product, or a new shared service, from the template in toolkit. Gets the owner's yes, creates the repo, copies the template at one release with every name changed, makes the hand edits for a product without a phone app or with only an API, installs the shared files, writes the docs, checks it and opens the first pull request. Use when a new product starts.
+description: Make a new product from the template in toolkit, and take it live. Asks the owner for the name, the apps, the logo and the colours, creates the repo, makes the copy with one command, opens the first pull request, prepares the one change in platform and the line in notifications, and later goes through what is left before the first deploy. Use when a new product starts, and when one is about to go live.
 ---
 
 # Make a new product
 
-A product starts as a copy of `template/` in toolkit at one release, with every `template` renamed to the product's name. The section "Making a product from it" of the template's README holds the background: the packages to check, the slices and how to leave one out, and the hand edits for a product without a phone app and for one with only an API. `zigordev/notifications` and `zigordev/cv` were made this way, and the first pull request of each shows the result.
+The handbook page "New products" of toolkit explains this path and its order. `docs/cloud-first-deploy.md` in the product's repo lists what is still missing until it is live: each pull request that brings a step writes its date there.
 
-## Before anything
+In the workspace folder, these steps come from the toolkit folder on this Mac, which may be behind. When it stands on a clean `main`, run `git pull --ff-only` in it, and read this skill again if it changed.
 
-1. **The owner's yes.** Creating a repo waits for the owner. Ask once, with the product's name, in lower case letters, digits and dashes, and its apps: an API, a web app and a phone app; an API and a web app; or an API only.
-2. **The account.** `gh config get user -h github.com` must print `zigordev`. If it does not, say so, then run `gh auth switch -u zigordev`.
-3. **The release.** Take the newest one, `gh release list --repo zigordev/toolkit --limit 1`, and its commit, `git ls-remote https://github.com/zigordev/toolkit refs/tags/vX.Y.Z`.
-4. **The packages.** npm must hold a real version of every `@zigordev` package that the copied apps import, not only the empty 0.0.0 of a first publish: `npm view @zigordev/<package> version`. npm lags a few minutes behind a release, so read `https://registry.npmjs.org/@zigordev%2f<package>/<version>` until it answers 200. A package that npm lacks waits for the owner's first publish, so ask for it. Leave its slice out only when the product cannot wait.
-5. **A laptop port** for its PostgreSQL that no other product uses. 5433 is the template's. `grep -h ':5432$' */compose.local.yaml`, in the workspace folder, lists the ports of the other products, and `lsof -nP -iTCP:<port> -sTCP:LISTEN` shows one in use.
+## Before anything: the owner's yes
 
-## The repo
+Creating a repo waits for the owner. Settle these first, one at a time, with a proposal for each. What the product's plan has settled already is only read back:
 
-1. **Create it:** `gh repo create zigordev/<name> --public --add-readme --description "<one line>"`. The README gives `main` its first commit, so the first pull request has a base, and nothing is pushed to `main`.
-2. **Hand it to the platform.** A repo's settings live as code in `platform/infra/github`. Send the repo's id, `gh api repos/zigordev/<name> --jq .id`, to the session that works in `platform`, or to the owner when none runs. That change adds the settings, the ruleset with `check` required, and the alerts that switch on the dependency graph. Its apply waits for the owner, and until it lands the Dependencies job fails with a 403.
-3. **Clone it** into the workspace folder, beside toolkit. Set `git config user.name zigordev` and `git config user.email zigordev@gmail.com` in it, and read both back in a command of their own.
-4. **Branch:** `git fetch origin`, `git switch -c feat/<name>-from-template origin/main`, then `git branch --unset-upstream`. The repo has no ruleset and no hooks yet, so a bare `git push` could otherwise reach `main`.
+1. **The names:** the technical one, in lower case letters, digits and dashes, and the one that people read. Neither may hold the word "template".
+2. **One line** that says what the product is.
+3. **The apps:** an API and a web app, with or without a phone app.
+4. **The logo:** the file `mark.svg` with the shape that the owner chose. The template's sample is refused, so without a shape the product does not start.
+5. **The colours:** whether `products` in toolkit's `packages/tokens/src/index.ts` names the product. If not, its colours come first, in a toolkit change and its release, as `packages/tokens/README.md` says.
+6. **Room on the server.** Platform's `docs/catalog.md` says how much of the memory is free, and a product with the template's limits takes 896 MiB. When it does not fit, put both ways out to the owner: smaller limits, or the next size of the server with its price.
+7. **The repo:** `zigordev/<name>`, public like all of them.
 
-## The copy
+## The repo and the copy
 
-1. **Export the template** at the release into the scratchpad, from a toolkit checkout: `git archive vX.Y.Z template | tar -x -C <scratch>`. To leave a slice out, put the files of its pull request back as they were at the release before it, and delete the files it added.
-2. **Copy and rename.** Copy it into the repo without the template's README. A product without a phone app leaves out `apps/template-mobile`, and one with only an API leaves out `apps/template-web` as well. Leave the phone app's parts screen out of every product, as toolkit's record 0088 says: `app/parts.tsx`, the folder `src/parts/`, the flow `maestro/flows/parts.yaml` and its steps file `maestro/flows/steps/photograph-parts.yaml`, and the line of `app/_layout.tsx` that names the screen `parts`. Rename in paths and in text, in this order:
-   - `template/apps/` to `apps/`, and `pnpm --dir template run local:up` to `pnpm local:up`;
-   - `createTemplateApiClient` and `TemplateApiClient` to the name in PascalCase, such as `createMyShopApiClient` for `my-shop`, and `Template API` to the name's API;
-   - the descriptions "The API of the product template", "The web app of the product template", "The mobile app of the product template" and "the template's API", and the test names that say "the template’s typed client" and "the package the template depends on", to the name;
-   - `template.localhost`, `template.zigordev.com`, `template.greetings`, and the cookies `template.session_token` and `template.mode`;
-   - the phone app's id `com.zigordev.template`, in its `app.json`, in the `appId` of every flow in `maestro/flows` and in its tests, to the name without its dashes, such as `com.zigordev.myshop` for `my-shop`, because Android's package takes no dash and iOS's bundle identifier no underscore;
-   - the phone app's `slug` and `scheme` in its `app.json`, the bare `'template'` in its tests, and `template://` in the API's `sign-in.db.test.ts`, to the name as it is: the API trusts only the scheme that is the product's name, and sign-in takes it as the prefix of the phone's cookies and stored keys;
-   - the Compose project `name: template` and its network `template`, in `compose.yaml`, and the same names in `compose.test.ts`: there `'template'` becomes `'my-shop'`, `networks.template` becomes `networks['my-shop']`, or `networks.cv` for a name without a dash, and the network's full name `template_template` becomes `my-shop_my-shop`;
-   - then `template-`, and `template_` and `TEMPLATE_` with the name's dashes as underscores, such as `my_shop_` and `MY_SHOP_`;
-   - then the display name `Template`, in the web app's `messages/en.json` and `messages/es.json`, as `name` in the phone app's `app.json`, in `docs/user-manual.md`, and in the tests of every app, as the API makes it from the name: the first letter in upper case, such as `My-shop` for `my-shop`.
+1. **The account.** `gh config get user -h github.com` must print `zigordev`. If it does not, say so, then run `gh auth switch -u zigordev`.
+2. **The repo.** `gh repo create zigordev/<name> --public --add-readme --description "<the line>"`. The README gives `main` its first commit, so the first pull request has a base. Note its id, `gh api repos/zigordev/<name> --jq .id`, for platform.
+3. **The clone,** in the workspace folder, beside toolkit. Set `git config user.name zigordev` and `git config user.email zigordev@gmail.com` in it, and read both back in a command of their own. Then `git switch -c feat/<name>-from-the-template origin/main` and `git branch --unset-upstream`: the repo has no ruleset and no hooks yet, so a bare `git push` could reach `main`.
+4. **The release.** `gh release list --repo zigordev/toolkit --limit 1` names the newest one. npm lags a few minutes behind it, so wait until `npm view @zigordev/dev version` prints it too.
+5. **The copy.** Clone toolkit at that release into the scratchpad, never into the workspace, and run the command from there in the workspace folder. Add `--phone` for a phone app:
 
-   Never rename `templateUrl` or `postgresTemplateUrl`, which belong to `@zigordev/test`, nor the key `template` that names the kind of an email or a push, which `notifications` reads: it stays in the API's `plugins/sign-in.ts` and `features/devices`, and in their tests, which also name variables after it.
+   ```bash
+   git clone --depth 1 --branch vX.Y.Z https://github.com/zigordev/toolkit.git <scratchpad>/toolkit
+   node <scratchpad>/toolkit/packages/dev/bin/zigordev.js new-product <name> --shown-name "<Name>" --description "<the line>" --logo <mark.svg>
+   ```
 
-3. **Write the root files:**
-   - every `@zigordev` dependency of the apps and packages as `catalog:`, in place of `workspace:*`;
-   - `package.json`: toolkit's `packageManager`, `engines` and scripts, `test:browser` among them; the lint line `biome ci . && markdownlint-cli2 && zizmor --offline . && zigordev check`; the template's `local:up`, `local:down`, `local:reset`, `dev` and `check:contract`, renamed; and as `catalog:` devDependencies Biome, commitlint, `@vitest/coverage-v8`, lefthook, markdownlint-cli2, `@types/node`, `@zigordev/dev`, `@zigordev/stack`, TypeScript and Vitest;
-   - `pnpm-workspace.yaml`: the packages `apps/*` and `packages/*`; toolkit's catalog entries for exactly the dependencies in use, in the default catalog and in the named ones such as `shipped` and `openapi-typescript`; every `@zigordev` package at npm's newest version; `catalogMode: strict`; toolkit's overrides; `minimumReleaseAge` with `@zigordev/*` excluded; `trustPolicy`; and `allowBuilds`;
-   - `mise.toml`, `biome.json` and `.gitignore` as toolkit has them;
-   - a `tsconfig.json` that extends `@zigordev/dev/tsconfig/base.json`, and a `vitest.config.ts` whose projects are the configs of the apps and the packages and the root tests, with coverage of their `src` at the floor of 90%, leaving out `**/*.client.{ts,tsx}`, which the web app's browser tests count. `notifications` has both files.
-4. **The port, the build and the pins.** The laptop port takes the place of every 5433: in `compose.local.yaml` and `compose.test.ts`, in the API's `.env.development` and `src/config.test.ts`, in the web app's `journeys/notes.test.ts`, and in the phone app's screen runner, `maestro/run.ts`. `grep -rn 5433 .` then finds none. The build context in `compose.local.yaml` becomes `.` in place of `..`. In `.github/workflows/ci.yml`, every pin of toolkit takes the release's commit, with the version after it, and the Deploy job's `target: template` takes the name.
-5. **Hand edits.** A product without a phone app makes the changes that the template's README lists under "A product without a phone app", and one with only an API those under "A product with only an API".
-6. **What is left.** `grep -rni template --exclude-dir=.git .` shows it. Only `templateUrl`, `postgresTemplateUrl`, and the key `template` of an email's or a push's kind with the test variables named after it, stay.
+6. **The first check.** Run the commands it prints, in the product's folder. When Testcontainers finds no Docker, set `DOCKER_HOST` on the command: on OrbStack it is `unix://$HOME/.orbstack/run/docker.sock`. Nothing should need a change by hand. When something does, the template or the command is at fault: fix it there, not only here.
+7. **Try it.** `docker compose --file compose.yaml --file compose.local.yaml up --detach --wait`, beside the shared services that already run, and open `http://<name>.localhost`. It shows the product's name, logo and colours. Until platform knows its Kafka user, its emails wait. Then run the same with `down --volumes`, and remove the two images. Do not use `pnpm local:up`, which also starts the shared services.
+8. **Read** the README, the user manual and `docs/cloud-first-deploy.md` once, as a newcomer would.
+9. **The first pull request,** a draft with `--repo` and `--head`, with the output of the contract in it. Its Dependencies job fails with a 403 until platform's change is applied.
 
-## Install, docs and check
+A product with only an API makes the edits by hand that the handbook page lists.
 
-1. **Install:** `mise trust` and `mise install`, then `pnpm install --ignore-scripts`, `pnpm exec zigordev sync` and `pnpm run prepare`. The hooks' file arrives with the sync, so `prepare`, which installs the hooks, runs after it.
-2. **Regenerate** what the new titles change: `pnpm --dir apps/<name>-api run openapi`, then `pnpm --dir packages/<name>-api-client run generate`.
-3. **The docs** that the `docs` rule asks for: `README.md`, adapted from the template's, without its paragraphs about the phone app's parts screen, `docs/local-first-start.md`, `docs/cloud-first-deploy.md`, and record 0001 with the owner's yes, beside its index in `docs/adr/`. `docs/user-manual.md` comes with the copy: read it through, and take out the parts of any slice or app the product left out. It is the start of the product's manual, which grows with each of its features. Add a `CLAUDE.md`. A link into toolkit is absolute, because the `links` rule follows relative ones.
-4. **Check:** `pnpm format`, `git add -A`, then `pnpm check`. When Testcontainers finds no Docker, set `DOCKER_HOST` on the command: on OrbStack it is `unix://$HOME/.orbstack/run/docker.sock`. Then `pnpm check:contract`. It leaves its image and an untagged image of the build stage, whose history names `<name>-api deploy --prod /out`. Remove those two, and only those.
-5. **Try it:** `docker compose --file compose.yaml --file compose.local.yaml up --detach --wait`, beside the shared services that already run. Ask its routes at `http://<name>.localhost`, then run `down --volumes` and remove the images. Do not use `pnpm local:up`, which also starts the shared services.
+## Around the repo
 
-## The pull request
+1. **The owner's sitting.** Take them through "What the owner stores" of `docs/cloud-first-deploy.md`, one command at a time. A session never runs these, and no value goes through the chat. Then check that the names are there, with the last command of that part.
+2. **platform,** in one change, as "A new product" of its `docs/cloud-first-deploy.md` says. It waits for the owner's yes, and then for their approval of the plan. It comes after the sitting, because the deploy of the shared services reads the product's `KAFKA_PASSWORD`.
+3. **The first merge.** The apply has landed when `gh api repos/zigordev/<name>/rules/branches/main` names `check` and `gh api repos/zigordev/<name>/dependency-graph/sbom` answers. Then edit the pull request's description, which runs the pipeline again, and merge on green.
+4. **notifications.** The product's line in `producers.json`, with its test and its line in the user manual, once the shared services have deployed with the new topics. Its emails work on the laptop once platform's pin of the notifications image has moved, and the product has taken the `@zigordev/stack` that came with it.
+5. **The day after the first merge,** look at two things. `gh api users/zigordev/packages/container/<name>-api --jq .visibility` prints `public`, and the same for `<name>-web`: a private one is the owner's to change. The repo's issues hold a Dependency Dashboard: if not, the update bot is still silent there, and the owner does the two steps of "A new repo" on toolkit's page "Dependency updates".
 
-1. **Open it.** Commit with the message in a file and `git commit -F`. commitlint refuses a body line longer than 100 characters. Push with `git push -u origin <branch>`, and open the pull request as a draft with `--repo` and `--head`. Put the contract's output in it.
-2. **Wait for the platform's apply.** It has landed when `gh api repos/zigordev/<name>/rules/branches/main` names `check` and `gh api repos/zigordev/<name>/dependency-graph/sbom` answers. Then edit the description, which runs the pipeline again, because a run started by hand waits for the owner.
-3. **Merge on green:** `gh pr ready`, then `gh pr merge --auto --squash`. Never poll the pipeline. Read the pull request once when you come back to it.
-4. **After the merge,** `gh api users/zigordev/packages/container/<name>-api --jq .visibility` prints `public`. If it does not, the owner makes the image public before the first deploy. Renovate finds the new repo by itself: within minutes it opens its Dependency Dashboard issue and its first pull requests, among them the `zigordev` group's. If none comes, say so in the report.
+## The product itself
 
-The deploy target, its secrets and the Deploy job come later, in a step with the platform session.
+1. **Its own pages** replace the examples, each in a pull request of its own.
+2. **The examples go** before the product goes live. "Taking the examples out" on the handbook page says which files belong to each. Dropping their tables waits for the owner's label `destructive-migration`.
+3. **Sign-in** is the owner's decision: switched on in production, or taken out.
 
-## A slice that was left out
+## Going live, when the owner says that the product may be seen
 
-When its package reaches npm, the slice comes in a pull request of its own:
-
-1. Make the copy again from the new release into the scratchpad, with the same name and port.
-2. `diff -rq <scratch>/apps apps` lists the slice's files and the parts screen's, which stay out, and nothing else. Copy the slice's files over the repo's, then run `pnpm format`.
-3. Take the catalog lines from the scratch `pnpm-workspace.yaml`. A package's peers can lift the other `@zigordev` packages to its version.
-4. Read Renovate's pull request for the `zigordev` group first. If it has merged, cut the branch after it. If not, the slice's pull request carries the versions, and Renovate's is no longer needed.
+1. Go through the list in `docs/cloud-first-deploy.md`. Every step before the Deploy job has its date.
+2. Any secret that came later is stored by the owner before the merge that needs it.
+3. The Deploy job joins `ci.yml`, as that page shows. Its merge is the first deploy, so it waits for the owner's word.
+4. Look at the live site: `version` on `/health` is the commit, every page answers in each language, the tab shows the product's logo, Grafana shows the logs of both apps, and an email arrives.
+5. platform's outside check, `"live": true` with `"answeredBy": "<name>-web"`, wakes the owner when the product is down. It is a change of its own, after the first deploy, and its plan waits for the owner too.

@@ -241,3 +241,46 @@ describe('the logo command', () => {
     expect(output).toContain('Usage: zigordev check');
   });
 });
+
+describe('the new-product command', () => {
+  const asked = ['my-shop', '--shown-name', 'My shop', '--description', 'A shop', '--logo'];
+
+  it('says why it cannot make the product', () => {
+    expect(run(['new-product', ...asked, 'mark.svg'])).toBe(1);
+    expect(output).toBe(
+      'zigordev new-product: it copies the template of a toolkit checkout, so run packages/dev/bin/zigordev.js of one\n'
+    );
+  });
+
+  it('makes it from the checkout that holds the command', () => {
+    const toolkit = fileURLToPath(new URL('../../../', import.meta.url));
+    box = sandbox({ 'mark.svg': square });
+    output = '';
+
+    const code = main(['new-product', ...asked, 'mark.svg'], {
+      cwd: box.root,
+      env: {},
+      shared: join(toolkit, 'packages/dev/shared'),
+      run: (command, args) => ({
+        status: command === 'git' ? 0 : 1,
+        stdout: args[0] === 'status' ? '' : 'v1.114.0\n',
+        stderr: '',
+      }),
+      interact: () => 1,
+      atTerminal: false,
+      write: (text) => {
+        output += text;
+      },
+      ...idle,
+    });
+
+    expect(output).toContain('zigordev new-product: My shop is in ');
+    expect(code).toBe(0);
+    expect(readFileSync(join(box.root, 'my-shop/package.json'), 'utf8')).toContain('"my-shop"');
+  });
+
+  it('explains itself when something is missing', () => {
+    expect(run(['new-product', ...asked])).toBe(2);
+    expect(output).toContain('zigordev new-product <folder> --shown-name <name>');
+  });
+});

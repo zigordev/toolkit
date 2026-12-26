@@ -1,0 +1,210 @@
+import { existsSync, mkdirSync, readFileSync, statSync, symlinkSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+import { square } from '../../test/logo.ts';
+import { sandbox } from '../../test/sandbox.ts';
+import { repoFiles } from '../files.ts';
+import { comments } from '../rules/comments.ts';
+import { docs } from '../rules/docs.ts';
+import { flags } from '../rules/flags.ts';
+import { links } from '../rules/links.ts';
+import { sync } from '../shared.ts';
+import { copyOf } from './copy.ts';
+import { namesOf } from './names.ts';
+import type { Manifest } from './root.ts';
+import type { Product } from './texts.ts';
+
+const toolkit = fileURLToPath(new URL('../../../../', import.meta.url));
+const shared = join(toolkit, 'packages/dev/shared');
+const pin = { release: '1.114.0', commit: 'a'.repeat(40) };
+const record = 'docs/adr/0001-my-shop-starts-from-the-product-template.md';
+
+function anchorsOf(markdown: string): Set<string> {
+  const anchors = new Set<string>();
+  let code = false;
+  for (const line of markdown.split('\n')) {
+    if (/^\s*```/.test(line)) {
+      code = !code;
+    }
+    const title = code ? undefined : /^#+ (.*)$/.exec(line)?.[1];
+    if (title !== undefined) {
+      anchors.add(
+        title
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}\s-]/gu, '')
+          .replaceAll(' ', '-')
+      );
+    }
+  }
+  return anchors;
+}
+
+function catalogsIn(yaml: string): Map<string, string[]> {
+  const catalogs = new Map<string, string[]>();
+  let catalog: string | undefined;
+  let named = false;
+  for (const line of yaml.split('\n')) {
+    const entry = /^( +)"?([^\s":]+)"?:/.exec(line);
+    if (/^\S/.test(line)) {
+      named = line === 'catalogs:';
+      catalog = line === 'catalog:' ? '' : undefined;
+    } else if (named && entry?.[1]?.length === 2) {
+      catalog = entry[2];
+    } else if (catalog !== undefined && entry?.[2] !== undefined) {
+      catalogs.set(catalog, [...(catalogs.get(catalog) ?? []), entry[2]]);
+    }
+  }
+  return catalogs;
+}
+
+describe.each([
+  { kind: 'an API and a web app', phone: false },
+  { kind: 'a phone app too', phone: true },
+])("a product made from this checkout's template, with $kind", ({ phone }) => {
+  const product: Product = {
+    names: namesOf('my-shop', 'My shop'),
+    description: 'A shop for hand-made goods',
+    port: 5437,
+    phone,
+    date: '2026-12-26',
+    from: pin,
+  };
+  const files = copyOf(toolkit, product, square);
+  const box = sandbox(Object.fromEntries(files));
+  const paths = [...files.keys()];
+  const pages = [...files].filter(([path]) => path.endsWith('.md'));
+  const text = (path: string): string => files.get(path) ?? '';
+  const manifests = [...files]
+    .filter(([path]) => path.endsWith('package.json'))
+    .map(([, json]) => JSON.parse(json) as Manifest);
+  mkdirSync(join(box.root, 'node_modules/@zigordev'), { recursive: true });
+  symlinkSync(join(toolkit, 'packages/dev'), join(box.root, 'node_modules/@zigordev/dev'), 'dir');
+  sync(box.root, shared);
+
+  afterAll(() => {
+    box.remove();
+  });
+
+  it('has its own name in every path', () => {
+    expect(paths.filter((path) => path.toLowerCase().includes('template'))).toEqual([record]);
+    expect(paths).toContain('apps/my-shop-api/package.json');
+    expect(paths).toContain('packages/my-shop-api-client/package.json');
+  });
+
+  it(
+    phone ? 'has the phone app, in its code and its docs' : 'has no phone app, and no word of one',
+    () => {
+      expect(paths.some((path) => path.startsWith('apps/my-shop-mobile/'))).toBe(phone);
+      expect(text('README.md').includes('## The mobile app')).toBe(phone);
+      expect(text('docs/user-manual.md').includes('### On the phone app')).toBe(phone);
+      expect(text('.github/workflows/ci.yml').includes('mobile-app: apps/my-shop-mobile')).toBe(
+        phone
+      );
+      expect(text('pnpm-workspace.yaml').includes('\n  expo: ')).toBe(phone);
+    }
+  );
+
+  it("leaves toolkit's own parts behind: the parts screen, the sample logo and what holds only there", () => {
+    expect(paths.filter((path) => /\/parts\b|photograph-parts/.test(path))).toEqual([]);
+    expect(paths.filter((path) => path.startsWith('logo/'))).toEqual(['logo/mark.svg']);
+    expect(paths.filter((path) => /\.(?:png|ico)$|icon\.svg$/.test(path))).toEqual([]);
+    expect(text('logo/mark.svg')).toBe(square);
+    expect(pages.filter(([, page]) => page.includes('In toolkit,')).map(([path]) => path)).toEqual(
+      []
+    );
+  });
+
+  it('listens on its own port on the laptop, wherever the port stands', () => {
+    expect(text('compose.local.yaml')).toContain('- 127.0.0.1:5437:5432');
+    expect([...files].filter(([, file]) => file.includes('5433')).map(([path]) => path)).toEqual(
+      []
+    );
+  });
+
+  it('builds its images from its own folder', () => {
+    expect(text('compose.local.yaml').match(/context: .*/g)).toEqual(['context: .', 'context: .']);
+    expect(text('compose.local.yaml')).toContain('dockerfile: apps/my-shop-api/Dockerfile');
+  });
+
+  it('takes our packages from npm, and holds exactly the versions that it uses', () => {
+    const used = new Map<string, Set<string>>();
+    const inside: string[] = [];
+    for (const { dependencies, devDependencies } of manifests) {
+      for (const [name, version] of Object.entries({ ...dependencies, ...devDependencies })) {
+        const catalog = /^catalog:(.*)$/.exec(version)?.[1];
+        if (catalog === undefined) {
+          inside.push(name);
+        } else {
+          used.set(catalog, (used.get(catalog) ?? new Set()).add(name));
+        }
+      }
+    }
+
+    expect(inside.filter((name) => !name.startsWith('my-shop-'))).toEqual([]);
+    expect(catalogsIn(text('pnpm-workspace.yaml'))).toEqual(
+      new Map([...used].map(([catalog, names]) => [catalog, [...names].sort()]))
+    );
+    expect(text('pnpm-workspace.yaml')).toContain('"@zigordev/api": 1.114.0\n');
+  });
+
+  it('is checked by the pipeline of the release, and deploys nothing yet', () => {
+    const pins = text('.github/workflows/ci.yml').match(/@[0-9a-f]{40} # v\S+/g) ?? [];
+
+    expect(new Set(pins)).toEqual(new Set([`@${pin.commit} # v1.114.0`]));
+    expect(text('.github/workflows/ci.yml')).not.toMatch(/deploy/i);
+  });
+
+  it('says where it comes from, and what is missing until it is live', () => {
+    expect(text('README.md')).toMatch(/^# My shop\n\nA shop for hand-made goods\.\n/);
+    expect(text(record)).toContain('made on 2026-12-26 by `zigordev new-product`');
+    expect(text(record)).toContain("the template at v1.114.0, toolkit's commit aaaaaaa");
+    expect(text('docs/cloud-first-deploy.md')).toContain('| Not yet |');
+    expect(text('CLAUDE.md')).toContain('`127.0.0.1:5437`');
+  });
+
+  it('keeps the rules that read its files', () => {
+    const context = { root: box.root, files: repoFiles(box.root), env: {} };
+
+    expect([links, docs, comments, flags].flatMap((rule) => rule.run(context))).toEqual([]);
+  });
+
+  it('leads each link to a heading that exists, and each link into toolkit to a file of it', () => {
+    const broken: string[] = [];
+    for (const [path, page] of pages) {
+      for (const [, target = '', anchor] of page.matchAll(/\]\(([^)\s#]*)(?:#([^)\s]*))?\)/g)) {
+        const inToolkit =
+          /^https:\/\/github\.com\/zigordev\/toolkit\/(blob|tree)\/main\/(.*)$/.exec(target);
+        const file = inToolkit
+          ? join(toolkit, inToolkit[2] ?? '')
+          : join(box.root, target === '' ? path : posix.join(dirname(path), target));
+        if (!inToolkit && /^[a-z]+:/.test(target)) {
+          continue;
+        }
+        if (!existsSync(file) || statSync(file).isDirectory() !== (inToolkit?.[1] === 'tree')) {
+          broken.push(`${path}: ${target}`);
+        } else if (
+          anchor !== undefined &&
+          file.endsWith('.md') &&
+          !anchorsOf(readFileSync(file, 'utf8')).has(anchor)
+        ) {
+          broken.push(`${path}: ${target}#${anchor}`);
+        }
+      }
+    }
+
+    expect(broken).toEqual([]);
+  });
+});
+
+describe('the page on how a product reaches production', () => {
+  it('shows the Deploy job that a copy starts without, as the template has it', () => {
+    const workflow = readFileSync(join(toolkit, 'template/.github/workflows/ci.yml'), 'utf8');
+    const page = readFileSync(join(toolkit, 'template/docs/cloud-first-deploy.md'), 'utf8');
+    const job = workflow
+      .slice(workflow.indexOf('  deploy:\n'))
+      .replace(/@[0-9a-f]{40} # v\S+/, '@<commit> # <version>');
+
+    expect(page).toContain(`\`\`\`yaml\njobs:\n${job}\`\`\``);
+  });
+});

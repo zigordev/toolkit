@@ -19,6 +19,8 @@ A product on the platform is an API and a web app that is one of its clients. Th
 | `package.json`                       | The scripts `local:up`, `local:down`, `local:reset`, `check:contract` and `test:journeys`                                                                                                                                                                                   |
 | `.env.production.example`            | The names of the secrets that production needs. Only the names: the values live in AWS Parameter Store                                                                                                                                                                      |
 | `docs/user-manual.md`                | The user manual: every part of the app, screen by screen and flow by flow, as the people who use it see it                                                                                                                                                                  |
+| `docs/local-first-start.md`          | From a laptop with nothing installed to the product running in containers                                                                                                                                                                                                   |
+| `docs/cloud-first-deploy.md`         | How a merge reaches production, and the list of what is still missing until it does                                                                                                                                                                                         |
 | `.github/workflows/ci.yml`           | The product's caller: the pipeline on every pull request, then publish and, once the product is live, deploy on every merge to `main`                                                                                                                                       |
 | `.github/workflows/rerun.yml`        | Runs a pull request's jobs again when none of GitHub's machines picked them up, as toolkit's record 0095 says. toolkit holds the same file                                                                                                                                  |
 
@@ -29,7 +31,7 @@ Its product name is `template`, so its apps are `template-api` and `template-web
 It has two jobs.
 
 - **It proves the packages.** The template runs on the packages of the same checkout. The pull request that changes a package is therefore checked against a real app, before the package is published.
-- **It starts every new product.** A new product begins as a copy of it, so every product has the same shape from its first day.
+- **It starts every new product.** A new product begins as a copy of it, so every product has the same shape from its first day. `zigordev new-product` makes the copy, as the handbook page [New products](../docs/handbook/new-products.md) says.
 
 It stays minimal on purpose, and it is never deployed.
 
@@ -267,7 +269,7 @@ The web app has the pages: `/sign-in` with a password, Google or a passkey, `/si
 
 ### Google on this Mac
 
-The owner's client `template on this Mac`, in the Google Cloud project `zigordev`, sends people back to `http://localhost:3001/api/auth/callback/google`, because Google accepts plain http only for `localhost`. So Google works with the dev servers, not at `template.localhost`:
+The owner's client `template on this Mac`, in the Google Cloud project `zigordev`, serves the dev servers of every product: it sends people back to `http://localhost:3001/api/auth/callback/google`, because Google accepts plain http only for `localhost`. So Google works with the dev servers, not at `template.localhost`:
 
 1. Put `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET` in `apps/template-api/.env.local`.
 2. With the product up, run `pnpm dev api`, and `API_URL=http://127.0.0.1:3000 pnpm dev web`.
@@ -470,7 +472,7 @@ That keeps every line that does something inside the tests' reach. A test that s
 
 `compose.local.yaml` adds how each image is built, the environment name `local`, and the address: the web app answers at `template.localhost`, and the API at the same address under `/api`. `compose.production.yaml` adds the environment name `production` and the address `template.zigordev.com`. The web app's own address, `APP_URL`, is in `compose.yaml` as `https://template.zigordev.com`, because the web app does not start without it and the contract starts the product from `compose.yaml` alone. `compose.local.yaml` replaces it with `http://template.localhost`. The API's own health route is not reachable from outside: `/health` at the product's address is the web app's.
 
-The limits come from a measurement. On 2026-11-23, after 800 requests through the ingress, the API held 65 MiB and the web app 110 MiB.
+The limits come from a measurement. On 2026-11-23, after 800 requests through the ingress, the API held 65 MiB and the web app 110 MiB. With the 256 MiB of PostgreSQL they add up to 896 MiB, the product's share of the host's memory. Platform's `infra/products.json` holds that number as the product's `memory`, so a new limit changes it there too, as [platform's record 0044](https://github.com/zigordev/platform/blob/main/docs/adr/0044-the-memory-limits-of-everything-on-the-host-fit-its-memory.md) says.
 
 The start time of the health check comes from a slow start. On 2026-12-07, on a host that had just booted, a product's API took 64 seconds to answer, past the 50 seconds or so it had then. So each app gets 120 seconds, as [record 0071](../docs/adr/0071-apps-get-120-seconds-to-start-before-their-health-check-counts.md) says. A failed check does not count until the app has passed one or the 120 seconds are over. An app that starts well is healthy at once, and one that never answers is unhealthy after about 140 seconds.
 
@@ -543,74 +545,6 @@ zigordev contract: 2 apps keep promises 1 to 7, the compose files keep promise 7
 ```
 
 The pipeline runs the same script on every pull request, in a job named Contract, on an arm64 machine. [The developer setup](../packages/dev/README.md) says what the command does to see each promise.
-
-## Making a product from it
-
-A product starts as a copy of the template at one release of toolkit, with every `template` renamed to the product's name. Its user manual starts as the template's [`docs/user-manual.md`](docs/user-manual.md), which describes every part a product gets, and grows with each of the product's own features. The copy takes the `@zigordev` packages from npm, at that release, instead of from this checkout. `zigordev/notifications` and `zigordev/cv` were made this way, on 2026-11-25 and 2026-12-22.
-
-The phone app's parts screen stays in toolkit, as [record 0088](../docs/adr/0088-only-toolkits-template-photographs-the-phone-parts.md) says. A product is made without `app/parts.tsx`, the folder `src/parts/`, the flow `maestro/flows/parts.yaml` and its steps file `maestro/flows/steps/photograph-parts.yaml`, and the line of `app/_layout.tsx` that names the screen `parts`. Its README leaves out the paragraphs about the screen.
-
-### Every package on npm first
-
-Each `@zigordev` package that the copied apps import needs a real version on npm at that release. A package that toolkit still marks `"private": true` is not on npm, and a first publish puts only an empty 0.0.0 there, so read the version, not only the name:
-
-```bash
-npm view @zigordev/flags version
-```
-
-A missing package waits for the owner's first publish and the pull request that makes it public, as [Packages](../docs/handbook/packages.md) says. That takes minutes, so ask for it first. Only when the product cannot wait, it leaves out the slice that needs the package.
-
-### The slices, and how to leave one out
-
-Each slice arrived in one pull request. To leave one out, put the files of that pull request back to the release before it, in the exported copy, and delete the files it added.
-
-| Slice      | What it adds                                                                                                                                                 | Packages it needs                                                                            | Arrived in                                                         |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| 1, hello   | Both apps answer `/health` and send their telemetry, and the API says hello                                                                                  | `@zigordev/config`, `@zigordev/otel`, `@zigordev/api`                                        | toolkit's phase 2                                                  |
-| 2, notes   | The notes API on its own PostgreSQL, its migrate job, `openapi.json` and the client                                                                          | `@zigordev/api`, `@zigordev/test`                                                            | toolkit's phase 4                                                  |
-| 3, sign-in | Sign-in on `/api/auth/*`, `GET /api/v1/me`, the sign-in tables and the held emails, and the web app's pages                                                  | `@zigordev/auth`, `@zigordev/email`                                                          | toolkit's step 6.3                                                 |
-| 4, flags   | The API's `flags.json` and the flag `friendly-greeting`                                                                                                      | `@zigordev/flags`                                                                            | toolkit#95, first in v1.23.0, so the release before it is v1.22.0  |
-| 6, emails  | Sign-in's emails as request events to the notifications service over Kafka, the outbox tables of `@zigordev/events`, and the consumer of their outcomes      | `@zigordev/events`, `@zigordev/notifications-events`                                         | toolkit#123                                                        |
-| 7, live    | Live updates of the notes: the API's stream and notices, and the refresh of the notes pages                                                                  | `@zigordev/live`                                                                             | toolkit#164, first in v1.48.0, so the release before it is v1.47.1 |
-| 8, mobile  | The Expo app `apps/template-mobile`, so far its start screen with the API's greeting, sign-in with a password and the two-factor step, and the notes screens | Expo and React Native, `@zigordev/ui-native`, Better Auth's Expo client, `expo-secure-store` | toolkit's mobile step                                              |
-
-Slice 5, the interface, is being built in step 6.5. Its first part gives each note an owner: `owner_id` points at slice 3's `users` table, so a product that leaves out slice 3 leaves out slice 5 too. Its second part puts every text of the web app in English and Spanish, its third the design system, the content security policy and the page check, its fourth the notes pages, and its fifth browser monitoring, which needs `@zigordev/rum` on npm. A product that copies the template before `@zigordev/auth` is on npm leaves out slice 3.
-
-Slice 7 needs the people of slice 3 and the notes pages of slice 5, so a product that leaves out either leaves out slice 7 too. A product that copies the template before `@zigordev/live` is on npm leaves out slice 7.
-
-Slice 6 carries the emails of slice 3, so a product that leaves out slice 3 leaves out slice 6 too. A product that leaves out slice 6 alone gets back the emails that slice 3 held in the API, and its sign-in then runs only on the laptop.
-
-Slice 8 is left out as "A product without a phone app" says below, not by putting its pull request back, because the phone app has grown a lot since it.
-
-### A product without a phone app
-
-A product with pages and no phone app drops the phone app and keeps the rest. Beyond the copy and the rename, it changes these by hand:
-
-| File                  | What changes                                                                                                                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/<name>-mobile`  | Not copied                                                                                                                                                                                                          |
-| `logo/made.json`      | Without the lines of `apps/<name>-mobile`. `zigordev logo` writes this record and never reads it, and run again it makes only the web app's files                                                                   |
-| `README.md`           | Without the phone app's own parts: its rows under "What it is built with", the section "The mobile app", its line under "The logo", and the lines that point at its screens, such as the account screen's test push |
-| `docs/user-manual.md` | Without the phone app's parts                                                                                                                                                                                       |
-| `pnpm-workspace.yaml` | No `mobile` catalog, and no entry for Expo or React Native, since the catalogs take exactly the dependencies in use                                                                                                 |
-
-The API keeps its parts for phones: the routes of "The phones for push", and sign-in's trust of the `<name>://` address. Without a phone app nothing calls them, and a phone app can come later without a change to the API. The pipeline runs the screen tests only for the app that `mobile-app:` names in `.github/workflows/ci.yml`, and the template's names none, so it needs no change.
-
-### A product with only an API
-
-A product without pages, such as `notifications`, drops the web app. Beyond the copy and the rename, it changes these by hand:
-
-| File                                                            | What changes                                                                                                                                                                                                                                                       |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/<name>-web`, `apps/<name>-mobile`                         | Not copied                                                                                                                                                                                                                                                         |
-| `docs/user-manual.md`                                           | Only the API's parts: the caller of the API and the critical paths of the API                                                                                                                                                                                      |
-| `logo/`                                                         | Not copied, and `sharp` and `@zigordev/tokens` leave the dev dependencies of `package.json`: without a web app or a phone app, no logo shows anywhere                                                                                                              |
-| `compose.yaml`, `compose.local.yaml`, `compose.production.yaml` | The web service goes. The API's rule becomes the product's host alone, without `PathPrefix(/api)`, so `/health` at the product's address is the API's own: the deploy's outside check asks that address, and the contract needs only that each rule names the host |
-| `.github/workflows/ci.yml`                                      | No `browser: true`, because without a web app there are no browser tests. No Deploy job until `platform` has the product's deploy target. Publish stays                                                                                                            |
-| `package.json`                                                  | The description, and the hint of `pnpm dev`, which names only `api`                                                                                                                                                                                                |
-| `compose.test.ts`                                               | The list of apps, the web image's block, the rules, the number of `tmpfs` mounts, and the sorted list of secrets                                                                                                                                                   |
-
-Without the web app's code, the coverage of branches comes close to the floor of 90%: notifications started at 91.2%. [notifications#1](https://github.com/zigordev/notifications/pull/1) shows every change.
 
 ## What is left for later
 
