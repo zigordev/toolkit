@@ -172,30 +172,14 @@ jobs:
           cat "$RUNNER_TEMP/affected.txt"
           tail -n 1 "$RUNNER_TEMP/affected.txt" >> "$GITHUB_OUTPUT"
 
-  lab:
-    name: Lab (iOS)
-    runs-on: macos-26
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Look at the phone at rest
-        run: |
-          udid="$(xcrun simctl list devices available --json | jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS")) | .value[] | select(.name == "iPhone 17 Pro")] | last | .udid')"
-          python3 -I trial/lab.py "$udid"
-
   screens-ios:
     name: Screens (iOS) ${{ matrix.copy }}
     needs: [mobile-changes]
-    if: false
+    if: inputs.mobile-app != ''
     strategy:
       fail-fast: false
       matrix:
-        copy: [1, 2, 3]
+        copy: [1, 2, 3, 4]
     runs-on: macos-26
     timeout-minutes: 90
     permissions:
@@ -215,6 +199,9 @@ jobs:
         with:
           working_directory: ${{ inputs.mobile-app }}
           install_args: node pnpm maestro
+
+      - name: Switch the Mac's search index off
+        run: sudo mdutil -a -i off > /dev/null
 
       - name: Start the simulator
         run: |
@@ -246,11 +233,25 @@ jobs:
         run: |
           echo 'ARCHS = arm64' > "$XCODE_XCCONFIG_FILE"
           xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
+          if [ "$COPY" = 3 ]; then
+            xcrun simctl shutdown "$SIMULATOR"
+          else
+            python3 -I trial/push.py "$SIMULATOR"
+            xcrun simctl spawn "$SIMULATOR" launchctl bootout user/foreground/com.apple.apsd
+          fi
+          date -u '+%H:%M:%S the build starts'
           pnpm --dir "$MOBILE_APP" exec expo run:ios --configuration Release --device generic --output "$RUNNER_TEMP/ios" --no-bundler
+          date -u '+%H:%M:%S the build is done'
+          if [ "$COPY" = 3 ]; then
+            xcrun simctl boot "$SIMULATOR"
+            xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
+            xcrun simctl spawn "$SIMULATOR" launchctl bootout user/foreground/com.apple.apsd
+          fi
           xcrun simctl install "$SIMULATOR" "$RUNNER_TEMP"/ios/*.app
-          [ "$COPY" = 3 ] || open -a Simulator --args -CurrentDeviceUDID "$SIMULATOR"
+          open -a Simulator --args -CurrentDeviceUDID "$SIMULATOR"
 
       - name: Stop the simulator's log streaming
+        if: matrix.copy != 4
         run: xcrun simctl spawn "$SIMULATOR" launchctl bootout system/com.apple.diagnosticd
 
       - name: Start the measurements
