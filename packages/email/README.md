@@ -63,6 +63,15 @@ pnpm add @zigordev/email
 pnpm add --save-dev react-email react react-dom
 ```
 
+Until `html-to-text` asks for `htmlparser2` 12, a repo also needs this line under `overrides` in its `pnpm-workspace.yaml`. React Email brings `domutils` 3.2.2 through those two, with six known flaws, and the Dependencies job fails a pull request that adds it. [The overrides in force](../../docs/handbook/dependency-updates.md#the-overrides-in-force) names the flaws:
+
+```yaml
+overrides:
+  htmlparser2>domutils: 4.1.2
+```
+
+No email changes with it, because `htmlparser2` calls `domutils` only to read news feeds.
+
 ```ts
 import { createElement as h } from 'react';
 import {
