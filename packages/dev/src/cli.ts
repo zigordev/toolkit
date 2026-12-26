@@ -5,6 +5,7 @@ import { contract } from './contract/run.ts';
 import { repoFiles } from './files.ts';
 import { firstPublish, type Interact } from './first-publish.ts';
 import { makeLogo, tools } from './logo/run.ts';
+import { newProduct, wantedFrom } from './new-product/run.ts';
 import { pack, plan, type Run } from './release.ts';
 import type { Finding, Rule } from './rule.ts';
 import { rulesWith } from './rules/index.ts';
@@ -34,6 +35,8 @@ function usage(rules: readonly Rule[]): string {
     '       zigordev contract',
     '       zigordev affected --base <commit> <folder...>',
     '       zigordev logo',
+    '       zigordev new-product <folder> --shown-name <name> --description <line> --logo <mark.svg>',
+    '                            [--phone] [--port <port>]',
     '',
     'check          With no rule, every rule runs. With files, the rules that read files read only those.',
     'sync           Links the shared rules and skills of @zigordev/dev into this repo, and copies',
@@ -49,9 +52,14 @@ function usage(rules: readonly Rule[]): string {
     '               files, the files they import from outside, the workspace packages they ship with,',
     '               mise.toml, or the packages they resolve to. A folder that holds no project counts',
     '               as itself. The last line, affected=true or affected=false, is for the pipeline.',
-    "logo           Makes every size of the product's logo from logo/mark.svg, in the colours of its",
-    '               main button: the browser tab, link preview and email header of each web app, and',
-    '               the icons and splash of each phone app. logo/made.json records what it wrote.',
+    "logo           Makes every size of the product's logo from logo/mark.svg, in the colours that",
+    "               @zigordev/tokens holds for the package's name: the browser tab, link preview and",
+    '               email header of each web app, and the icons and splash of each phone app.',
+    '               logo/made.json records what it wrote, and the logo rule reads that record.',
+    "new-product    Makes a new product in the folder, named after it: toolkit's template under the",
+    "               product's own name, with its root files, its docs and its logo's shape. Only a",
+    '               toolkit checkout that stands at a release runs it. --phone keeps the phone app.',
+    '               Without --port it takes the first one that no product beside the folder uses.',
     '',
     'Rules:',
     ...rules.map((rule) => `  ${rule.name.padEnd(13)}${rule.summary}`),
@@ -246,6 +254,20 @@ function reach(args: readonly string[], io: Io): number | undefined {
   }
 }
 
+function copyTemplate(args: readonly string[], io: Io): number | undefined {
+  const wanted = wantedFrom(args);
+  if (wanted === undefined) {
+    return undefined;
+  }
+  try {
+    newProduct(wanted, io);
+    return 0;
+  } catch (error) {
+    io.write(`zigordev new-product: ${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
+}
+
 async function drawLogo(io: Io): Promise<number> {
   try {
     await makeLogo(io.cwd, await tools(io.cwd), io.write);
@@ -285,6 +307,12 @@ export function main(argv: readonly string[], io: Io): number | Promise<number> 
   }
   if (command === 'logo' && rest.length === 0) {
     return drawLogo(io);
+  }
+  if (command === 'new-product') {
+    const code = copyTemplate(rest, io);
+    if (code !== undefined) {
+      return code;
+    }
   }
   if (command === 'contract' && rest.length === 0) {
     return contract({

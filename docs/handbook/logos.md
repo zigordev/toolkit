@@ -43,7 +43,7 @@ Eleven files in four formats, each with its platform's rules, drift apart when t
 5. Its details and gaps are at least 2.5 units wide, so it still reads at 16 pixels, in a browser tab. The command cannot judge this: look at the smallest tab icon.
 6. It reads as a flat silhouette, because Android shows the notification and themed icons that way.
 
-**The colours** come from `@zigordev/tokens`. The tile is the product's `color-accent-solid`, and the shape is drawn in its `color-accent-on`, as on the product's main button. `logo/logo.json` names the product, as in `{ "product": "gpool" }`. Without the file, the template's own colours apply.
+**The colours** come from `@zigordev/tokens`. The tile is the product's `color-accent-solid`, and the shape is drawn in its `color-accent-on`, as on the product's main button. The product is the `name` in the repo's `package.json`, such as `gpool`. While the tokens hold no colours for that name, the default ones apply, and the command says so. A repo whose name is not the product's names it in `logo/logo.json`, as in `{ "product": "gpool" }`.
 
 **The proportions** are the same for every product:
 
@@ -53,7 +53,7 @@ Eleven files in four formats, each with its platform's rules, drift apart when t
 - The shared-link picture fills 1,200 by 630 pixels with the tile colour and draws the shape at four sevenths of the height.
 - The splash and the notification icon draw the shape alone. The splash sits on the tile colour.
 
-**The record.** `logo/made.json` holds the version of these rules, the hash of the shape, the product, the colours and the hash of each file. A check can read it without sharp and tell when a file is missing, changed by hand or older than the shape.
+**The record.** `logo/made.json` holds the version of these rules, the hash of the shape, the product, the colours and the hash of each file. The `logo` rule of `zigordev check` reads it, with no need of sharp, in `pnpm check` and in CI. It fails when a product has no shape, when its shape is still the template's sample, and when a file is missing, changed by hand or older than the shape. It does not compare the colours with the tokens, because a new version of them would then stop every update of the packages. When another version of the command made the files, it only warns.
 
 **Where the apps show it.** The template's two apps show every file, and a product made from it keeps the same wiring:
 
@@ -65,13 +65,7 @@ Eleven files in four formats, each with its platform's rules, drift apart when t
 
 ## How to use it
 
-Gpool, for example, draws its shape, saves it as `logo/mark.svg`, and names itself in `logo/logo.json`:
-
-```json
-{ "product": "gpool" }
-```
-
-Then, at the root of its repo:
+Gpool, for example, draws its shape and saves it as `logo/mark.svg`. Then, at the root of its repo:
 
 ```bash
 pnpm exec zigordev logo
@@ -95,18 +89,19 @@ zigordev logo: logo/mark.svg in #0d1914, on #6fd7bd
 zigordev logo: 11 files written, and logo/made.json records them
 ```
 
-Commit the shape, `logo/logo.json`, `logo/made.json` and the files together.
+Commit the shape, `logo/made.json` and the files together.
 
 ## How to check that it works
 
-| Try this                                                        | What must happen                                              |
-| --------------------------------------------------------------- | ------------------------------------------------------------- |
-| Run `pnpm exec zigordev logo` twice                             | The second run writes the same files, and git shows no change |
-| Open the 16-pixel picture inside `favicon.ico`                  | The shape is still recognisable                               |
-| Move a point of the shape to 3, and run the command             | It refuses, and says how far the shape reaches                |
-| Add a `<text>` element to the shape, and run the command        | It refuses, and names the element                             |
-| Run the command in a repo without sharp in its dev dependencies | It says which package the folder lacks, and ends with code 1  |
-| Read the head of a page of the web app                          | It names the three icons, and a picture on the app's address  |
-| Build the phone app and start it                                | The splash and the home screen show the shape on its tile     |
+| Try this                                                               | What must happen                                              |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Run `pnpm exec zigordev logo` twice                                    | The second run writes the same files, and git shows no change |
+| Open the 16-pixel picture inside `favicon.ico`                         | The shape is still recognisable                               |
+| Move a point of the shape to 3, and run the command                    | It refuses, and says how far the shape reaches                |
+| Add a `<text>` element to the shape, and run the command               | It refuses, and names the element                             |
+| Run the command in a repo without sharp in its dev dependencies        | It says which package the folder lacks, and ends with code 1  |
+| Change a file it made by hand, and run `pnpm exec zigordev check logo` | It names the file, and ends with code 1                       |
+| Read the head of a page of the web app                                 | It names the three icons, and a picture on the app's address  |
+| Build the phone app and start it                                       | The splash and the home screen show the shape on its tile     |
 
-When the command refuses, its message names the rule that the shape breaks or the file that is missing. Fix the shape or the settings, and run it again. When the colours look wrong, check the product's name in `logo/logo.json` against the products of `@zigordev/tokens`.
+When the command refuses, its message names the rule that the shape breaks or the file that is missing. Fix the shape or the settings, and run it again. When the colours look wrong, check the name in `package.json`, or in `logo/logo.json` when the repo has one, against the products of `@zigordev/tokens`.

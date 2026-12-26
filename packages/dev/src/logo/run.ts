@@ -23,6 +23,7 @@ export type SharpModule = typeof Sharp;
 
 export interface Tools {
   readonly sharp: SharpModule;
+  readonly knows: (product: string) => boolean;
   readonly paint: (product: string | undefined) => Paint;
 }
 
@@ -34,14 +35,20 @@ interface TokensModule {
   }) => Readonly<Record<string, string | undefined>>;
 }
 
-interface App {
+export interface App {
   readonly dir: string;
   readonly kind: 'web' | 'mobile';
 }
 
-interface Output {
+interface Drawing {
+  readonly inner: string;
+  readonly paint: Paint;
+  readonly png: (svg: string, solid?: boolean) => Promise<Buffer>;
+}
+
+export interface Output {
   readonly path: string;
-  readonly make: () => Promise<Buffer>;
+  readonly make: (drawing: Drawing) => Promise<Buffer>;
 }
 
 function installed(root: string, name: string): boolean {
@@ -72,10 +79,12 @@ export async function tools(root: string): Promise<Tools> {
   }
   const sharp = ((await import(pathToFileURL(sharpPath).href)) as { default: SharpModule }).default;
   const tokens = (await import(pathToFileURL(tokensPath).href)) as TokensModule;
+  const knows = (product: string): boolean => Object.hasOwn(tokens.nativeTokens, product);
   return {
     sharp,
+    knows,
     paint: (product) => {
-      if (product !== undefined && !Object.hasOwn(tokens.nativeTokens, product)) {
+      if (product !== undefined && !knows(product)) {
         throw new Error(
           `logo/logo.json names the product "${product}", and @zigordev/tokens has no colours for it`
         );
@@ -93,10 +102,19 @@ export async function tools(root: string): Promise<Tools> {
   };
 }
 
-function productOf(root: string): string | undefined {
-  const path = join(root, 'logo', 'logo.json');
+export function nameOf(root: string): string | undefined {
+  const path = join(root, 'package.json');
   if (!existsSync(path)) {
     return undefined;
+  }
+  return (JSON.parse(readFileSync(path, 'utf8')) as { readonly name?: string }).name;
+}
+
+function productOf(root: string, knows: Tools['knows']): string | undefined {
+  const path = join(root, 'logo', 'logo.json');
+  if (!existsSync(path)) {
+    const name = nameOf(root);
+    return name !== undefined && knows(name) ? name : undefined;
   }
   let settings: { readonly product?: unknown };
   try {
@@ -110,7 +128,7 @@ function productOf(root: string): string | undefined {
   return settings.product;
 }
 
-function appsOf(root: string): App[] {
+export function appsOf(root: string): App[] {
   const folder = join(root, 'apps');
   if (!existsSync(folder)) {
     return [];
@@ -176,43 +194,48 @@ async function bounds(sharp: SharpModule, inner: string): Promise<void> {
   }
 }
 
-type Render = (svg: string, solid?: boolean) => Promise<Buffer>;
+function tab({ inner, paint }: Drawing, size?: number): string {
+  return onTile(
+    inner,
+    paint,
+    size === undefined
+      ? { scale: tabScale, radius: corner }
+      : { size, scale: tabScale, radius: corner }
+  );
+}
 
-function outputs(root: string, app: App, inner: string, paint: Paint, png: Render): Output[] {
+export function outputs(root: string, app: App): Output[] {
   if (app.kind === 'web') {
     const pages = existsSync(join(root, app.dir, 'src', 'app'))
       ? `${app.dir}/src/app`
       : `${app.dir}/app`;
-    const tab = (size?: number) =>
-      onTile(
-        inner,
-        paint,
-        size === undefined
-          ? { scale: tabScale, radius: corner }
-          : { size, scale: tabScale, radius: corner }
-      );
     return [
-      { path: `${pages}/icon.svg`, make: async () => Buffer.from(`${tab()}\n`) },
+      { path: `${pages}/icon.svg`, make: async (drawing) => Buffer.from(`${tab(drawing)}\n`) },
       {
         path: `${pages}/favicon.ico`,
-        make: async () =>
+        make: async (drawing) =>
           icon(
             await Promise.all(
-              [16, 32, 48].map(async (size) => ({ size, png: await png(tab(size)) }))
+              [16, 32, 48].map(async (size) => ({
+                size,
+                png: await drawing.png(tab(drawing, size)),
+              }))
             )
           ),
       },
       {
         path: `${pages}/apple-icon.png`,
-        make: () => png(onTile(inner, paint, { size: 180, scale: homeScale, radius: 0 }), true),
+        make: ({ inner, paint, png }) =>
+          png(onTile(inner, paint, { size: 180, scale: homeScale, radius: 0 }), true),
       },
       {
         path: `${pages}/opengraph-image.png`,
-        make: () => png(banner(inner, paint, 1200, 630), true),
+        make: ({ inner, paint, png }) => png(banner(inner, paint, 1200, 630), true),
       },
       {
         path: `${app.dir}/public/logo/email.png`,
-        make: () => png(onTile(inner, paint, { size: 144, scale: homeScale, radius: corner })),
+        make: ({ inner, paint, png }) =>
+          png(onTile(inner, paint, { size: 144, scale: homeScale, radius: corner })),
       },
     ];
   }
@@ -220,26 +243,33 @@ function outputs(root: string, app: App, inner: string, paint: Paint, png: Rende
   return [
     {
       path: `${assets}/icon.png`,
-      make: () => png(onTile(inner, paint, { size: 1024, scale: homeScale, radius: 0 }), true),
+      make: ({ inner, paint, png }) =>
+        png(onTile(inner, paint, { size: 1024, scale: homeScale, radius: 0 }), true),
     },
     {
       path: `${assets}/adaptive-icon.png`,
-      make: () => png(alone(inner, paint.ink, 1024, androidScale)),
+      make: ({ inner, paint, png }) => png(alone(inner, paint.ink, 1024, androidScale)),
     },
     {
       path: `${assets}/monochrome-icon.png`,
-      make: () => png(alone(inner, '#ffffff', 1024, androidScale)),
+      make: ({ inner, png }) => png(alone(inner, '#ffffff', 1024, androidScale)),
     },
-    { path: `${assets}/splash-icon.png`, make: () => png(alone(inner, paint.ink, 1024, 1)) },
-    { path: `${assets}/notification-icon.png`, make: () => png(alone(inner, '#ffffff', 96, 1)) },
+    {
+      path: `${assets}/splash-icon.png`,
+      make: ({ inner, paint, png }) => png(alone(inner, paint.ink, 1024, 1)),
+    },
+    {
+      path: `${assets}/notification-icon.png`,
+      make: ({ inner, png }) => png(alone(inner, '#ffffff', 96, 1)),
+    },
     {
       path: `${assets}/colours.json`,
-      make: async () => Buffer.from(`${JSON.stringify(paint, null, 2)}\n`),
+      make: async ({ paint }) => Buffer.from(`${JSON.stringify(paint, null, 2)}\n`),
     },
   ];
 }
 
-function hash(data: Buffer): string {
+export function hash(data: Buffer): string {
   return createHash('sha256').update(data).digest('hex');
 }
 
@@ -256,7 +286,7 @@ export async function makeLogo(
   }
   const source = readFileSync(markPath);
   const inner = readMark(source.toString('utf8'));
-  const product = productOf(root);
+  const product = productOf(root, tools.knows);
   const paint = tools.paint(product);
   await bounds(tools.sharp, inner);
   const apps = appsOf(root);
@@ -265,17 +295,26 @@ export async function makeLogo(
       'found no app to make it for. It looks for apps/*/package.json that need next or expo'
     );
   }
-  const png: Render = (svg, solid = false) => {
-    const picture = tools.sharp(Buffer.from(svg));
-    return (solid ? picture.removeAlpha() : picture)
-      .png({ compressionLevel: 9, adaptiveFiltering: false })
-      .toBuffer();
+  const drawing: Drawing = {
+    inner,
+    paint,
+    png: (svg, solid = false) => {
+      const picture = tools.sharp(Buffer.from(svg));
+      return (solid ? picture.removeAlpha() : picture)
+        .png({ compressionLevel: 9, adaptiveFiltering: false })
+        .toBuffer();
+    },
   };
+  if (product === undefined) {
+    write(
+      `zigordev logo: @zigordev/tokens has no colours for ${nameOf(root) ?? 'this product'}, so the logo wears the default ones\n`
+    );
+  }
   write(`zigordev logo: logo/mark.svg in ${paint.ink}, on ${paint.tile}\n`);
   const files: Record<string, string> = {};
   for (const app of apps) {
-    for (const output of outputs(root, app, inner, paint, png)) {
-      const data = await output.make();
+    for (const output of outputs(root, app)) {
+      const data = await output.make(drawing);
       const path = join(root, output.path);
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, data);

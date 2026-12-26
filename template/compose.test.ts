@@ -424,4 +424,11 @@ describe('the secrets of production', () => {
     );
     expect(Object.values(example).every((value) => value === '')).toBe(true);
   });
+
+  it('are all named on the page that says how the owner stores them', () => {
+    const example = parseEnv(readFileSync(`${folder}.env.production.example`, 'utf8'));
+    const page = readFileSync(`${folder}docs/cloud-first-deploy.md`, 'utf8');
+
+    expect(Object.keys(example).filter((name) => !page.includes(name))).toEqual([]);
+  });
 });
