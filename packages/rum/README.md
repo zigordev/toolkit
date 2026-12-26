@@ -71,6 +71,7 @@ Names follow the log events' form, `area.what_happened`. A name missing from `in
 - `pnpm exec vitest run --project rum` runs the filter's tests and the start's, in Node.
 - The template's page check, which `pnpm test:browser` runs, starts the web app with browser monitoring on, takes what Faro posts, and checks that it names the app and carries no query from the address, under the content security policy.
 - Once the shared services have the receiver, Grafana's Explore shows the browser's lines in Loki under the app's name, and its traces in Tempo beside the API's.
+- Platform's dashboard Browsers, in the folder `zigordev`, shows them for the app picked at its top: the visits, the pages opened, the page speed and the browser errors. The laptop's Grafana has it from the first `@zigordev/stack` release after 1.19.1.
 
 | What you see                                        | Why                                                                                    | What to do                                         |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------- |
