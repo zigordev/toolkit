@@ -27,11 +27,12 @@ Creating a repo waits for the owner. Settle these first, one at a time, with a p
 2. **The repo.** `gh repo create zigordev/<name> --public --add-readme --description "<the line>"`. The README gives `main` its first commit, so the first pull request has a base. Note its id, `gh api repos/zigordev/<name> --jq .id`, for platform.
 3. **The clone,** in the workspace folder, beside toolkit. Set `git config user.name zigordev` and `git config user.email zigordev@gmail.com` in it, and read both back in a command of their own. Then `git switch -c feat/<name>-from-the-template origin/main` and `git branch --unset-upstream`: the repo has no ruleset and no hooks yet, so a bare `git push` could reach `main`.
 4. **The release.** `gh release list --repo zigordev/toolkit --limit 1` names the newest one. npm lags a few minutes behind it, so wait until `npm view @zigordev/dev version` prints it too.
-5. **The copy.** Clone toolkit at that release into the scratchpad, never into the workspace, and run the command from there in the workspace folder. Add `--phone` for a phone app:
+5. **The copy.** Clone toolkit at that release into the scratchpad, never into the workspace. Run the command inside that clone, because `mise x` takes the version of Node.js from there, and write the product's folder and the shape as full paths. Add `--phone` for a phone app:
 
    ```bash
    git clone --depth 1 --branch vX.Y.Z https://github.com/zigordev/toolkit.git <scratchpad>/toolkit
-   node <scratchpad>/toolkit/packages/dev/bin/zigordev.js new-product <name> --shown-name "<Name>" --description "<the line>" --logo <mark.svg>
+   cd <scratchpad>/toolkit
+   mise x -- node packages/dev/bin/zigordev.js new-product <workspace>/<name> --shown-name "<Name>" --description "<the line>" --logo <mark.svg>
    ```
 
 6. **The first check.** Run the commands it prints, in the product's folder. When Testcontainers finds no Docker, set `DOCKER_HOST` on the command: on OrbStack it is `unix://$HOME/.orbstack/run/docker.sock`. Nothing should need a change by hand. When something does, the template or the command is at fault: fix it there, not only here.

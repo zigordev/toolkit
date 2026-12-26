@@ -1,7 +1,17 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+
+const { engines } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const needed = Number.parseInt(engines.node.replace(/\D+/, ''), 10);
+
+if (Number.parseInt(process.versions.node, 10) < needed) {
+  process.stderr.write(
+    `zigordev needs Node.js ${needed} or newer, and this is ${process.versions.node}. Inside a repo, "mise x --" before the command brings the right one\n`
+  );
+  process.exit(1);
+}
 
 const source = new URL('../src/cli.ts', import.meta.url);
 const entry = existsSync(fileURLToPath(source))

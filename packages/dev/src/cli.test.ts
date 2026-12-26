@@ -220,6 +220,20 @@ describe('the zigordev command', () => {
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('a.ts:1  comments  a comment: "one"');
   });
+
+  it('says which Node.js it needs when its launcher runs on an older one', () => {
+    const launcher = fileURLToPath(new URL('../bin/zigordev.js', import.meta.url));
+    const older =
+      "data:text/javascript,Object.defineProperty(process,'versions',{value:{...process.versions,node:'20.20.0'}})";
+    const result = spawnSync(process.execPath, ['--import', older, launcher, 'check'], {
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toBe(
+      'zigordev needs Node.js 26 or newer, and this is 20.20.0. Inside a repo, "mise x --" before the command brings the right one\n'
+    );
+  });
 });
 
 describe('the logo command', () => {
