@@ -18,6 +18,7 @@ let asked: (string | undefined)[] = [];
 
 const stub: Tools = {
   sharp,
+  knows: (product) => product === 'gpool',
   paint: (product) => {
     asked.push(product);
     return paint;
@@ -97,7 +98,10 @@ describe('makeLogo', () => {
       expect(createHash('sha256').update(file(path)).digest('hex')).toBe(hash);
     }
     expect(asked).toEqual([undefined]);
-    expect(output.split('\n')[0]).toBe('zigordev logo: logo/mark.svg in #0b181c, on #b7a1f5');
+    expect(output.split('\n').slice(0, 2)).toEqual([
+      'zigordev logo: @zigordev/tokens has no colours for this product, so the logo wears the default ones',
+      'zigordev logo: logo/mark.svg in #0b181c, on #b7a1f5',
+    ]);
     expect(output).toContain('  apps/web/src/app/icon.svg\n');
     expect(output).toContain('zigordev logo: 11 files written, and logo/made.json records them\n');
   });
@@ -178,6 +182,35 @@ describe('makeLogo', () => {
     expect(output).toContain('zigordev logo: 5 files written');
   });
 
+  it("takes the colours of the product by the package's name, once the tokens hold them", async () => {
+    const root = product({
+      'package.json': JSON.stringify({ name: 'gpool' }),
+      'logo/mark.svg': square,
+      'apps/web/package.json': web,
+    });
+
+    await makeLogo(root, stub, write);
+
+    expect(asked).toEqual(['gpool']);
+    expect(JSON.parse(file('logo/made.json').toString('utf8'))).toMatchObject({ product: 'gpool' });
+    expect(output).not.toContain('has no colours for');
+  });
+
+  it('says that a product without colours of its own wears the default ones', async () => {
+    const root = product({
+      'package.json': JSON.stringify({ name: 'my-shop' }),
+      'logo/mark.svg': square,
+      'apps/web/package.json': web,
+    });
+
+    await makeLogo(root, stub, write);
+
+    expect(asked).toEqual([undefined]);
+    expect(output.split('\n')[0]).toBe(
+      'zigordev logo: @zigordev/tokens has no colours for my-shop, so the logo wears the default ones'
+    );
+  });
+
   it('accepts a shape that reaches a quarter of a unit past the area', async () => {
     const root = product({
       'logo/mark.svg': square.replace('M6 6h36v36H6z', 'M5.8 5.8h36.4v36.4H5.8z'),
@@ -251,6 +284,7 @@ describe('tools', () => {
     expect(typeof found.sharp).toBe('function');
     expect(found.paint(undefined)).toEqual({ tile: '#b7a1f5', ink: '#0b181c' });
     expect(found.paint('gpool')).toEqual({ tile: '#6fd7bd', ink: '#0d1914' });
+    expect([found.knows('gpool'), found.knows('kini')]).toEqual([true, false]);
     expect(() => found.paint('kini')).toThrow(
       'logo/logo.json names the product "kini", and @zigordev/tokens has no colours for it'
     );
