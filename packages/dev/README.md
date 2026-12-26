@@ -40,6 +40,7 @@ The command exists for the rules that no ready-made tool checks. A rule that onl
 | `flags`       | Every flag in a `flags.json` carries a removal date, `metadata.removeBy`, and none has passed it                                                                              |
 | `identity`    | The repo is set up to commit as zigordev, and every commit that `main` on GitHub does not have yet was made as zigordev                                                       |
 | `links`       | Every link from one Markdown file to another file leads somewhere                                                                                                             |
+| `logo`        | Every web app and phone app shows the product's own logo: its shape is there and is not the template's sample, and each file that `zigordev logo` makes matches it            |
 | `migrations`  | A migration that a pull request adds and that deletes data waits for the owner's label `destructive-migration`. In CI it fails without the label. On the laptop it only warns |
 | `scripts`     | `package.json` has the standard scripts, and the local stack scripts too when the repo has a `compose.yaml`                                                                   |
 | `shared`      | The shared rules and skills are links to this package, and every other shared file matches its copy here                                                                      |
@@ -176,9 +177,9 @@ affected=true
 
 ### The logo command
 
-`zigordev logo` makes every size of the product's logo from one shape, `logo/mark.svg`, as [record 0082](../../docs/adr/0082-every-app-shows-its-products-logo-made-from-one-shape.md) says. It puts the shape on a tile in the colours of the product's main button, read from `@zigordev/tokens`, and writes the files that each web app and each phone app of the repo needs. A web app is a folder under `apps/` whose `package.json` needs `next`, and a phone app one that needs `expo`. [Logos](../../docs/handbook/logos.md) holds the drawing rules and says where each file shows.
+`zigordev logo` makes every size of the product's logo from one shape, `logo/mark.svg`, as [record 0082](../../docs/adr/0082-every-app-shows-its-products-logo-made-from-one-shape.md) says. It puts the shape on a tile in the colours of the product's main button, read from `@zigordev/tokens` by the name of the repo's `package.json`, and writes the files that each web app and each phone app of the repo needs. A name without colours of its own gets the default ones, and the command says so. A web app is a folder under `apps/` whose `package.json` needs `next`, and a phone app one that needs `expo`. [Logos](../../docs/handbook/logos.md) holds the drawing rules and says where each file shows.
 
-It loads sharp and `@zigordev/tokens` from the repo's own `node_modules`, so the repo lists both among its dev dependencies. It records what it wrote in `logo/made.json`, and the files are committed. It ends with code 1, and says why, when the shape breaks a drawing rule or something is missing:
+It loads sharp and `@zigordev/tokens` from the repo's own `node_modules`, so the repo lists both among its dev dependencies. It records what it wrote in `logo/made.json`, and the files are committed. The `logo` rule reads that record, so `pnpm check` fails on a shape that changed without a run of the command, on a file changed by hand, and on the template's sample shape in a product. It ends with code 1, and says why, when the shape breaks a drawing rule or something is missing:
 
 ```text
 zigordev logo: logo/mark.svg reaches from 2.0 to 42.0 across and 6.0 to 42.0 down. Keep it inside 6 to 42, so it fits every tile and Android's safe zone
