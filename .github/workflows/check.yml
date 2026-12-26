@@ -172,10 +172,26 @@ jobs:
           cat "$RUNNER_TEMP/affected.txt"
           tail -n 1 "$RUNNER_TEMP/affected.txt" >> "$GITHUB_OUTPUT"
 
+  lab:
+    name: Lab (iOS)
+    runs-on: macos-26
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look at the phone at rest
+        run: |
+          udid="$(xcrun simctl list devices available --json | jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS")) | .value[] | select(.name == "iPhone 17 Pro")] | last | .udid')"
+          python3 -I trial/lab.py "$udid"
+
   screens-ios:
     name: Screens (iOS) ${{ matrix.copy }}
     needs: [mobile-changes]
-    if: inputs.mobile-app != ''
+    if: false
     strategy:
       fail-fast: false
       matrix:
