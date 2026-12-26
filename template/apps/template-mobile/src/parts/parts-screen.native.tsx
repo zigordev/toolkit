@@ -78,9 +78,11 @@ function Gallery({ mode }: { readonly mode: ThemeMode }) {
             {`${parts.length} parts of @zigordev/ui-native, in ${shown}`}
           </Text>
         </View>
-        <Button size="sm" variant="soft" onPress={next} testID="next-part">
-          Next part
-        </Button>
+        <View testID={`part-${current + 1}-shown`} collapsable={false}>
+          <Button size="sm" variant="soft" onPress={next} testID="next-part">
+            Next part
+          </Button>
+        </View>
       </View>
       <ScrollView
         ref={scroller}
