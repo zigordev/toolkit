@@ -254,10 +254,10 @@ async function eventually<T>(what: string, find: () => T | undefined): Promise<T
   throw new Error(`${what} did not come within 20 seconds`);
 }
 
-function requestFor(template: string, to: string): Promise<EmailRequestedEvent> {
-  return eventually(`the ${template} request to ${to}`, () =>
+function requestFor(kind: string, to: string): Promise<EmailRequestedEvent> {
+  return eventually(`the ${kind} request to ${to}`, () =>
     notifications.requests.findLast(
-      (request) => request.data.tags.template === template && request.data.to.email === to
+      (request) => request.data.tags.template === kind && request.data.to.email === to
     )
   );
 }

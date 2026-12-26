@@ -51,7 +51,7 @@ describe('the root layout', () => {
     const html = await layout('page');
 
     expect(html).toMatch(
-      /^<html lang="en" data-mode="system"><head><link rel="preload" as="image" href="\/icon.svg"\/><\/head><body><div class="ds-app-shell">/
+      /^<html lang="en" data-product="template" data-mode="system"><head><link rel="preload" as="image" href="\/icon.svg"\/><\/head><body><div class="ds-app-shell">/
     );
     expect(html).toContain(
       `<a class="ds-skip-link" href="#main">${asHtml(t('app.skipToContent'))}</a>`
@@ -119,10 +119,14 @@ describe('the root layout', () => {
 
   it('draws the page in the mode the person chose, and in the system setting otherwise', async () => {
     request.mode = 'dark';
-    expect(await layout('page')).toMatch(/^<html lang="en" data-mode="dark">/);
+    expect(await layout('page')).toMatch(
+      /^<html lang="en" data-product="template" data-mode="dark">/
+    );
 
     request.mode = 'sepia';
-    expect(await layout('page')).toMatch(/^<html lang="en" data-mode="system">/);
+    expect(await layout('page')).toMatch(
+      /^<html lang="en" data-product="template" data-mode="system">/
+    );
   });
 
   it('says it all in Spanish when Spanish is chosen', async () => {
@@ -131,7 +135,7 @@ describe('the root layout', () => {
 
     const html = await layout('página');
 
-    expect(html).toMatch(/^<html lang="es" data-mode="system">/);
+    expect(html).toMatch(/^<html lang="es" data-product="template" data-mode="system">/);
     expect(html).toContain(`hidden="">${asHtml(t('language.label'))}</span>`);
     expect(html).toContain(
       `class="ds-language-selector__current" lang="es">${asHtml(t('language.es'))}</span>`

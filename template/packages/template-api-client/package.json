@@ -2,7 +2,7 @@
   "name": "template-api-client",
   "version": "0.0.0",
   "private": true,
-  "description": "The typed client of the template's API, generated from its OpenAPI file and sent with openapi-fetch",
+  "description": "The typed client of template-api, generated from its OpenAPI file and sent with openapi-fetch",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
