@@ -233,8 +233,12 @@ function Facts() {
         label="Code"
         value={
           <a href="https://example.com/code">
-            example.com/code
-            <Icon name="arrow-up-right" />
+            example.com/components/
+            <wbr />
+            <span style={{ whiteSpace: 'nowrap' }}>
+              descriptionlist
+              <Icon name="arrow-up-right" />
+            </span>
           </a>
         }
       />
@@ -250,6 +254,26 @@ function borderOf(element: HTMLElement, side: 'Top' | 'Bottom' | 'Left') {
     width: style.getPropertyValue(`border-${side.toLowerCase()}-width`),
     color: style.getPropertyValue(`border-${side.toLowerCase()}-color`),
   };
+}
+
+function textBox(element: HTMLElement): DOMRect {
+  const range = document.createRange();
+  range.selectNodeContents(element.childNodes[0] ?? element);
+  return range.getBoundingClientRect();
+}
+
+async function expectIconAfterTheLastWord(link: HTMLElement) {
+  const start = textBox(link);
+  const word = textBox(one(link, 'span'));
+  const icon = box(one(link, '.ds-icon'));
+  await expect(word.top).toBeGreaterThanOrEqual(start.bottom);
+  await expect(word.left).toBeCloseTo(start.left, 0);
+  await expect(icon.left - word.right).toBeCloseTo(
+    Number.parseFloat(tokenValue('margin-left', '--ds-space-1')),
+    0
+  );
+  await expect(icon.top).toBeGreaterThanOrEqual(word.top);
+  await expect(icon.bottom).toBeLessThanOrEqual(word.bottom);
 }
 
 async function expectHairline(element: HTMLElement, side: 'Top' | 'Bottom' | 'Left') {
@@ -353,6 +377,7 @@ export const FactsOnAComputer: Story = {
         tokenValue('padding-left', '--ds-space-5')
       );
     }
+    await expectIconAfterTheLastWord(one(itemOf(canvasElement, 'Code').value, 'a'));
     await expectNoSidewaysScroll();
   },
 };

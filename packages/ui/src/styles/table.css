@@ -183,6 +183,10 @@
       min-inline-size: 0;
       overflow-wrap: anywhere;
     }
+
+    .ds-table[data-layout="stack"] .ds-table__cell[data-prose] .ds-table__value {
+      flex-basis: 100%;
+    }
   }
 
   @media (forced-colors: active) {

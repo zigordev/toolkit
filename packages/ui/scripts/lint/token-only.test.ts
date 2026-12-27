@@ -122,6 +122,7 @@ describe('the CSS sources', () => {
     ['card.css', 'ds.components'],
     ['list.css', 'ds.components'],
     ['entry-list.css', 'ds.components'],
+    ['flow-map.css', 'ds.components'],
     ['disclosure.css', 'ds.components'],
     ['hero.css', 'ds.components'],
     ['avatar.css', 'ds.components'],

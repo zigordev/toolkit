@@ -67,6 +67,14 @@ export { EmptyState } from './empty-state/empty-state.tsx';
 export type { EntryItemProps, EntryListProps } from './entry-list/entry-list.tsx';
 export { EntryItem, EntryList } from './entry-list/entry-list.tsx';
 export type {
+  FlowMapFlow,
+  FlowMapPiece,
+  FlowMapPlace,
+  FlowMapProps,
+  FlowMapStep,
+} from './flow-map/flow-map.tsx';
+export { FlowMap } from './flow-map/flow-map.tsx';
+export type {
   GroupSwitcherProps,
   SwitcherGroup,
   SwitcherStatus,
@@ -105,6 +113,7 @@ export type {
   PageHeaderSize,
   PageSectionLayout,
   PageSectionProps,
+  PageSectionSize,
   PageSectionVariant,
 } from './page/page.tsx';
 export { PageHeader, PageSection } from './page/page.tsx';
