@@ -193,7 +193,8 @@ The package on npm holds no template, so the command runs from a toolkit checkou
 
 ```bash
 git clone --depth 1 --branch vX.Y.Z https://github.com/zigordev/toolkit.git toolkit
-node toolkit/packages/dev/bin/zigordev.js new-product my-shop --shown-name "My shop" --description "A shop for hand-made goods" --logo mark.svg
+cd toolkit
+mise x -- node packages/dev/bin/zigordev.js new-product ../my-shop --shown-name "My shop" --description "A shop for hand-made goods" --logo ../mark.svg
 ```
 
 | Part            | What it says                                                                                                                                                                    |
@@ -205,7 +206,7 @@ node toolkit/packages/dev/bin/zigordev.js new-product my-shop --shown-name "My s
 | `--phone`       | Keeps the phone app. Without it, the copy has an API and a web app, and no word about a phone app                                                                               |
 | `--port`        | The port of the product's PostgreSQL on the laptop. Without it, the command takes the first one from 5434 up that no product beside the folder uses and that nothing listens on |
 
-It checks everything first and writes last, so a refused run leaves nothing behind. It needs no `pnpm install` before it, only Node.js at the version that `mise.toml` names.
+It checks everything first and writes last, so a refused run leaves nothing behind. It needs no `pnpm install` before it, only Node.js at the version that `mise.toml` names. `mise x` brings that version when the command runs inside the checkout. An older Node.js cannot start `zigordev` at all, and the launcher then says which version it needs.
 
 The copy starts with this checkout's whole `pnpm-lock.yaml`. The product's first `pnpm install` keeps the versions in it and drops what the product does not use.
 

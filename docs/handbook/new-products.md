@@ -71,10 +71,10 @@ A test in toolkit makes both kinds of copy from the template at every check. So 
 
 Ask Claude Code for a new product. The `new-product` skill holds the nine steps with their commands, and asks the owner for everything at the start. The logo and the colours are part of that first yes, because the first page should already look like the product. After the copy, the page `docs/cloud-first-deploy.md` in the product's repo lists what is still missing until it is live, and each pull request that brings a step writes its date there.
 
-The copy itself is one command, here for a shop with no phone app:
+The copy itself is one command, run inside a clone of toolkit at a release, whose Node.js it uses. Here it makes a shop with no phone app, beside that clone:
 
 ```bash
-node <toolkit at a release>/packages/dev/bin/zigordev.js new-product my-shop --shown-name "My shop" --description "A shop for hand-made goods" --logo mark.svg
+mise x -- node packages/dev/bin/zigordev.js new-product ../my-shop --shown-name "My shop" --description "A shop for hand-made goods" --logo ../mark.svg
 ```
 
 It ends with the commands that come next, from `pnpm install` to the first `pnpm check`. [Its part in the README of `@zigordev/dev`](../../packages/dev/README.md#the-new-product-command) explains each option.
