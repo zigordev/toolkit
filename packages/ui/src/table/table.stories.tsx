@@ -104,6 +104,7 @@ const runs = [
     pair: 'BTC/USDT',
     state: <Pill tone="success">Paper, running</Pill>,
     profit: '+128.40 USDT',
+    note: 'Trades on paper only.',
   },
   {
     id: 11,
@@ -111,6 +112,7 @@ const runs = [
     pair: 'ETH/USDT',
     state: <Pill tone="neutral">Stopped</Pill>,
     profit: '−42.10 USDT',
+    note: 'It lost more in one day than its limit allows, so it stopped by itself.',
   },
   {
     id: 9,
@@ -118,6 +120,7 @@ const runs = [
     pair: 'SOL/USDT',
     state: <Pill tone="warning">Paused</Pill>,
     profit: '+3.05 USDT',
+    note: 'Paused by hand.',
   },
 ];
 
@@ -132,6 +135,7 @@ function Runs() {
             <TableHeaderCell>Pair</TableHeaderCell>
             <TableHeaderCell>State</TableHeaderCell>
             <TableHeaderCell numeric>Profit or loss</TableHeaderCell>
+            <TableHeaderCell>Note</TableHeaderCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -145,6 +149,9 @@ function Runs() {
               <TableCell label="State">{run.state}</TableCell>
               <TableCell numeric label="Profit or loss">
                 {run.profit}
+              </TableCell>
+              <TableCell prose label="Note">
+                {run.note}
               </TableCell>
             </TableRow>
           ))}
@@ -281,9 +288,9 @@ export const Stacked: Story = {
   render: () => <Runs />,
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('table', { name: 'Runs' })).toBeVisible();
-    await expect(canvas.getAllByRole('columnheader')).toHaveLength(5);
+    await expect(canvas.getAllByRole('columnheader')).toHaveLength(6);
     await expect(canvas.getAllByRole('rowheader')).toHaveLength(3);
-    await expect(canvas.getAllByRole('cell')).toHaveLength(12);
+    await expect(canvas.getAllByRole('cell')).toHaveLength(15);
     await expect(box(one(canvasElement, 'thead')).height).toBeLessThanOrEqual(hairline());
 
     const card = one(canvasElement, '.ds-card');
@@ -305,11 +312,13 @@ export const Stacked: Story = {
           contentEnd(row) + 0.5
         );
       }
-      const [, pair, , profit] = cells;
-      if (!pair || !profit) throw new Error('A cell is missing');
+      const [, pair, , profit, note] = cells;
+      if (!pair || !profit || !note) throw new Error('A cell is missing');
       await expect(box(one(pair, '.ds-table__value')).right).toBeCloseTo(contentEnd(row), 0);
       await expect(box(one(profit, '.ds-table__value')).right).toBeCloseTo(contentEnd(row), 0);
       await expect(box(one(pair, '.ds-table__value')).left).toBeGreaterThan(contentStart(row) + 8);
+      await expect(box(one(note, '.ds-table__value')).left).toBeCloseTo(contentStart(row), 0);
+      await expect(box(one(note, '.ds-table__value')).top).toBeGreaterThan(box(note).top + 8);
       if (index > 0) {
         await expect(getComputedStyle(row).borderTopWidth).toBe(`${hairline()}px`);
         await expect(getComputedStyle(row).borderTopColor).toBe(
