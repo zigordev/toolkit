@@ -275,11 +275,14 @@ describe('the new-product command', () => {
       cwd: box.root,
       env: {},
       shared: join(toolkit, 'packages/dev/shared'),
-      run: (command, args) => ({
-        status: command === 'git' ? 0 : 1,
-        stdout: args[0] === 'status' ? '' : 'v1.114.0\n',
-        stderr: '',
-      }),
+      run: (command, args) => {
+        const answers: Readonly<Record<string, string>> = {
+          npm: '1.114.0\n',
+          git: args[0] === 'status' ? '' : 'v1.114.0\n',
+        };
+        const stdout = answers[command];
+        return { status: stdout === undefined ? 1 : 0, stdout: stdout ?? '', stderr: '' };
+      },
       interact: () => 1,
       atTerminal: false,
       write: (text) => {
