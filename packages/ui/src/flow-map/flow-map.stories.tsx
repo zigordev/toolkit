@@ -310,7 +310,13 @@ export const InTheNarrowestColumn: Story = {
   ],
   play: async ({ canvasElement }) => {
     await expectAsPlanned(canvasElement, 'narrow');
-    await expectWholeNames(boardOf(canvasElement, 'narrow'));
+    const board = boardOf(canvasElement, 'narrow');
+    await expectWholeNames(board);
+    const name = one(pieceNamed(board, 'Image'), '.ds-flow-map__name');
+    const { height } = box(name);
+    name.textContent = 'Components';
+    await expect(box(name).height).toBe(height);
+    name.textContent = 'Image';
     await expect(box(one(canvasElement, '.ds-flow-map__choice')).width).toBeLessThanOrEqual(288);
     await expectNoSidewaysScroll();
     settle();

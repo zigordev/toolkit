@@ -142,6 +142,10 @@
     overflow-wrap: anywhere;
   }
 
+  .ds-flow-map__board[data-layout="narrow"] .ds-flow-map__name {
+    letter-spacing: calc(var(--ds-font-tracking-tight) * 1em);
+  }
+
   .ds-flow-map__piece[data-lit] {
     border-color: var(--ds-color-accent-border-strong);
     background-color: var(--ds-color-accent-soft);
