@@ -34,6 +34,7 @@ interface World {
   agentSilent: boolean;
   health: Answer;
   unhealthyAnswers: number;
+  failedChecks: number;
   movedAnswersAfter: number;
   bareStates: string[];
   received: Received[][];
@@ -127,6 +128,7 @@ beforeEach(() => {
     agentSilent: false,
     health: healthy,
     unhealthyAnswers: 0,
+    failedChecks: 0,
     movedAnswersAfter: 0,
     bareStates: ['exited 1'],
     received: [sent('gpool-api', 'gpool-web')],
@@ -213,7 +215,14 @@ const docker: Run = (command, args) => {
   }
   if (call.startsWith(`exec ${container} /bin/sh -c `)) {
     const drains = call.includes('/tmp/drain') && !world.drainIgnored;
-    return world.drained.has(container) && drains ? failed('') : ok;
+    if (world.drained.has(container) && drains) {
+      return failed('');
+    }
+    if (world.failedChecks > 0) {
+      world.failedChecks -= 1;
+      return failed('');
+    }
+    return ok;
   }
   if (call.startsWith(`exec ${container} wget `)) {
     return ok;
@@ -672,6 +681,26 @@ describe('the contract command', () => {
       'docker exec gpool-api-id rm -f /tmp/drain',
       `docker exec gpool-api-id /bin/sh -c ${drainCheck}`,
     ]);
+  });
+
+  it('asks the health check again until it passes, as when a part of the app answered slowly on a busy runner on 2026-12-27', () => {
+    world.failedChecks = 3;
+
+    expect(run()).toBe(0);
+
+    expect(called(/^docker exec gpool-(api|web)-id \/bin\/sh -c /)).toHaveLength(9);
+    expect(output).not.toContain('broken');
+  });
+
+  it('gives the health check 10 seconds, then finds promise 7 broken', () => {
+    world.failedChecks = Number.POSITIVE_INFINITY;
+
+    expect(run()).toBe(1);
+
+    expect(output).toContain(
+      '  broken  7  its health check fails with code 1 while it is healthy\n'
+    );
+    expect(called(/^docker exec gpool-api-id \/bin\/sh -c /)).toHaveLength(83);
   });
 
   it('runs a health check written as a list of words without a shell', () => {
