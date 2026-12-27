@@ -113,6 +113,7 @@ export type {
   PageHeaderSize,
   PageSectionLayout,
   PageSectionProps,
+  PageSectionSize,
   PageSectionVariant,
 } from './page/page.tsx';
 export { PageHeader, PageSection } from './page/page.tsx';

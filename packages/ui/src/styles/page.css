@@ -91,6 +91,10 @@
     color: var(--ds-color-fg-default);
   }
 
+  .ds-page-section[data-size="lg"] {
+    gap: var(--ds-space-4);
+  }
+
   .ds-page-section__header {
     display: flex;
     align-items: center;
@@ -110,6 +114,12 @@
     font-weight: var(--ds-font-weight-bold);
     line-height: var(--ds-font-line-height-snug);
     overflow-wrap: anywhere;
+  }
+
+  .ds-page-section[data-size="lg"] > .ds-page-section__header > .ds-page-section__title {
+    font-size: var(--ds-font-size-2xl);
+    letter-spacing: calc(var(--ds-font-tracking-tight) * 1em);
+    text-wrap: balance;
   }
 
   .ds-page-section[data-variant="label"] > .ds-page-section__header > .ds-page-section__title {
