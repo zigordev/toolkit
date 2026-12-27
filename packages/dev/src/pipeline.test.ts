@@ -713,7 +713,7 @@ describe('the screen tests of a mobile app', () => {
       '          open -a Simulator --args -CurrentDeviceUDID "$SIMULATOR"\n'
     );
 
-    expect(build).toBeGreaterThan(steps.indexOf('xcrun simctl bootstatus "$SIMULATOR" -b'));
+    expect(build).toBeGreaterThan(-1);
     expect(install).toBeGreaterThan(build);
     expect(shown).toBeGreaterThan(install);
     expect(steps.indexOf('run test:screens')).toBeGreaterThan(shown);
@@ -791,14 +791,43 @@ describe('the screen tests of a mobile app', () => {
     expect(job(workflow, 'screens-android')).toContain('adb logcat -d -b crash');
   });
 
-  it("stop the iPhone simulator's log streaming before the flows, and read the app's log afterwards", () => {
+  it("keep the Mac's memory for the flows: no search index, and a simulator that starts once, stays off until the app is built, and comes back small", () => {
     const steps = job(workflow, 'screens-ios');
-    const stopped = steps.indexOf(
-      '        run: xcrun simctl spawn "$SIMULATOR" launchctl bootout system/com.apple.diagnosticd\n'
-    );
+    const order = [
+      '        run: sudo mdutil -a -i off > /dev/null\n',
+      '          xcrun simctl boot "$udid"\n',
+      '          xcrun simctl bootstatus "$udid" -b > /dev/null\n',
+      ' xcrun simctl spawn "$udid" launchctl disable user/foreground/com.apple.{}\n',
+      '          xcrun simctl shutdown "$udid"\n',
+      '        run: pnpm install --frozen-lockfile\n',
+      ' exec expo run:ios ',
+      '          xcrun simctl boot "$SIMULATOR"\n',
+      '          xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null\n',
+      '          xcrun simctl install "$SIMULATOR" ',
+      ' run test:screens ',
+    ].map((text) => steps.indexOf(text));
 
-    expect(stopped).toBeGreaterThan(steps.indexOf('expo run:ios'));
-    expect(stopped).toBeLessThan(steps.indexOf('run test:screens'));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual(order.toSorted((left, right) => left - right));
+  });
+
+  it("switch off the simulator's push service, live log, widgets and wallpapers, the wallet only together with the store it needs, and nothing that a product's flow may use", () => {
+    const [, list = ''] = /services="\n([^"]+)"/.exec(job(workflow, 'screens-ios')) ?? [];
+    const services = list.trim().split(/\s+/);
+
+    expect(services).toEqual(
+      expect.arrayContaining(['apsd', 'diagnosticd', 'chronod', 'PosterBoard'])
+    );
+    expect(services.includes('passd')).toBe(services.includes('financed'));
+    expect(new Set(services).size).toBe(services.length);
+    for (const used of ['assetsd', 'calaccessd', 'contactsd', 'geod', 'usernotificationsd']) {
+      expect(services).not.toContain(used);
+    }
+  });
+
+  it("read the app's log from the iPhone simulator's store, after the flows, and never stream it", () => {
+    const steps = job(workflow, 'screens-ios');
+
     expect(steps).not.toMatch(/log stream\s/);
     expect(steps).toContain(
       'xcrun simctl spawn "$SIMULATOR" log show --start "$(cat "$RUNNER_TEMP/screens-started")" --style compact'
