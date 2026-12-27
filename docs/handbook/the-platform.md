@@ -137,7 +137,7 @@ The platform counts as done when all nine targets hold. [Record 0097](../adr/009
 | The full check on the laptop                              | In under 10 minutes                                        | `pnpm check` prints its time                   |
 | Manual steps in a deploy                                  | None                                                       | The pipeline runs from merge to live by itself |
 | A failed deploy                                           | Rolls back by itself, with no failed request               | The rollback drill                             |
-| A new product, from the template to running on the laptop | In under 1 hour, with no change to `toolkit` or `platform` | Phase 7                                        |
+| A new product, from the template to running on the laptop | In under 1 hour, with no change to `toolkit` or `platform` | The time that the last new product took        |
 | Data lost in the worst case                               | At most 1 hour                                             | The alert on the age of the newest dump        |
 | The host, rebuilt from nothing with every app running     | Within 1 hour                                              | The rebuild drill                              |
 | The newest backup                                         | Restored and checked every month                           | The restore test's metric                      |
