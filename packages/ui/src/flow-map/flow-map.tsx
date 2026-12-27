@@ -124,7 +124,12 @@ function Board({ layout, rows, pieces, places, flows, chosen }: BoardProps) {
             {piece ? (
               <span className="ds-flow-map__piece" data-lit={number > 0 ? '' : undefined}>
                 <Icon name={piece.icon} />
-                <span className="ds-flow-map__name">{piece.name}</span>
+                <span
+                  className="ds-flow-map__name"
+                  data-wraps={/[ -]/.test(piece.name) ? '' : undefined}
+                >
+                  {piece.name}
+                </span>
                 {number > 0 ? <span className="ds-flow-map__number">{number}</span> : null}
               </span>
             ) : null}

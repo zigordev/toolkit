@@ -138,12 +138,13 @@
   .ds-flow-map__name {
     max-inline-size: 100%;
     font-weight: var(--ds-font-weight-medium);
+    letter-spacing: calc(var(--ds-font-tracking-tight) * 1em);
     hyphens: auto;
     overflow-wrap: anywhere;
   }
 
-  .ds-flow-map__board[data-layout="narrow"] .ds-flow-map__name {
-    letter-spacing: calc(var(--ds-font-tracking-tight) * 1em);
+  .ds-flow-map__name[data-wraps] {
+    max-inline-size: calc(100% - 2 * var(--ds-space-1));
   }
 
   .ds-flow-map__piece[data-lit] {

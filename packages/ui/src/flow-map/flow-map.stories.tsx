@@ -204,6 +204,10 @@ async function expectWholeNames(board: HTMLElement) {
     const piece = name.closest('.ds-flow-map__piece');
     if (!piece) throw new Error(`${name.textContent} stands in no piece`);
     await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth + 1);
+    if (name.textContent.includes(' ')) {
+      await expect(box(name).left).toBeGreaterThanOrEqual(box(piece).left + 4);
+      await expect(box(name).right).toBeLessThanOrEqual(box(piece).right - 4);
+    }
     await expect(box(name).bottom).toBeLessThan(box(piece).bottom);
     await expect(box(one(piece, '.ds-icon')).top).toBeGreaterThan(box(piece).top);
   }
@@ -318,6 +322,13 @@ export const InTheNarrowestColumn: Story = {
     await expect(box(name).height).toBe(height);
     name.textContent = 'Image';
     await expect(box(one(canvasElement, '.ds-flow-map__choice')).width).toBeLessThanOrEqual(288);
+    const column = one(canvasElement, '.ds-flow-map').parentElement;
+    if (!column) throw new Error('The map stands in no column');
+    column.style.inlineSize = '20rem';
+    await expectWholeNames(board);
+    await expect(box(one(pieceNamed(board, 'Outside check'), '.ds-flow-map__name')).height).toBe(
+      2 * height
+    );
     await expectNoSidewaysScroll();
     settle();
   },
