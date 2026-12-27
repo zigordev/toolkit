@@ -195,12 +195,28 @@ jobs:
           working_directory: ${{ inputs.mobile-app }}
           install_args: node pnpm maestro
 
-      - name: Start the simulator
+      - name: Switch the Mac's search index off
+        run: sudo mdutil -a -i off > /dev/null
+
+      - name: Start the simulator once, and switch off what no test needs
         run: |
           udid="$(xcrun simctl list devices available --json | jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS")) | .value[] | select(.name == "iPhone 17 Pro")] | last | .udid')"
           test -n "$udid" && test "$udid" != "null"
           echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b > /dev/null
+          services="
+            apsd diagnosticd chronod PosterBoard
+            mobileassetd assetsubscriptiond modelcatalogd modelmanagerd triald
+            intelligenceplatformd generativeexperiencesd textunderstandingd mlhostd biomed suggestd
+            assistantd assistant_service assistant_cdmd corespeechd sirittsd siriactionsd siriinferenced siriknowledged parsecd
+            healthd healthappd fitcore fitnesscoachingd fitnessintelligenced activitysharingd activityawardsd homed
+            mediaanalysisd photoanalysisd
+            appstored itunesstored itunescloudd amsaccountsd amsengagementd ap.promotedcontentd ap.adprivacyd gamed newsd passd financed
+            icloudmailagent email.maild findmy.findmylocated ScreenTimeAgent WebBookmarks.webbookmarksd
+          "
+          printf '%s\n' $services | xargs -P 6 -I {} xcrun simctl spawn "$udid" launchctl disable user/foreground/com.apple.{}
+          xcrun simctl shutdown "$udid"
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -223,13 +239,11 @@ jobs:
           XCODE_XCCONFIG_FILE: ${{ runner.temp }}/arm64.xcconfig
         run: |
           echo 'ARCHS = arm64' > "$XCODE_XCCONFIG_FILE"
-          xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
           pnpm --dir "$MOBILE_APP" exec expo run:ios --configuration Release --device generic --output "$RUNNER_TEMP/ios" --no-bundler
+          xcrun simctl boot "$SIMULATOR"
+          xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
           xcrun simctl install "$SIMULATOR" "$RUNNER_TEMP"/ios/*.app
           open -a Simulator --args -CurrentDeviceUDID "$SIMULATOR"
-
-      - name: Stop the simulator's log streaming
-        run: xcrun simctl spawn "$SIMULATOR" launchctl bootout system/com.apple.diagnosticd
 
       - name: Run the screen tests
         env:
