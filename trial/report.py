@@ -96,6 +96,8 @@ if samples:
         inside = [rss for _, rss, name, _ in sample["p"].values() if name.endswith("@phone")]
         outside = [rss for _, rss, name, _ in sample["p"].values() if not name.endswith("@phone")]
         print(f"processes at the {when}: {len(inside)} in the phone, {len(outside)} on the Mac")
+    names = sorted((rss, name[: -len("@phone")]) for _, rss, name, _ in samples[-1]["p"].values() if name.endswith("@phone"))
+    print("the phone's processes at the end: " + ", ".join(f"{name} {rss / 1024:.0f}" for rss, name in reversed(names)))
     print("## Memory at the end, in MB, the twenty largest")
     held = {}
     for _, rss, name, _ in samples[-1]["p"].values():
