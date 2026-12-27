@@ -116,14 +116,16 @@ To change how updates behave, change `renovate/default.json` in `toolkit`. Every
 
 ### A new repo
 
-Renovate may see a new repo and still stay quiet there. Its app is installed for every zigordev repo, and Mend, which hosts it, puts each repo of such an installation in Silent mode at first, as [Mend's page on its hosted apps](https://docs.renovatebot.com/mend-hosted/hosted-apps-config/) says: Renovate runs, and opens no pull request and no issue. In the CV's repo nothing came from its first commit on 2026-12-22 until 2026-12-26.
+Renovate finds a new repo by itself, because its app is installed for every zigordev repo. In `toolkit`, `platform` and `notifications` its first pull request came within three minutes of the first merge.
+
+The CV was the exception. Nothing came there from its first commit on 2026-12-22 until 2026-12-26, and nobody knows why. Mend, which hosts Renovate, has a Silent mode that looks like that: Renovate runs, and opens no pull request and no issue, as [its page on the hosted apps](https://docs.renovatebot.com/mend-hosted/hosted-apps-config/) says. The settings of the whole account were right when the owner looked on 2026-12-27, so there is nothing to switch on before a product starts.
 
 So look at the new repo's issues the day after its first merge. When none of them is the Dependency Dashboard, the owner does this once, because only they can sign in there, with the zigordev account of GitHub:
 
-1. Open `https://developer.mend.io/github/zigordev/<repo>`, then Settings, the tab Dependencies. Dependency Updates is on, Silent Mode is off and Automated PRs is on. Save.
+1. Open `https://developer.mend.io/github/zigordev/<repo>`. Note the times and the results in its list of recent jobs, because they can say why it stayed quiet. Then open Settings, the tab Dependencies: Dependency Updates is on, Silent Mode is off and Automated PRs is on. Save.
 2. Open Actions on the same page, and choose Run Renovate scan. The run ends as "Done" in the list of recent jobs, and the Dependency Dashboard and the first pull requests are there within minutes.
 
-Both steps were needed for the CV: two days after the first one alone, no run had come by itself.
+For the CV, the first step alone brought nothing in two days, and the second brought everything within minutes.
 
 ## How to check that it works, and what to do when it does not
 

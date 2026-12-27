@@ -46,7 +46,7 @@ Six alerts are loud: an app answers with errors, the host is filling up, a backu
 
 Grafana Cloud also checks each live product's `/health` from outside, from Frankfurt and from London, every 5 minutes. A check fails when the product does not answer, and also when another app answers at its address, as [platform's record 0041](https://github.com/zigordev/platform/blob/main/docs/adr/0041-the-outside-check-fails-when-another-app-answers-a-products-address.md) says. "An app cannot be reached from outside" fires when the latest check has failed from every place for 5 minutes.
 
-The dashboard Measures shows the nine targets. Two of them read the platform's numbers live: the worst data loss of the last 7 days, and the age of the last restore test. Six show their last measurement, under the date it was taken. One, a new product from the template within an hour, waits for CV, the first product made after the platform is finished. Green means a target holds, and red means it does not.
+The dashboard Measures shows the nine targets. Two of them read the platform's numbers live: the worst data loss of the last 7 days, and the age of the last restore test. Seven show their last measurement, under the date it was taken. Green means a target holds, and red means it does not.
 
 The drills ran on the notifications service, because it has a real database in production. Each one passed on 2026-12-11:
 
