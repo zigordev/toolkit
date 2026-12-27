@@ -35,6 +35,7 @@ export type TableHeaderCellProps = Omit<ComponentPropsWithRef<'th'>, 'className'
 export type TableCellProps = Omit<ComponentPropsWithRef<'td'>, 'className' | 'scope'> & {
   label?: string;
   numeric?: boolean;
+  prose?: boolean;
   rowHeader?: boolean;
   className?: string;
 };
@@ -99,6 +100,7 @@ export function TableHeaderCell({
 export function TableCell({
   label,
   numeric = false,
+  prose = false,
   rowHeader = false,
   className,
   children,
@@ -108,6 +110,7 @@ export function TableCell({
     className: classNames('ds-table__cell', className),
     'data-label': label,
     'data-numeric': numeric ? '' : undefined,
+    'data-prose': prose ? '' : undefined,
   };
   const value = <span className="ds-table__value">{children}</span>;
   return rowHeader ? (

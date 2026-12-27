@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the page headers and section titles, the tiles, the description lists, the activity lists, the timelines, the entry lists, the tables, the empty states, the cards, the pills, the progress bars and meters, the avatars, the segmented control, the hero for a site's first page, the prose of a long text and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the page headers and section titles, the tiles, the description lists, the activity lists, the timelines, the entry lists, the flow maps, the tables, the empty states, the cards, the pills, the progress bars and meters, the avatars, the segmented control, the hero for a site's first page, the prose of a long text and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -28,14 +28,15 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `ToastProvider`    | The place for toasts, around the whole app: short messages after an action, such as Note saved, at the bottom of the screen. They close by themselves, and some hold one button, such as Undo                                                                                                                                                                                                                                        |
 | `useToast`         | Shows a toast from any part of the page with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                                                                                                                                                                                                     |
 | `PageHeader`       | The top of a page: its title as the page's one `h1`, with an optional small muted label above it, a muted description under it, breadcrumbs over both, and an end for a pill or a few buttons. `status` puts a pill beside the title, and `size="lg"` makes the title larger, for a site's inner page                                                                                                                                |
-| `PageSection`      | A part of a page under its own `h2`: as bold as a card's title, or with `variant="label"` a small muted label over a group of cards, with an optional end such as a count. With `layout="aside"`, a rule above it and, from 840 px, its title in a column beside the content                                                                                                                                                         |
+| `PageSection`      | A part of a page under its own `h2`: as bold as a card's title, or with `variant="label"` a small muted label over a group of cards, with an optional end such as a count. With `size="lg"`, a larger title, for a site's inner page. With `layout="aside"`, a rule above it and, from 840 px, its title in a column beside the content                                                                                              |
 | `Tiles`            | A few key numbers side by side, in equal columns from 600 px wide. On a phone, one above the other, or as its `layout` says: two to a row, or all in one row                                                                                                                                                                                                                                                                         |
 | `Tile`             | One key number: a small muted label over the number in bold, such as Points and 117                                                                                                                                                                                                                                                                                                                                                  |
-| `DescriptionList`  | Short facts in rows, each a small muted label at the start and its value at the end, such as a round's deadline. `layout="columns"` sets a few facts side by side from 840 px, such as a case study's role and dates                                                                                                                                                                                                                 |
+| `DescriptionList`  | Short facts in rows, each a small muted label at the start and its value at the end, such as a round's deadline. `layout="columns"` sets a few facts side by side from 840 px, such as a project's role and dates                                                                                                                                                                                                                    |
 | `DescriptionItem`  | One fact of a `DescriptionList`: its label and its value. `total` marks a last row that adds up the rows above                                                                                                                                                                                                                                                                                                                       |
 | `Timeline`         | A history in dated entries, newest first, along a line with a ring for each, such as the jobs on a CV. With `variant="rows"`, rows split by hairlines, with the dates at the end from 840 px                                                                                                                                                                                                                                         |
 | `EntryList`        | Things of one kind on a site's page, such as the projects on the CV: a row each, split by hairlines, with no surface around them                                                                                                                                                                                                                                                                                                     |
 | `EntryItem`        | One entry of an `EntryList`: an optional `lead` such as an `IconTile`, the title as a heading, any content under it, and an optional `end` such as a pill. A link in the title opens from anywhere on the row                                                                                                                                                                                                                        |
+| `FlowMap`          | How a system works, on one map: its pieces, such as apps and services, in frames for the places they run in. A button for each flow, such as a visit or a deploy, lights up the pieces it passes, with numbers and arrows, and the flow's steps stand under the map                                                                                                                                                                  |
 | `Disclosure`       | A card whose title row opens and closes what it holds, such as a group of settings: the title, an optional muted end such as 3 of 4 on, and a chevron                                                                                                                                                                                                                                                                                |
 | `ActivityList`     | What happened, newest first, such as a team's activity or a run's log: each row a muted time, an optional pill and a sentence, with a hairline between rows                                                                                                                                                                                                                                                                          |
 | `ActivityItem`     | One event of an `ActivityList`: its `time` as shown, its `dateTime` for machines, an optional `kind` such as a pill, and the sentence                                                                                                                                                                                                                                                                                                |
@@ -45,7 +46,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `TableFoot`        | An optional last row that adds up the rows above, in semibold                                                                                                                                                                                                                                                                                                                                                                        |
 | `TableRow`         | One row. `current` marks the person's own row, such as theirs in standings                                                                                                                                                                                                                                                                                                                                                           |
 | `TableHeaderCell`  | The header of a column. `numeric` aligns it with a column of numbers                                                                                                                                                                                                                                                                                                                                                                 |
-| `TableCell`        | One cell. `numeric` holds a number, `rowHeader` makes it the header of its row, and `label` names it when the row stacks                                                                                                                                                                                                                                                                                                             |
+| `TableCell`        | One cell. `numeric` holds a number, `rowHeader` makes it the header of its row, and `label` names it when the row stacks. `prose` holds a sentence, which then always starts under its label                                                                                                                                                                                                                                         |
 | `EmptyState`       | What a list or a card shows before its first entry, or a search that finds nothing: an optional icon in a muted circle, a semibold title, a muted line and an action, all centred                                                                                                                                                                                                                                                    |
 | `Card`             | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or one small button at the end, and any content below. A link in the title opens from anywhere on the card                                                                                                                                                                                                            |
 | `Pill`             | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`)                                                                                                                                                                                                                                                                                                                         |
@@ -138,7 +139,8 @@ A printed page, or a PDF made by printing it, keeps what a reader needs on paper
 - It takes the light colours, whatever mode the page is in, because the tokens print in light, and the browser's own controls follow.
 - The skip link, the top bar, the bottom bar, the side navigation, the drawers and sheets, the command palette, the language selector, the toasts and every button are left out.
 - Cards, tiles, disclosures and tables lose their fill and their border, so they print as plain text.
-- A card, a tile, a disclosure, an entry of a timeline or of an entry list, or a row of facts never splits across two pages, and a heading stays with what follows it.
+- A flow map leaves out its buttons and prints the steps of every flow. The flow that the map shows comes first, right under it. The map keeps its colours, because its numbers would vanish without them, and its arrows stand whole.
+- A card, a tile, a disclosure, an entry of a timeline or of an entry list, a row of facts, a flow map or one of its steps never splits across two pages, and a heading stays with what follows it.
 
 The print styles sit in `print.css`, in the layer `ds.utilities`, so they win over every component's own look.
 
@@ -306,9 +308,9 @@ Every group and every action is a link, through the router's own link when the a
 
 ### The icons
 
-`Icon` draws one of Lucide's icons, under the ISC licence, by its Lucide name, such as `house` or `notebook-pen`. `@zigordev/ui` lists the names it offers in `src/icon/icon.tsx`: the template's, and those that the plans of Kini, Co-Live, Gpool, Mustache, the trading bot and the CV draw, 94 on 2026-12-24. A product that needs another adds it there, in toolkit, as it adds its colours. The story `EveryIcon` checks that each name draws Lucide's icon of that name. An icon is decorative: it says `aria-hidden`, and the text beside it names the action.
+`Icon` draws one of Lucide's icons, under the ISC licence, by its Lucide name, such as `house` or `notebook-pen`. `@zigordev/ui` lists the names it offers in `src/icon/icon.tsx`: the template's, and those that the plans of Kini, Co-Live, Gpool, Mustache, the trading bot and the CV draw, 111 on 2026-12-27. A product that needs another adds it there, in toolkit, as it adds its colours. The story `EveryIcon` checks that each name draws Lucide's icon of that name. An icon is decorative: it says `aria-hidden`, and the text beside it names the action.
 
-The list is one object, so an app that draws any icon ships every icon on the list, even those it never shows: about 10.7 KB of compressed script for the 94, where the first 22 took 3.5 KB. So a name joins the list when a product draws it, never in advance.
+The list is one object, so an app that draws any icon ships every icon on the list, even those it never shows: about 12.2 KB of compressed script for the 111, where the first 22 took 3.5 KB. So a name joins the list when a product draws it, never in advance.
 
 Lucide 1 renamed some icons and kept their old names as aliases. A name on the list is Lucide's own or one of those aliases, as the products' plans write them: `history` is Lucide's `rotate-ccw-clock`, and `circle-help` its `circle-question-mark`. In Lucide 1, `trash` is the bin with two lines inside, which Lucide 0 called `trash-2`.
 
@@ -449,7 +451,7 @@ An action chip is a button, a `type="button"` unless it is told otherwise, and h
 
 ### The content of a page
 
-Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Fifteen components draw it. None of them holds state, so a server component can render each.
+Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Sixteen components draw it. A server component can render each, because none of them holds state, except `FlowMap`, which remembers the chosen flow and so runs in the browser too.
 
 | Component                               | What it draws                                                                                                                                                                                                                                                                                                    |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -465,15 +467,18 @@ Inside the navigation, every product's pages follow one look, as [record 0068](.
 | `ActivityList` and `ActivityItem`       | What happened, newest first, such as a team's activity or a bot's log. Each row has a muted time, an optional pill and a sentence, with a hairline between rows                                                                                                                                                  |
 | `Timeline` and `TimelineItem`           | A history, such as the jobs and the studies on a CV: dated entries, newest first, along a line with a ring for each, the latest filled with the accent. The dates sit above each title, and in a column at the start from 840 px. As rows, hairlines split the entries, and the dates sit at the end from 840 px |
 | `EntryList` and `EntryItem`             | Things of one kind on a site's page, such as the projects on the CV: a row each, split by hairlines, with an icon or a logo at the start, the title in semibold, a text under it, and a state that sits under the text on a phone and at the end of the row from 840 px                                          |
+| `FlowMap`                               | How a system works, such as the platform on the CV: its pieces in frames for the places they run in, and a button for each flow. The chosen flow's pieces are tinted and numbered, arrows join them, and its steps stand under the map, side by side on a wide page and one under the other on a phone           |
 | `Table` and its parts                   | Rows of data under column headers, such as a run's orders or a pool's standings. Headers small, muted and semibold, numbers with figures of one width at the end, and a hairline between rows                                                                                                                    |
 | `ProgressBar` and `Meter`               | How far along something is: a bar 8 px high on a sunken track, filled with the accent from its start. `ProgressBar` is for a job that runs, and `Meter` for an amount out of a known whole, with an optional mark at a target, such as a person's share                                                          |
 | `EmptyState`                            | What a list, a card or a page shows when it has nothing yet, such as a bot's runs before the first, or a search that finds nothing: an optional icon in a muted circle, a semibold title, a muted line under it and the action that adds the first entry, centred                                                |
 
 Every page starts with a `PageHeader`. Its `title` is the page's one `h1`, bold and 24 px. A `label` above it, small and muted, says where the page belongs, such as a round or a group, and a `description` under it says more, such as a run's pair and its start. `breadcrumbs` go over both on a deep page. The `end` holds a pill or a few buttons at the end of the title's line, and moves under the title when the two do not fit, as a long title does on a phone. The header belongs inside the page's `main`, where assistive technology does not read it as a second top bar.
 
-A `status` sits beside the title, such as a pill that says a project is live, and moves under the title when the two do not fit. `size="lg"` is for a site's inner page, such as a case study: the title is 30 px on a phone and 36 px from 600 px wide, balanced over its lines, the label is 15 px, and the description is 17 px and no wider than the reading width.
+A `status` sits beside the title, such as a pill that says a project is live, and moves under the title when the two do not fit. `size="lg"` is for a site's inner page, such as a project's: the title is 30 px on a phone and 36 px from 600 px wide, balanced over its lines, the label is 15 px, and the description is 17 px and no wider than the reading width.
 
 A `PageSection` is a part of the page under its own `h2`. Its title is as bold and as large as a card's title, with a little more room under it, for a list or a table. With `variant="label"` the title is small, muted and semibold instead, for a group of cards that carry their own bold titles, so the titles do not compete. The `end` holds a count or a pill, small and muted. The section sets only the space inside it: the space between sections is the page's own. A card's title can be a section's heading too: put an `h2` in it, and the heading keeps the title's look.
+
+`size="lg"` is for the parts of a site's inner page, whose own title is larger too: the section's title is 24 px, balanced over its lines, with 20 px under it.
 
 With `layout="aside"`, a section reads as a chapter of a long page, such as the CV's Experience or Contact. A hairline rule runs above it, and it has room of its own above and below, 40 px, and 48 px from 840 px. Up to 840 px the title sits above the content, as in a stacked section. From 840 px the title, with its `end` under it, sits in a column 12 rem wide at the start, and the content fills the rest beside it. The content sits in a `div` of its own, `ds-page-section__body`, so any number of children stays in the second column. Use it with `variant="label"`, so the column holds a quiet label and the content carries the bold titles.
 
@@ -499,7 +504,7 @@ In a card, a `List` reaches the card's edges, and the start of each row lines up
 
 A row that is a link or a button holds no other link or button, so actions go on a plain row. A setting that takes effect at once is a `SwitchRow`, a row of the same look with a switch at its end, which [the fields](#the-fields) describe. `current` says `aria-current="true"` and tints the row with the accent's soft fill, for the group open now or the person's own row in standings. Every row is at least 48 px high, enough for a finger. A long title or detail wraps onto more lines, so no word is cut, and a value of 0 still shows. Through `render`, the row clones the element it is given, so it needs no script in the browser.
 
-A `DescriptionList` keeps short values, such as a date or a score, on the same line as their labels, at the end of the row. A value too long to sit beside its label moves under it and starts at the same edge, so a sentence reads from its start on a phone and on a computer. `total` marks a last row that adds up the rows above, such as the points of a match, with its label and value in semibold and the default text colour. In a card, the first row starts right under the title and the last row ends at the card's padding. `layout="columns"` is for a few facts about one thing, such as a case study's role, dates, stack and code under its header. Below 840 px each fact is a row, with a hairline above the list and under each row: the labels sit in a column at least 80 px wide and as wide as the longest, and the values beside them in medium weight, with the line height of running text. From 840 px the facts sit side by side in equal columns, each label over its value, split by hairlines. A link in a value takes the text's colour and an underline, and an icon in it, such as the arrow of a link that leaves the site, is 16 px. It is a description list, so assistive technology reads each label with its value. It holds no script, so a server component can render it.
+A `DescriptionList` keeps short values, such as a date or a score, on the same line as their labels, at the end of the row. A value too long to sit beside its label moves under it and starts at the same edge, so a sentence reads from its start on a phone and on a computer. `total` marks a last row that adds up the rows above, such as the points of a match, with its label and value in semibold and the default text colour. In a card, the first row starts right under the title and the last row ends at the card's padding. `layout="columns"` is for a few facts about one thing, such as a project's role, dates, stack and code under its header. Below 840 px each fact is a row, with a hairline above the list and under each row: the labels sit in a column at least 80 px wide and as wide as the longest, and the values beside them in medium weight, with the line height of running text. From 840 px the facts sit side by side in equal columns, each label over its value, split by hairlines. A link in a value takes the text's colour and an underline, and an icon in it, such as the arrow of a link that leaves the site, is 16 px and follows the last word, also when the link takes two lines. Put the last word and the icon in a `span` that does not wrap, so that the icon never stands on a line of its own. It is a description list, so assistive technology reads each label with its value. It holds no script, so a server component can render it.
 
 A `Disclosure` keeps part of a page closed until it is needed, such as the groups of a pool's points for player actions. It is the browser's own `details` element, and its `summary` is the title row: a tap or a click anywhere on the row opens or closes it, and so do Enter and Space when the row has the focus. Assistive technology reads the row's text and whether it is open. It needs no script, so it works before the page's script runs, and a server component can render it. That is why it is not Base UI's collapsible, whose button does nothing until the script runs. `title` is the row's text, in semibold. `end` adds muted text before the chevron, such as how many settings of the group are on. `open` opens it at first, and `onToggle` runs each time it opens or closes. Inside, the content sits 12 px from the frame at the top and bottom and 16 px at the sides, under a hairline. A `List` reaches the frame's edges instead, as in a card, and the start of each row lines up with the title. The chevron turns when it opens, at once when the system asks for reduced motion. In forced colours, the row takes the browser's own colours for a summary, and its focus ring the highlight colour.
 
@@ -507,7 +512,7 @@ An `ActivityList` shows what happened, newest first, such as Kini's latest resul
 
 A `Table` shows rows of data under column headers, such as a run's orders or a pool's standings. Its `caption` names it. The caption is hidden on screen, because a card's title or the page's heading already says it, and assistive technology reads it as the table's name. Headers are small, muted and semibold. `numeric` on a header and on the cells below it gives figures of one width, aligned at the end. `rowHeader` makes a cell the header of its row, such as a member's name, in semibold. `current` on a row says `aria-current="true"` and tints it with the accent's soft fill, such as the person's own row in standings. A row in `TableFoot` adds up the rows above, in semibold under a stronger line. A link in a cell is semibold, in the text's colour, and underlined under the pointer. On its own, the table sits in a frame with a hairline border and a card's corners. In a card, it reaches the card's edges like a `List`, and its first column lines up with the card's title. In forced colours, the current row takes an outline in the system's highlight colour.
 
-A table has two layouts. `scroll`, the default, keeps each row on one line. When the table is wider than the page, it scrolls sideways inside its frame, and the page itself never does. `stack` lets long text wrap, and below 600 px it turns each row into a block, as the trading bot's runs show on a phone: the row's header on top as its title, then one line for each cell, with its `label`, small and muted, at the start and its value at the end. In both, the frame is a region named by the caption, and it takes the keyboard's focus, so the arrow keys scroll a table that is wider than the page.
+A table has two layouts. `scroll`, the default, keeps each row on one line. When the table is wider than the page, it scrolls sideways inside its frame, and the page itself never does. `stack` lets long text wrap, and below 600 px it turns each row into a block, as the trading bot's runs show on a phone: the row's header on top as its title, then one line for each cell, with its `label`, small and muted, at the start and its value at the end. A value too long for that starts under its label. A cell marked `prose`, such as the reasons in the CV's tables, always does, so short and long sentences line up. In both, the frame is a region named by the caption, and it takes the keyboard's focus, so the arrow keys scroll a table that is wider than the page.
 
 A `ProgressBar` shows how far a job has run, such as a backtest or the download of a year of prices. A `Meter` shows an amount out of a known whole, such as a person's points this week out of 60, or the points a home has toward its goal. Assistive technology reads the first as a progress bar and the second as a meter, so pick by what the number is, not by how it looks. Both take `value` and `max`, which is 100 unless said, and keep the value between 0 and `max`. Each needs a name, from `aria-label`, or from `aria-labelledby` and a heading or title on the page. When the number is not a percentage, such as 30 points, `aria-valuetext` says it in words.
 
@@ -599,6 +604,30 @@ With `variant="rows"`, the timeline drops the line and the rings, for a page who
 - `end` says the state, such as a `Pill` with Live. Up to 840 px wide it sits under the content. From 840 px it sits at the end of the row, level with the title.
 
 The list holds no state, so a server component can render it.
+
+### The flow map
+
+`FlowMap` shows how a system works on one map, such as the platform on the CV. Its pieces, the apps and the services, stand in frames that say where each one runs. A button for each flow, such as a visit or a deploy, lights up the pieces that the flow passes. They take numbers, arrows join them, and the flow's steps stand under the map as text. The first flow shows from the start.
+
+| Prop     | What it holds                                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `label`  | The words beside the buttons, such as Show me. They also name the group of buttons                                              |
+| `pieces` | Every piece of the map: an `id`, an `icon` from the list and a short `name`                                                     |
+| `places` | The frames: an `id`, a short `name` and the ids of the `pieces` inside                                                          |
+| `wide`   | The map on a wide page, in rows of six cells: a piece's id, or a dot where nothing stands                                       |
+| `narrow` | The same map on a phone, in rows of three cells                                                                                 |
+| `flows`  | The flows: an `id`, the `label` of the button, a `title`, a `text`, the `steps`, and an optional `note` with an icon under them |
+
+- **The map is written, not drawn.** The rows say which piece stands beside which, and the component works out the frames, the names and the arrows from them. The pieces of a place fill a block of cells, and no other piece stands among them.
+- **Steps.** Each step names its `piece`, and its `text` says what happens there. The arrow comes from the step before. `after` names other pieces instead: several, when more than one arrow arrives, or none, with `[]`, for a step that starts on its own. A flow stops at each piece once.
+- **Arrows.** An arrow runs straight, around a corner or along the lanes between the rows and the columns, never through a piece. It takes the way that crosses the fewest other places. Of two such ways, it takes the one that does not leave a piece where another arrow arrives, then the one with fewer corners, then the shorter one.
+- **A wrong map throws.** A row with too few cells, a piece that is missing or stands twice, a stranger among the pieces of a place, or a flow without a free way stops the render, with the names of the layout and of the piece. Every flow is checked on both layouts, not only the one that shows, so the page's first test finds the mistake.
+- **Room.** The map follows its own width, not the screen's. From 44 rem, 704 px, it is the wide one, and below that the narrow one, at most 28 rem wide. On a phone of 320 px a piece is 76 px wide, in letters of 12 px, so a name is one or two words of about ten letters at most. A name of two words takes two lines when it would come closer than 4 px to its piece's edge, and a single long word may use the whole width. A place's name of up to seven letters stays clear of the arrows on a phone of 390 px.
+- **Reading it.** Assistive technology skips the drawing and reads the same in words: the flow's title, a level-three heading, because a map sits under a section's level-two title, and the steps as a numbered list. Each button says whether it is pressed. The page that the server sends holds the text of every flow, with those not chosen `hidden`.
+- **Motion.** The arrows draw themselves one after the other, in a little over a second. When the system asks for less motion, they are there at once.
+- **Policy.** The frames and the arrows are one `svg`, placed by its own attributes. An inline `style` would be simpler, but the strict content security policy of the web apps blocks it.
+
+The map remembers the chosen flow, so it runs in the browser too. Its props are text and plain data, so a server component can render it and pass them. `FlowMapPiece`, `FlowMapPlace`, `FlowMapFlow` and `FlowMapStep` are the types of that data, for a product that keeps its maps in a file of their own.
 
 ### The stories, which are the tests
 
@@ -1223,6 +1252,58 @@ import Link from 'next/link';
     ))}
   </List>
 </Card>;
+```
+
+A map of a small system, with a button for each of its two flows:
+
+```tsx
+import { FlowMap } from '@zigordev/ui';
+
+<FlowMap
+  label="Show me"
+  pieces={[
+    { id: 'browser', icon: 'globe', name: 'Browser' },
+    { id: 'web', icon: 'app-window', name: 'Web app' },
+    { id: 'api', icon: 'server', name: 'API' },
+    { id: 'database', icon: 'database', name: 'PostgreSQL' },
+    { id: 'rules', icon: 'bell', name: 'Alert rules' },
+    { id: 'phone', icon: 'smartphone', name: 'My phone' },
+  ]}
+  places={[
+    { id: 'visitor', name: 'Visitor', pieces: ['browser'] },
+    { id: 'server', name: 'My server', pieces: ['web', 'api', 'database'] },
+    { id: 'grafana', name: 'Grafana', pieces: ['rules'] },
+    { id: 'me', name: 'Me', pieces: ['phone'] },
+  ]}
+  wide={['browser web api   database . .', '.       .   rules phone    . .']}
+  narrow={['browser .     .', 'web     api   database', 'phone   rules .']}
+  flows={[
+    {
+      id: 'visit',
+      label: 'A visit',
+      title: 'How a visit is answered',
+      text: 'Every page is made on the server.',
+      steps: [
+        { piece: 'browser', text: 'Opens the address.' },
+        { piece: 'web', text: 'Draws the page.' },
+        { piece: 'api', text: 'Checks what the page asks for.' },
+        { piece: 'database', text: 'Holds the data.' },
+      ],
+      note: { icon: 'shield', text: 'The server has no open port.' },
+    },
+    {
+      id: 'alert',
+      label: 'An alert',
+      title: 'How I hear that something broke',
+      text: 'Nobody has to watch a screen.',
+      steps: [
+        { piece: 'api', text: 'Sends its numbers every minute.' },
+        { piece: 'rules', text: 'Compare them with their limits.' },
+        { piece: 'phone', text: 'Rings, with a link to what to do.' },
+      ],
+    },
+  ]}
+/>;
 ```
 
 A filter with its own address hands each option to the router's link. A choice in a form posts its value:

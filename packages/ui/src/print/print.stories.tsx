@@ -5,6 +5,7 @@ import { LinkButton } from '../button/button.tsx';
 import { Card } from '../card/card.tsx';
 import { DescriptionItem, DescriptionList } from '../description-list/description-list.tsx';
 import { EntryItem, EntryList } from '../entry-list/entry-list.tsx';
+import { FlowMap } from '../flow-map/flow-map.tsx';
 import { PageHeader, PageSection } from '../page/page.tsx';
 import { Tile, Tiles } from '../tile/tile.tsx';
 import { Timeline, TimelineItem } from '../timeline/timeline.tsx';
@@ -83,6 +84,44 @@ function Page() {
   );
 }
 
+function Engine() {
+  return (
+    <FlowMap
+      label="Show me"
+      pieces={[
+        { id: 'cards', icon: 'scroll-text', name: 'Cards' },
+        { id: 'mill', icon: 'workflow', name: 'Mill' },
+        { id: 'printer', icon: 'notebook-pen', name: 'Printer' },
+      ]}
+      places={[{ id: 'engine', name: 'Engine', pieces: ['cards', 'mill', 'printer'] }]}
+      wide={['cards mill printer . . .']}
+      narrow={['cards mill printer']}
+      flows={[
+        {
+          id: 'sum',
+          label: 'A sum',
+          title: 'How a sum is made',
+          text: 'The cards say what to do.',
+          steps: [
+            { piece: 'cards', text: 'Name the numbers.' },
+            { piece: 'mill', text: 'Adds them.' },
+          ],
+        },
+        {
+          id: 'result',
+          label: 'A result',
+          title: 'How a result comes back',
+          text: 'Nobody copies it by hand.',
+          steps: [
+            { piece: 'mill', text: 'Hands it over.' },
+            { piece: 'printer', text: 'Puts it on paper.' },
+          ],
+        },
+      ]}
+    />
+  );
+}
+
 const meta = {
   title: 'Utilities/Print',
   render: () => <Page />,
@@ -130,5 +169,40 @@ export const Printed: Story = {
     });
 
     await expect(getComputedStyle(one(canvasElement, '.ds-button')).display).not.toBe('none');
+  },
+};
+
+export const PrintedFlowMap: Story = {
+  render: () => <Engine />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const style = (selector: string) => getComputedStyle(one(canvasElement, selector));
+    const bounds = (text: string) => canvas.getByText(text).getBoundingClientRect();
+    await userEvent.click(canvas.getByRole('button', { name: 'A result' }));
+    await expect(canvas.getByText('How a sum is made')).not.toBeVisible();
+    await expect(style('.ds-flow-map__line').animationName).toBe('ds-flow-map-draw');
+
+    await whilePrinting(async () => {
+      await expect(style('.ds-flow-map__choice').display).toBe('none');
+      await expect(style('.ds-flow-map__flow[hidden]').display).toBe('block');
+      const map = one(canvasElement, '.ds-flow-map__board[data-layout="wide"]');
+      await expect(bounds('How a result comes back').top).toBeGreaterThan(
+        map.getBoundingClientRect().bottom
+      );
+      await expect(bounds('How a sum is made').top).toBeGreaterThan(
+        bounds('Puts it on paper.').bottom
+      );
+
+      for (const drawn of ['.ds-flow-map__line', '.ds-flow-map__head']) {
+        await expect(style(drawn).animationName).toBe('none');
+      }
+      for (const whole of ['.ds-flow-map__board', '.ds-flow-map__step']) {
+        await expect(style(whole).breakInside).toBe('avoid');
+      }
+      await expect(
+        style('.ds-flow-map__step .ds-flow-map__number').getPropertyValue('print-color-adjust')
+      ).toBe('exact');
+    });
+
+    await expect(style('.ds-flow-map__choice').display).toBe('flex');
   },
 };

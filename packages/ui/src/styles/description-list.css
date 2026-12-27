@@ -51,9 +51,6 @@
   }
 
   .ds-description-list__value a {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ds-space-1);
     color: inherit;
     text-decoration-line: underline;
     text-decoration-thickness: var(--ds-font-underline-thickness);
@@ -63,6 +60,8 @@
   .ds-description-list__value a .ds-icon {
     inline-size: var(--ds-size-icon-sm);
     block-size: var(--ds-size-icon-sm);
+    margin-inline-start: var(--ds-space-1);
+    vertical-align: middle;
   }
 
   .ds-description-list[data-layout="columns"] {

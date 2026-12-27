@@ -19,6 +19,7 @@
     .ds-command-palette,
     .ds-language-selector,
     .ds-toast-viewport,
+    .ds-flow-map__choice,
     .ds-button {
       display: none;
     }
@@ -31,12 +32,30 @@
       background-color: transparent;
     }
 
+    .ds-flow-map {
+      display: flex;
+      flex-direction: column;
+      print-color-adjust: exact;
+    }
+
+    .ds-flow-map__flow[hidden] {
+      display: block;
+      order: 1;
+    }
+
+    .ds-flow-map__line,
+    .ds-flow-map__head {
+      animation: none;
+    }
+
     .ds-card,
     .ds-tile,
     .ds-disclosure,
     .ds-timeline__item,
     .ds-entry,
-    .ds-description-list__item {
+    .ds-description-list__item,
+    .ds-flow-map__board,
+    .ds-flow-map__step {
       break-inside: avoid;
     }
 

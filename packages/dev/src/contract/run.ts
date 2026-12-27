@@ -228,11 +228,19 @@ export function contract(io: ContractIo): number {
       if (test[0] !== 'CMD-SHELL' && test[0] !== 'CMD') {
         return { test: [], touched: { status: 1, stderr: '' }, before: 1, during: 1, after: 1 };
       }
-      const before = check();
+      const checkWithin = (seconds: number): number => {
+        let last = 1;
+        until(seconds, () => {
+          last = check();
+          return last === 0 ? last : undefined;
+        });
+        return last;
+      };
+      const before = checkWithin(10);
       const touched = docker('exec', container, 'touch', '/tmp/drain');
       const during = check();
       docker('exec', container, 'rm', '-f', '/tmp/drain');
-      const after = check();
+      const after = checkWithin(10);
       return {
         test,
         touched: { status: touched.status, stderr: touched.stderr },

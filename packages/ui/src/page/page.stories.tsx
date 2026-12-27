@@ -297,7 +297,7 @@ const intro =
 export const SitePageOnAPhone: Story = {
   args: {
     size: 'lg',
-    label: 'Case study',
+    label: 'Football pool',
     title: 'Kini',
     status: <Pill tone="success">Live</Pill>,
     description: intro,
@@ -339,7 +339,7 @@ export const SitePageOnAComputer: Story = {
   globals: { viewport: { value: 'computer', isRotated: false } },
   args: {
     size: 'lg',
-    label: 'Case study',
+    label: 'Football pool',
     title: 'Kini',
     status: <Pill tone="info">In development</Pill>,
     description: `${intro} ${intro}`,
@@ -374,6 +374,33 @@ export const LongSiteTitleOnAPhone: Story = {
   },
 };
 
+export const PartsOfASitePage: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => (
+    <main>
+      <PageSection size="lg" title="How it works">
+        <p style={{ margin: 0 }}>Everyone picks the scores before the deadline.</p>
+      </PageSection>
+    </main>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const title = canvas.getByRole('heading', { level: 2, name: 'How it works' });
+    await expectLook(title, { ...siteTitle, size: '--ds-font-size-2xl' });
+    const style = getComputedStyle(title);
+    await expect(Number.parseFloat(style.letterSpacing)).toBeCloseTo(
+      rootNumber('--ds-font-tracking-tight') * Number.parseFloat(style.fontSize),
+      1
+    );
+    await expect(style.getPropertyValue('text-wrap-style')).toBe('balance');
+    const header = one(canvasElement, '.ds-page-section__header');
+    await expect(box(one(canvasElement, 'p')).top - box(header).bottom).toBeCloseTo(
+      space('--ds-space-5'),
+      0
+    );
+    await expectNoSidewaysScroll();
+  },
+};
+
 export const ServerMarkup: Story = {
   play: async () => {
     await expect(renderToString(<PageHeader title="Standings" />)).toBe(
@@ -402,6 +429,9 @@ export const ServerMarkup: Story = {
     );
     await expect(renderToString(<PageSection title="Members" />)).toBe(
       '<section class="ds-page-section" data-variant="title"><div class="ds-page-section__header"><h2 class="ds-page-section__title">Members</h2></div></section>'
+    );
+    await expect(renderToString(<PageSection size="lg" title="Members" />)).toBe(
+      '<section class="ds-page-section" data-variant="title" data-size="lg"><div class="ds-page-section__header"><h2 class="ds-page-section__title">Members</h2></div></section>'
     );
     await expect(
       renderToString(
