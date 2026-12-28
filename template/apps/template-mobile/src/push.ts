@@ -71,8 +71,15 @@ export async function turnOnPush(
     : { state: 'on', deviceId };
 }
 
+const pushTexts = {
+  on: 'push.on',
+  denied: 'push.denied',
+  unavailable: 'push.unavailable',
+  failed: 'push.failed',
+} as const satisfies Record<PushState, PushTextKey>;
+
 export function pushTextOf(state: PushState): PushTextKey {
-  return `push.${state}`;
+  return pushTexts[state];
 }
 
 export type TestPushOutcome = 'sent' | 'wait' | 'none' | 'failed';
