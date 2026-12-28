@@ -12,7 +12,7 @@ A product's web app is a Next.js app that shows what its API says. Every text a 
 | `messages/es.json` | Beside it                                               | The same names, with the texts in Spanish                                                                                                                      |
 | next-intl          | In the web app                                          | Picks the language of each request, and gives each page its texts                                                                                              |
 | `project.inlang/`  | In the web app's folder                                 | Tells inlang's tools where the texts are: its `settings.json` names the languages, the plugin and the files                                                    |
-| The `texts` rule   | `zigordev check`, in `pnpm check` and in CI             | Runs `inlang check`, which fails on a text missing or empty in one language, short of a variable, or used by no code                                           |
+| The `texts` rule   | `zigordev check`, in `pnpm check` and in CI             | Runs `inlang check`, which fails on a text missing or empty in one language, short of a variable, or used by no code, and warns where it cannot tell           |
 | Fink               | A web editor at fink.inlang.com, run by inlang's makers | Lets a person who is not a developer change a text in the browser and push it to a branch, for a pull request. We host nothing. Step 6.5 tries it on this repo |
 
 | The design system | `@zigordev/ui` and its stylesheet, in every page | The shell, the navigation, the breadcrumbs, the language selector and the account menu, and every button, field, checkbox and message on a page, in light and in dark, in the product's own colours |
@@ -100,9 +100,19 @@ The `texts` rule of `zigordev check` runs `inlang check` on each committed `proj
 | A text missing      | `signIn.passkey` exists in `en.json` and not in `es.json`, or the other way |
 | A text empty        | `"apiDown": ""`                                                             |
 | A variable missing  | The Spanish text of `twoFactor.trust` lacks `{days}`                        |
-| A text no code uses | A name that no `t(...)` in the app's `src` folder reads                     |
+| A text no code uses | A name that no `t(...)` in the app's `src` folder reads, and no phone app   |
 
-So a page never shows a raw name, and the files hold no text that nobody reads. The check finds a usage only when the name is written out in the code, so a page never builds a name from pieces: it picks one of the names in a `switch`, as `src/lib/problems.ts` does.
+So a page never shows a raw name, and the files hold no text that nobody reads. A text that only a test reads counts as unused.
+
+inlang finds the texts in use by reading the code. It can follow a page that keeps to this:
+
+- The name stands in the call: `t('title')`, or `t(done ? 'done' : 'open')`. A page never builds a name from pieces, and never looks one up in a list. It has one call for each name, in a `switch`, as `src/lib/problems.ts` does.
+- The function that makes a translator, with `useTranslations` or `await getTranslations`, is the one that reads the texts with it. It hands the translator to no other function or component.
+- No file imports the messages but `src/i18n/messages.ts`. The rule leaves that file out, because it hands next-intl all the texts at once.
+
+When inlang cannot tell which texts a line uses, it reports no unused text in the whole app. The rule then prints a warning that names the line and the reason, and `pnpm check` still passes. So a warning is worth fixing: until then, an unused text stays in the files.
+
+The phone app reads the same files, in a way that inlang cannot follow. There the rule looks by itself: a text is in use when its whole name stands in quotes in the phone app's code, as in `t('push.title')`. The texts that only the phone shows live in these files too, and a copy without the phone app does not get them.
 
 The plugin is installed from npm at the catalog's exact version, and `settings.json` names it by its path in `node_modules`. The documented setup loads it from a public CDN at its latest version instead, which our supply-chain rules do not allow. inlang's machine translation is never used: it would send the texts to a service outside.
 
@@ -176,7 +186,8 @@ Copy is short and in sentence case, with no emoji and no exclamation mark, and a
 | What you see                                                   | Why                                                        | What to do                                                                  |
 | -------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------- |
 | `the text "x.y" is missing in es: add it to this file`         | A name exists in one file only                             | Add it to the other file, or remove it from both                            |
-| `no code uses the text "x.y"`                                  | No `t('y')` reads it in the app                            | Use it, or remove it from both files                                        |
+| `no code uses the text "x.y"`                                  | No `t('y')` reads it, and no phone app has its whole name  | Use it, or remove it from both files                                        |
+| `inlang could not finish its unused-message check`             | inlang cannot tell which texts the line uses               | Write the line as [the check](#the-check) says                              |
 | `the inlang command line is not installed in apps/<name>-web`  | The web app lacks `@inlang/cli` or the plugin              | Add both to its devDependencies, as the template has them                   |
 | `inlang cannot read the project: PluginImportError`            | `settings.json` names a plugin path that does not exist    | Run `pnpm install`, and check the path in `modules`                         |
 | A page shows a name such as `signIn.title` instead of the text | The name is missing in the messages of that language       | The check should have failed: run it, and add the text                      |

@@ -29,6 +29,7 @@ These rules apply to every Next.js app and to the design system.
 ## Text and languages
 
 - Every text exists in English and in Spanish, in `messages/en.json` and `messages/es.json`, with identical keys. A key that is missing or empty in one language, short of a variable, or used by no code fails `pnpm check`, through the `texts` rule of `zigordev check`.
+- The rule finds an unused key only while it can follow the code. So a key stands in the call, as in `t('title')`, never built from pieces or taken from a list, and a translator is not handed to another function. On a phone, the code writes the whole key. A warning of the rule names the line that breaks this: fix it.
 - Language tags are short: `en`, `es`.
 - Copy is short and in sentence case, with no emoji and no exclamation mark. A button is a verb.
 - Nothing fetches translations at runtime. A person who is not a developer changes a text in Fink, which opens a pull request.
