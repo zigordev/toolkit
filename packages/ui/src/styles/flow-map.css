@@ -145,6 +145,7 @@
 
   .ds-flow-map__name[data-wraps] {
     max-inline-size: calc(100% - 2 * var(--ds-space-1));
+    hyphens: manual;
   }
 
   .ds-flow-map__piece[data-lit] {
