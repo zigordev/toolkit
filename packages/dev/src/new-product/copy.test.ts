@@ -9,16 +9,19 @@ import { comments } from '../rules/comments.ts';
 import { docs } from '../rules/docs.ts';
 import { flags } from '../rules/flags.ts';
 import { links } from '../rules/links.ts';
+import { texts } from '../rules/texts.ts';
 import { sync } from '../shared.ts';
 import { copyOf } from './copy.ts';
 import { namesOf } from './names.ts';
-import type { Manifest } from './root.ts';
+import { json, type Manifest } from './root.ts';
 import type { Product } from './texts.ts';
 
 const toolkit = fileURLToPath(new URL('../../../../', import.meta.url));
 const shared = join(toolkit, 'packages/dev/shared');
 const pin = { release: '1.114.0', commit: 'a'.repeat(40) };
 const record = 'docs/adr/0001-my-shop-starts-from-the-product-template.md';
+const web = 'apps/my-shop-web';
+const messages = [`${web}/messages/en.json`, `${web}/messages/es.json`];
 
 function anchorsOf(markdown: string): Set<string> {
   const anchors = new Set<string>();
@@ -77,9 +80,13 @@ describe.each([
   const text = (path: string): string => files.get(path) ?? '';
   const manifests = [...files]
     .filter(([path]) => path.endsWith('package.json'))
-    .map(([, json]) => JSON.parse(json) as Manifest);
-  mkdirSync(join(box.root, 'node_modules/@zigordev'), { recursive: true });
-  symlinkSync(join(toolkit, 'packages/dev'), join(box.root, 'node_modules/@zigordev/dev'), 'dir');
+    .map(([, manifest]) => JSON.parse(manifest) as Manifest);
+  const installed = (path: string, from: string): void => {
+    mkdirSync(join(box.root, dirname(path)), { recursive: true });
+    symlinkSync(join(toolkit, from), join(box.root, path), 'dir');
+  };
+  installed('node_modules/@zigordev/dev', 'packages/dev');
+  installed(`${web}/node_modules/@inlang`, 'packages/dev/node_modules/@inlang');
   sync(box.root, shared);
 
   afterAll(() => {
@@ -103,6 +110,7 @@ describe.each([
         phone
       );
       expect(text('pnpm-workspace.yaml').includes('\n  expo: ')).toBe(phone);
+      expect(messages.map((path) => 'push' in JSON.parse(text(path)))).toEqual([phone, phone]);
     }
   );
 
@@ -173,7 +181,27 @@ describe.each([
   it('keeps the rules that read its files', () => {
     const context = { root: box.root, files: repoFiles(box.root), env: {} };
 
-    expect([links, docs, comments, flags].flatMap((rule) => rule.run(context))).toEqual([]);
+    expect([links, docs, comments, flags, texts].flatMap((rule) => rule.run(context))).toEqual([]);
+  });
+
+  it('fails on a text that no code uses', () => {
+    const context = { root: box.root, files: [`${web}/project.inlang/settings.json`], env: {} };
+    for (const path of messages) {
+      box.write(path, json({ ...JSON.parse(text(path)), unused: 'Nobody reads this' }));
+    }
+    const found = texts.run(context);
+    for (const path of messages) {
+      box.write(path, text(path));
+    }
+
+    expect(found).toEqual([
+      {
+        rule: 'texts',
+        path: `${web}/messages/en.json`,
+        line: expect.any(Number),
+        message: 'no code uses the text "unused": use it, or remove it from every language',
+      },
+    ]);
   });
 
   it('leads each link to a heading that exists, and each link into toolkit to a file of it', () => {

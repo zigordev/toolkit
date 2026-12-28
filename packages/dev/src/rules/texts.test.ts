@@ -1,3 +1,4 @@
+import { rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,6 +28,7 @@ function project(options: {
   readonly es: unknown;
   readonly source: string;
   readonly modules?: readonly string[];
+  readonly files?: Readonly<Record<string, string>>;
 }): Sandbox {
   box = sandbox({
     [settings]: json({
@@ -39,6 +41,7 @@ function project(options: {
     'app/messages/en.json': json(options.en),
     'app/messages/es.json': json(options.es),
     'app/src/page.tsx': options.source,
+    ...options.files,
   });
   return box;
 }
@@ -140,6 +143,126 @@ describe('the texts rule', () => {
       ])
     );
     expect(run(where)).toHaveLength(4);
+  });
+
+  it('finds an unused text in an app that types its texts from the messages, as the template does', () => {
+    const texts = { notes: { ...english.notes, unused: 'Nobody reads this' } };
+    const where = project({
+      en: texts,
+      es: texts,
+      source,
+      files: {
+        'app/src/i18n/messages.ts': [
+          "import en from '../../messages/en.json' with { type: 'json' };",
+          "import es from '../../messages/es.json' with { type: 'json' };",
+          '',
+          'export type Messages = typeof en;',
+          '',
+          'const byLocale = { en, es } satisfies Record<string, Messages>;',
+          '',
+          'export function messagesOf(locale: keyof typeof byLocale): Messages {',
+          '  return byLocale[locale];',
+          '}',
+          '',
+        ].join('\n'),
+      },
+    });
+
+    expect(run(where)).toEqual([
+      {
+        rule: 'texts',
+        path: 'app/messages/en.json',
+        line: 6,
+        message: 'no code uses the text "notes.unused": use it, or remove it from every language',
+      },
+    ]);
+  });
+
+  it('does not take a test for code that uses a text', () => {
+    const texts = { notes: { ...english.notes, unused: 'Only a test reads this' } };
+    const where = project({
+      en: texts,
+      es: texts,
+      source,
+      files: { 'app/src/page.test.tsx': source.replace("t('title')", "t('unused')") },
+    });
+
+    expect(run(where).map(({ message }) => message)).toEqual([
+      'no code uses the text "notes.unused": use it, or remove it from every language',
+    ]);
+  });
+
+  it('lets a text pass that only the phone app beside it names, in full and not in a test', () => {
+    const texts = { ...english, push: { title: 'Notifications', on: 'They are on', off: 'Off' } };
+    const where = project({
+      en: texts,
+      es: texts,
+      source,
+      files: {
+        'apps/notes-mobile/package.json': json({ dependencies: { expo: '1.0.0' } }),
+        'apps/notes-mobile/app/account.tsx': "export const title = 'push.title';\n",
+        'apps/notes-mobile/src/push.ts':
+          "export const textOf = (state: string) => 'push.' + state;\n",
+        'apps/notes-mobile/src/push.test.ts': "expect(textOf('on')).toBe('push.on');\n",
+        'apps/notes-api/package.json': json({ dependencies: { fastify: '1.0.0' } }),
+        'apps/notes-api/src/push.ts': "export const topic = 'push.off';\n",
+      },
+    });
+
+    expect(run(where).map(({ message }) => message)).toEqual([
+      'no code uses the text "push.off": use it, or remove it from every language',
+      'no code uses the text "push.on": use it, or remove it from every language',
+    ]);
+  });
+
+  it('warns at each line that keeps inlang from telling which texts the code uses', () => {
+    const texts = { notes: { ...english.notes, unused: 'Nobody reads this' } };
+    const where = project({
+      en: texts,
+      es: texts,
+      source: source.replace("t('title')", 't(name)'),
+      files: {
+        'app/src/lib/type.ts': [
+          "import type { useTranslations } from 'next-intl';",
+          '',
+          "export type Translate = ReturnType<typeof useTranslations<'notes'>>;",
+          '',
+        ].join('\n'),
+      },
+    });
+
+    expect(run(where)).toEqual([
+      {
+        rule: 'texts',
+        path: 'app/src/lib/type.ts',
+        line: 3,
+        message: expect.stringMatching(
+          /^inlang could not finish its unused-message check, so .+: A type depends on message keys/
+        ),
+        level: 'warning',
+      },
+      {
+        rule: 'texts',
+        path: 'app/src/page.tsx',
+        line: 5,
+        message: expect.stringMatching(/^inlang could not finish its unused-message check, so /),
+        level: 'warning',
+      },
+    ]);
+  });
+
+  it('warns at the settings when inlang names no line, as in an app with no code', () => {
+    const where = project({ en: english, es: english, source });
+    rmSync(join(where.root, 'app/src'), { recursive: true });
+
+    expect(run(where)).toEqual([
+      {
+        rule: 'texts',
+        path: settings,
+        message: expect.stringMatching(/^inlang could not finish its unused-message check, so /),
+        level: 'warning',
+      },
+    ]);
   });
 
   it('says so when the project names a plugin it cannot load', () => {

@@ -344,7 +344,7 @@ Every text of the web app exists in English and in Spanish, in `apps/template-we
 - **The language:** the address says it, as [record 0089](../docs/adr/0089-every-web-app-puts-its-language-in-the-address.md) decides. English has no prefix, `/notes`, and Spanish starts with `/es`, `/es/notes`. The language selector in the top bar of every page links to the same page in each language. Nothing follows the browser's language, and no cookie keeps it.
 - **The texts in a page:** `getTranslations('signIn')` in a server component, `useTranslations('signIn')` in a component that runs in the browser. The names are typed from `en.json`, so `pnpm check` fails on a page that asks for a name with no text.
 - **The sign-in pages' problems:** the functions in `src/lib/sign-in.ts` answer with a code, such as `wrong-credentials`, and the page puts it into words in the person's language. Better Auth's own messages are in English, so they never reach the page.
-- **The check:** `pnpm exec zigordev check texts` runs `inlang check` on `apps/template-web/project.inlang`, and fails on a text missing or empty in one language, short of a variable, or used by no code.
+- **The check:** `pnpm exec zigordev check texts` runs `inlang check` on `apps/template-web/project.inlang`, and fails on a text missing or empty in one language, short of a variable, or used by no code. It warns at a line where inlang cannot tell which texts the code uses. So a page writes the name in the call, as in `t('title')`, and hands its translator to no other function.
 
 The emails of sign-in pick their language from the browser's `Accept-Language`, not from the address: the API, which builds them, does not see the page's address.
 
@@ -373,7 +373,7 @@ A notes page that is open hears at once when one of its notes changes, in anothe
 
 ## The mobile app
 
-`apps/template-mobile` is an Expo app for iOS and Android: Expo SDK 58, React Native 0.88 and Expo Router, as [record 0045](../docs/adr/0045-mobile-apps-are-built-with-expo-beside-the-web-app.md) says. It is one more client of the API, and it shares the web app's pieces instead of copying them: the typed client of `packages/template-api-client`, with TanStack Query, and the texts of `apps/template-web/messages`, through use-intl, in the phone's language. Their names are typed in `src/messages.ts` too, so `pnpm check` fails on a screen that asks for a name with no text. It follows the phone's light or dark setting.
+`apps/template-mobile` is an Expo app for iOS and Android: Expo SDK 58, React Native 0.88 and Expo Router, as [record 0045](../docs/adr/0045-mobile-apps-are-built-with-expo-beside-the-web-app.md) says. It is one more client of the API, and it shares the web app's pieces instead of copying them: the typed client of `packages/template-api-client`, with TanStack Query, and the texts of `apps/template-web/messages`, through use-intl, in the phone's language. Their names are typed in `src/messages.ts` too, so `pnpm check` fails on a screen that asks for a name with no text. The code writes each name whole, as in `t('push.title')`, because the `texts` rule looks for it in that form before it calls a text unused. It follows the phone's light or dark setting.
 
 Today it has its start screen, with the API's greeting, sign-in and the notes screens, drawn with the design system's native components, screen tests with Maestro, and push: a phone registers for it, and asks for a test notification through the notifications service.
 

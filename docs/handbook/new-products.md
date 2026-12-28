@@ -63,7 +63,7 @@ It runs from a toolkit checkout that stands at a release, and it writes nothing 
 - **The logo's shape,** the owner's, checked against the [drawing rules](logos.md).
 - **A free port** on the laptop for its PostgreSQL: the first one that no product beside the new folder uses, and that nothing listens on.
 
-It leaves out what holds only in toolkit: the parts screen of the phone app, as [record 0088](../adr/0088-only-toolkits-template-photographs-the-phone-parts.md) says, the sample logo, and each paragraph of the docs that starts with "In toolkit". Without `--phone` it leaves out the phone app and everything the docs say about it. The API keeps its routes for phones, so that a phone app can come later.
+It leaves out what holds only in toolkit: the parts screen of the phone app, as [record 0088](../adr/0088-only-toolkits-template-photographs-the-phone-parts.md) says, the sample logo, and each paragraph of the docs that starts with "In toolkit". Without `--phone` it leaves out the phone app, its texts, which are the group `push` in the web app's messages, and everything the docs say about it. The API keeps its routes for phones, so that a phone app can come later, and that app brings the group back.
 
 A test in toolkit makes both kinds of copy from the template at every check. So a change to the template that would break the next product fails there, and not on the product's first day.
 

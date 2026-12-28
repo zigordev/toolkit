@@ -39,6 +39,7 @@ const partsScreen = [
 ];
 const partsLine = '      <Stack.Screen name="parts" options={{ headerShown: false }} />\n';
 const phoneWords = /\bmobile app\b|\btemplate-mobile\b|\bMaestro\b|\bExpo Router\b/;
+const messagesFile = /^apps\/template-web\/messages\/[^/]+\.json$/;
 const replaced = new Set(['package.json', 'tsconfig.json', 'vitest.config.ts']);
 
 function logoFiles(toolkit: string): string[] {
@@ -100,6 +101,9 @@ export function copyOf(toolkit: string, product: Product, mark: string): Map<str
       text = text.replaceAll('context: ..\n', 'context: .\n');
     } else if (path === `${phoneFolder}app/_layout.tsx`) {
       text = once(text, partsLine, '');
+    } else if (!phone && messagesFile.test(path)) {
+      const { push: _, ...kept } = JSON.parse(text) as Record<string, unknown>;
+      text = json(kept);
     }
     text = renamed(text, names).replaceAll(`${templatePort}`, `${port}`);
     left.push(...leftOver(to, to), ...leftOver(to, text));
