@@ -4,6 +4,7 @@ import { mergeConfig } from 'vite';
 export const prebundled = [
   '@base-ui/react/autocomplete',
   '@base-ui/react/button',
+  '@base-ui/react/csp-provider',
   '@base-ui/react/dialog',
   '@base-ui/react/drawer',
   '@base-ui/react/field',

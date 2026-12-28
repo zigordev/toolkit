@@ -419,6 +419,14 @@ export const InASheet: Story = {
   },
 };
 
+export const AddsNoStyleElement: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Room' }));
+    await opened();
+    await expect(document.querySelector('style[data-href^="base-ui"]')).toBeNull();
+  },
+};
+
 export const ServerMarkup: Story = {
   play: async ({ canvasElement, userEvent }) => {
     const element = (
