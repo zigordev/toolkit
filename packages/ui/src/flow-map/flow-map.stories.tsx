@@ -326,9 +326,10 @@ export const InTheNarrowestColumn: Story = {
     if (!column) throw new Error('The map stands in no column');
     column.style.inlineSize = '20rem';
     await expectWholeNames(board);
-    await expect(box(one(pieceNamed(board, 'Outside check'), '.ds-flow-map__name')).height).toBe(
-      2 * height
-    );
+    const wrapping = one(pieceNamed(board, 'Outside check'), '.ds-flow-map__name');
+    await expect(box(wrapping).height).toBe(2 * height);
+    await expect(getComputedStyle(wrapping).hyphens).toBe('manual');
+    await expect(getComputedStyle(name).hyphens).toBe('auto');
     await expectNoSidewaysScroll();
     settle();
   },
