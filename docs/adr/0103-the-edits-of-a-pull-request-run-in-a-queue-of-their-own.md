@@ -8,7 +8,7 @@
 
 [Record 0092](0092-a-pull-requests-run-is-cancelled-only-by-a-new-push.md) lets only the run of a new push cancel a run in progress, so that Renovate can merge an update that it pushed and then edited. It took for granted that the push's run starts first, and the edit's about 2 seconds later. Both runs shared one concurrency group, `ci-<ref>`.
 
-- From 2026-12-22, when each repo got that rule, to 2026-12-29, Renovate's updates started two runs on the same commit 62 times. In 58 of them GitHub created both within a second of each other, and it can create either of the two first.
+- From the day each repo got that rule, 2026-12-22 for toolkit, platform and notifications, to 2026-12-29, Renovate's updates started two runs on the same commit 62 times. In 58 of them GitHub created both within a second of each other, and it can create either of the two first.
 - When the edit's run comes first, the push's run cancels it, on the same commit. The `check` of the cancelled run fails, Renovate reads the commit as red, and it never merges, although the other run is green.
 - That happened 6 times: 2 in toolkit, 2 in platform and 2 in cv. cv#54 waited until it was merged by hand on 2026-12-29, and toolkit#406 was still open that day.
 
@@ -28,7 +28,7 @@ On 2026-12-29 the owner chose that the two runs get queues of their own.
 
 - **Renovate:** both runs of an update finish, whichever GitHub creates first. So updates merge by themselves, on a weekday between 08:00 and 18:00, as [record 0077](0077-renovate-brings-patch-and-minor-updates-once-a-week.md) says.
 - **Time:** the two runs go side by side, so an update waits for one run in place of two.
-- **Machines:** an update asks for twice as many at once. [GitHub's Free plan names](https://docs.github.com/en/actions/reference/limits) 20 jobs at a time, 5 of them on macOS. On 2026-12-24, 28 of our jobs ran at the same time. In the two busiest half hours of that day 14 jobs waited more than 30 seconds, the longest 303 seconds, and none was cancelled for the limit.
+- **Machines:** an update asks for twice as many at once. [GitHub's limit](https://docs.github.com/en/actions/reference/limits) on the Free plan is 20 jobs at a time, 5 of them on macOS. On 2026-12-24, 28 of our jobs ran at the same time. In the two busiest half hours of that day 14 jobs waited more than 30 seconds, the longest 303 seconds, and none was cancelled for the limit.
 - **Our own pull requests:** the run of an edit starts at once. A push no longer cancels the run of an earlier edit, which then finishes for nothing on the old commit. Runs are free on public repos.
 - **What stays:** a job that GitHub cancels itself, such as an iPhone job that no Mac picked up, still fails `check`. `rerun.yml` runs it again only in the newest run of the commit, as [record 0095](0095-a-job-that-no-machine-picked-up-runs-again-by-itself.md) says, so the older of the two runs can stay red.
 - **Proof:** tried on cv#59 on 2026-12-29. The run of an edit started beside the pull request's first run, 11 seconds after it. A push came a minute later. It cancelled the first run, on the old commit, and left the edit's run alone, which ended green. The push and a second edit arrived within a second of each other, as Renovate's do, and both of their runs ended green on the same commit.
