@@ -27,6 +27,8 @@ Sending an event looks easy, and goes wrong in three ways that every app would o
 
 It also keeps the telemetry the same in every app, so one dashboard and one set of alerts cover them all. Without it, every app would pick its own Kafka client, its own names and its own retries, and a later change of client would touch every app. With it, the client, `@platformatic/kafka`, is imported here and nowhere else.
 
+Version 2.24.0 of the client is the first since 2.2.0 that its maintainers did not approve on npm, so pnpm's trust check refuses it. The workspace exempts exactly that version, as [record 0102](../../docs/adr/0102-the-kafka-client-2-24-0-is-exempt-from-pnpms-trust-check.md) says.
+
 ## How it works here
 
 ```mermaid

@@ -132,6 +132,7 @@ minimumReleaseAgeExclude:
   - "@zigordev/*"
 trustPolicy: no-downgrade
 trustPolicyExclude:
+  - "@platformatic/kafka@2.24.0"
   - ua-parser-js@1.0.41
 
 allowBuilds:
