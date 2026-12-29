@@ -1,4 +1,4 @@
-# 0102. A lost copy keeps its place in its Kafka group for 15 seconds
+# 0104. A lost copy keeps its place in its Kafka group for 15 seconds
 
 - Status: accepted
 - Date: 2026-12-29
