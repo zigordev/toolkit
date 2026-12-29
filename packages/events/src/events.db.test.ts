@@ -790,6 +790,62 @@ describe('the consumer', () => {
     }
   });
 
+  it('waits 15 seconds for a copy that never left its group, then lets a stop end and the next copy read', async () => {
+    const topic = await freshTopic('notes');
+    const received: NoteEvent[] = [];
+    const joins: Connection['ownerId'][] = [];
+    let lostAt = 0;
+    const cutFirstCopy = (message: unknown): void => {
+      const request = message as { apiKey: number; connection: Connection };
+      if (request.apiKey === protocolAPIsByName.JoinGroup) {
+        joins.push(request.connection.ownerId);
+      }
+      if (lostAt > 0 && request.connection.ownerId === joins[0]) {
+        request.connection.socket.destroy();
+      }
+    };
+    const copy: Parameters<typeof startEvents>[0] = {
+      connection: connection(),
+      db,
+      logger,
+      relay: { interval: 50 },
+      consumers: [
+        defineConsumer({
+          group: uniqueTopic('group'),
+          topics: [topic],
+          events: [noteCreated],
+          handle: async (event) => {
+            received.push(event);
+          },
+        }),
+      ],
+    };
+    connectionsApiChannel.start.subscribe(cutFirstCopy);
+    try {
+      await withEvents(copy, async (first) => {
+        await waitFor(async () => (await first.health.check()) === 'up');
+        lostAt = Date.now();
+      });
+      await withEvents(copy, () =>
+        waitFor(() => joins.filter((owner) => owner !== joins[0]).length === 2)
+      );
+      const waited = Date.now() - lostAt;
+      expect(waited).toBeGreaterThan(10_000);
+      expect(waited).toBeLessThan(20_000);
+      await withEvents(copy, async () => {
+        const event = await addToOutbox(db, {
+          topic,
+          event: noteCreated,
+          data: { noteId, title: 'after the wait' },
+        });
+        await waitFor(() => received.length > 0, 5_000);
+        expect(received).toEqual([event]);
+      });
+    } finally {
+      connectionsApiChannel.start.unsubscribe(cutFirstCopy);
+    }
+  });
+
   it('says so and starts again when its client closes while it joins its group, and no stop asked for it', async () => {
     const topic = await freshTopic('notes');
     const group = uniqueTopic('group');

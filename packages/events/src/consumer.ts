@@ -365,6 +365,7 @@ export function runConsumer(options: RunConsumerOptions): RunningConsumer {
     const current = new Consumer({
       ...clientOptions(options.connection),
       groupId: group,
+      sessionTimeout: 15_000,
       autocommit: false,
       deserializers: {
         key: stringDeserializer,

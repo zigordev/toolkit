@@ -81,7 +81,9 @@ The dead-letter topic of `notes.requests` is `notes.requests.dead-letter`. The m
 
 A stop waits for the message in hand, or ends a pause between tries without committing, so the message comes back after the restart. A stop while the consumer is still connecting closes that connection, so a broker that does not answer holds the stop for one connection's timeout at most, 5 seconds, and never for its whole series of retries.
 
-A stop while the consumer joins its group reads no message, and ends once Kafka has answered the join. With one copy of the app, that takes milliseconds. With a second copy that reads, as during a deploy, Kafka answers after that copy's next heartbeat, the sign of life it sends every 3 seconds. A copy that was killed sends none, and Kafka waits for it for up to 60 seconds. A stop in that time can last longer than the 25 seconds an app gives itself, and then ends with `service.stop_timed_out`.
+Every copy sends Kafka a heartbeat, its sign of life, every 3 seconds. A copy that stops leaves its group, and another copy reads on after its own next heartbeat. A copy that crashes never leaves, so Kafka keeps its place until it has heard nothing from it for 15 seconds, and nobody reads its messages until then. [Record 0104](../../docs/adr/0104-a-lost-copy-keeps-its-place-in-its-kafka-group-for-15-seconds.md) says why 15. The same wait follows an outage of Kafka, which still keeps the places from before. A copy that is alive but stands still for longer than that loses its place as well, and joins again once it runs on. The message it had in hand then also reaches another copy, and is still handled only once.
+
+A stop while the consumer joins its group reads no message, and ends once Kafka has answered the join. With one copy of the app, that takes milliseconds. With a second copy that reads, as during a deploy, Kafka answers after that copy's next heartbeat. After a crash it answers once the 15 seconds are over, so the stop still fits into the 25 seconds an app gives itself.
 
 A consumer that loses Kafka starts again by itself, after a pause that doubles up to 30 seconds. So does one that loses Kafka while it joins its group again, as it does whenever another copy of the app comes or goes. A message it had handled by then, but not yet committed, comes back after the restart and is skipped. Rows of `events_handled` older than 30 days are deleted every hour.
 
@@ -236,6 +238,8 @@ await createTopics(connection, [topic, deadLetterTopicOf(topic)]);
 ## How to check that it works
 
 `pnpm exec vitest run --project events --project events:db` in `toolkit` runs this package's tests. The second project needs Docker, and runs every path above against a real Kafka and a real PostgreSQL: the send, the rollback, a duplicate, a retry, work after the commit, the dead-letter topic for a failure and for a message it cannot read, a stop during a pause and at each step of joining a group, a consumer that cannot join its group again, the trace across Kafka, the metrics and the health part.
+
+One test takes about 17 seconds on purpose: a copy is gone without leaving its group, and the test waits until Kafka gives up its place.
 
 | What you see                                                            | What it means, and what to do                                                                                                                                                                       |
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
