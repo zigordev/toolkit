@@ -1,5 +1,6 @@
 'use client';
 
+import { CSPProvider } from '@base-ui/react/csp-provider';
 import { Field } from '@base-ui/react/field';
 import { Select as Base } from '@base-ui/react/select';
 import { type ReactNode, type Ref, useId, useRef } from 'react';
@@ -78,60 +79,62 @@ export function Select<Value extends string = string>({
     options.find((option) => option.value === chosen);
 
   const control = live ? (
-    <Base.Root<Value>
-      items={options.map((option) => ({ value: option.value, label: option.label }))}
-      value={value}
-      defaultValue={defaultValue}
-      onValueChange={(chosen) => onValueChange?.(chosen)}
-      name={name}
-      required={required}
-      disabled={disabled}
-    >
-      <Base.Trigger ref={ref} className="ds-field__control ds-select__trigger">
-        <Base.Value className="ds-select__value">
-          {(chosen: Value | null) => <Shown option={find(chosen)} placeholder={placeholder} />}
-        </Base.Value>
-        <Base.Icon className="ds-select__icon">
-          <Icon name="chevron-down" />
-        </Base.Icon>
-      </Base.Trigger>
-      <span ref={holder} className="ds-select__holder" />
-      <Base.Portal container={holder}>
-        <Base.Positioner
-          className="ds-select__positioner"
-          positionMethod="fixed"
-          alignItemWithTrigger={false}
-          side="bottom"
-          align="start"
-          sideOffset={4}
-          collisionPadding={8}
-        >
-          <Base.Popup className="ds-select__popup">
-            <Base.List className="ds-select__list">
-              {options.map((option) => (
-                <Base.Item
-                  key={option.value}
-                  value={option.value}
-                  label={option.label}
-                  disabled={option.disabled ?? false}
-                  className="ds-select__item"
-                >
-                  <Base.ItemIndicator className="ds-select__check">
-                    <Icon name="check" />
-                  </Base.ItemIndicator>
-                  <div className="ds-select__option">
-                    {filled(option.lead) ? (
-                      <span className="ds-select__lead">{option.lead}</span>
-                    ) : null}
-                    <Base.ItemText className="ds-select__item-text">{option.label}</Base.ItemText>
-                  </div>
-                </Base.Item>
-              ))}
-            </Base.List>
-          </Base.Popup>
-        </Base.Positioner>
-      </Base.Portal>
-    </Base.Root>
+    <CSPProvider disableStyleElements>
+      <Base.Root<Value>
+        items={options.map((option) => ({ value: option.value, label: option.label }))}
+        value={value}
+        defaultValue={defaultValue}
+        onValueChange={(chosen) => onValueChange?.(chosen)}
+        name={name}
+        required={required}
+        disabled={disabled}
+      >
+        <Base.Trigger ref={ref} className="ds-field__control ds-select__trigger">
+          <Base.Value className="ds-select__value">
+            {(chosen: Value | null) => <Shown option={find(chosen)} placeholder={placeholder} />}
+          </Base.Value>
+          <Base.Icon className="ds-select__icon">
+            <Icon name="chevron-down" />
+          </Base.Icon>
+        </Base.Trigger>
+        <span ref={holder} className="ds-select__holder" />
+        <Base.Portal container={holder}>
+          <Base.Positioner
+            className="ds-select__positioner"
+            positionMethod="fixed"
+            alignItemWithTrigger={false}
+            side="bottom"
+            align="start"
+            sideOffset={4}
+            collisionPadding={8}
+          >
+            <Base.Popup className="ds-select__popup">
+              <Base.List className="ds-select__list">
+                {options.map((option) => (
+                  <Base.Item
+                    key={option.value}
+                    value={option.value}
+                    label={option.label}
+                    disabled={option.disabled ?? false}
+                    className="ds-select__item"
+                  >
+                    <Base.ItemIndicator className="ds-select__check">
+                      <Icon name="check" />
+                    </Base.ItemIndicator>
+                    <div className="ds-select__option">
+                      {filled(option.lead) ? (
+                        <span className="ds-select__lead">{option.lead}</span>
+                      ) : null}
+                      <Base.ItemText className="ds-select__item-text">{option.label}</Base.ItemText>
+                    </div>
+                  </Base.Item>
+                ))}
+              </Base.List>
+            </Base.Popup>
+          </Base.Positioner>
+        </Base.Portal>
+      </Base.Root>
+    </CSPProvider>
   ) : (
     <ServerTrigger
       option={find(value === undefined ? defaultValue : value)}
