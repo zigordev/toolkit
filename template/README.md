@@ -497,7 +497,7 @@ Inside that copy the build script runs through Node.js itself, with `node --run 
 
 ## How it reaches production
 
-`.github/workflows/ci.yml` runs the pipeline and its gate `check` on a pull request. On a merge to `main` it also runs Publish, which builds both images for arm64, pushes them as `ghcr.io/zigordev/<app>:<commit>` and attests them. Once the product is live, Deploy follows, which verifies them, asks the host to run the commit, and checks `https://template.zigordev.com/health` from outside. [Delivery](../docs/handbook/delivery.md) explains each step, and what a product needs before its first deploy.
+`.github/workflows/ci.yml` runs the pipeline and its gate `check` on a pull request: once for each push and once for each edit of its title, its description or its labels, in two queues, so that neither run stops the other. On a merge to `main` it also runs Publish, which builds both images for arm64, pushes them as `ghcr.io/zigordev/<app>:<commit>` and attests them. Once the product is live, Deploy follows, which verifies them, asks the host to run the commit, and checks `https://template.zigordev.com/health` from outside. [Delivery](../docs/handbook/delivery.md) explains each step, and what a product needs before its first deploy.
 
 In toolkit, this file never runs: GitHub reads workflows at the root of a repo, and the template's folder is not one.
 
