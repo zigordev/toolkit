@@ -112,7 +112,29 @@ export function namesUnknownTopic(error: unknown, seen: Set<unknown> = new Set()
   return namesUnknownTopic((error as { cause?: unknown }).cause, seen);
 }
 
+type KafkaConsumer = Consumer<string, Buffer, string, string>;
 type Incoming = Message<string, Buffer, string, string>;
+type IncomingStream = MessagesStream<string, Buffer, string, string>;
+
+const openStream = (consumer: KafkaConsumer, topics: readonly string[]): Promise<IncomingStream> =>
+  new Promise((resolve, reject) => {
+    consumer.consume(
+      {
+        topics: [...topics],
+        mode: MessagesStreamModes.COMMITTED,
+        fallbackMode: MessagesStreamFallbackModes.EARLIEST,
+        autocommit: false,
+      },
+      (error, opened) => {
+        if (opened === undefined) {
+          reject(error);
+          return;
+        }
+        opened.on('error', () => undefined);
+        resolve(opened);
+      }
+    );
+  });
 
 export function runConsumer(options: RunConsumerOptions): RunningConsumer {
   const { definition, logger } = options;
@@ -139,8 +161,8 @@ export function runConsumer(options: RunConsumerOptions): RunningConsumer {
   let busy = false;
   let connected = false;
   let missing = false;
-  let consumer: Consumer<string, Buffer, string, string> | undefined;
-  let stream: MessagesStream<string, Buffer, string, string> | undefined;
+  let consumer: KafkaConsumer | undefined;
+  let stream: IncomingStream | undefined;
   const abort = new AbortController();
 
   const pause = (ms: number): Promise<void> =>
@@ -348,7 +370,7 @@ export function runConsumer(options: RunConsumerOptions): RunningConsumer {
         headerKey: stringDeserializer,
         headerValue: stringDeserializer,
       },
-    }) as unknown as Consumer<string, Buffer, string, string>;
+    }) as unknown as KafkaConsumer;
     consumer = current;
     current.on('consumer:lag', (offsets: Map<string, bigint[]>) => {
       for (const [topic, partitions] of offsets) {
@@ -362,12 +384,10 @@ export function runConsumer(options: RunConsumerOptions): RunningConsumer {
       }
     });
     try {
-      stream = await current.consume({
-        topics: [...definition.topics],
-        mode: MessagesStreamModes.COMMITTED,
-        fallbackMode: MessagesStreamFallbackModes.EARLIEST,
-        autocommit: false,
-      });
+      stream = await openStream(current, definition.topics);
+      if (stopping) {
+        return;
+      }
       current.startLagMonitoring({ topics: [...definition.topics] }, options.lagInterval ?? 30_000);
       connected = true;
       missing = false;

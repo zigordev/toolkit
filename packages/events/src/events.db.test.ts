@@ -11,12 +11,15 @@ import {
 import {
   Admin,
   Consumer,
+  connectionsApiChannel,
+  consumerGroupChannel,
   type Message,
   MessagesStreamModes,
+  protocolAPIsByName,
   stringDeserializer,
 } from '@platformatic/kafka';
-import { createLogger } from '@zigordev/otel';
-import { captureLogs } from '@zigordev/test/app';
+import { createLogger, logProcessCrashes } from '@zigordev/otel';
+import { captureLogs, type LogLine } from '@zigordev/test/app';
 import { uniqueTopic, useKafka } from '@zigordev/test/kafka';
 import { useTestDatabase } from '@zigordev/test/postgres';
 import { eq, sql } from 'drizzle-orm';
@@ -144,6 +147,19 @@ async function waitFor(check: () => boolean | Promise<boolean>, timeout = 30_000
     }
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
+}
+
+async function crashesDuring(work: () => Promise<void>): Promise<readonly LogLine[]> {
+  const crashes = captureLogs();
+  const stopLogging = logProcessCrashes(
+    createLogger({ service: 'events-test', level: 'debug', destination: crashes })
+  );
+  try {
+    await work();
+  } finally {
+    stopLogging();
+  }
+  return crashes.lines;
 }
 
 async function readFirst(topic: string): Promise<Message<string, Buffer, string, string>> {
@@ -718,6 +734,92 @@ describe('the consumer', () => {
       await events.stop();
       expect(Date.now() - started).toBeLessThan(2_000);
       silent.close();
+    }
+  });
+
+  it.each([
+    { moment: 'it looks for its group', request: 'FindCoordinator', nth: 1, turn: 'start' },
+    { moment: 'it asks for its member id', request: 'JoinGroup', nth: 1, turn: 'start' },
+    { moment: 'it waits for its group', request: 'JoinGroup', nth: 2, turn: 'start' },
+    { moment: 'it waits for its partitions', request: 'SyncGroup', nth: 1, turn: 'start' },
+    { moment: 'its partitions arrive', request: 'SyncGroup', nth: 1, turn: 'asyncStart' },
+  ] as const)('stops without an uncaught error at the moment $moment', async (at) => {
+    const topic = await freshTopic('notes');
+    let requests = 0;
+    let stopped = false;
+    const stopAtRequest = (message: unknown): void => {
+      if ((message as { apiKey: number }).apiKey !== protocolAPIsByName[at.request]) {
+        return;
+      }
+      requests += 1;
+      if (requests === at.nth) {
+        void events.stop().then(() => {
+          stopped = true;
+        });
+      }
+    };
+    connectionsApiChannel[at.turn].subscribe(stopAtRequest);
+    const events = startEvents({
+      connection: connection(),
+      db,
+      logger,
+      relay: false,
+      consumers: [
+        defineConsumer({
+          group: uniqueTopic('group'),
+          topics: [topic],
+          events: [noteCreated],
+          handle: async () => undefined,
+        }),
+      ],
+    });
+    try {
+      expect(await crashesDuring(() => waitFor(() => stopped, 10_000))).toEqual([]);
+    } finally {
+      connectionsApiChannel[at.turn].unsubscribe(stopAtRequest);
+    }
+  });
+
+  it('says so and starts again when its client closes while it joins its group, and no stop asked for it', async () => {
+    const topic = await freshTopic('notes');
+    const group = uniqueTopic('group');
+    let closed = false;
+    const closeOnce = (message: unknown): void => {
+      const { client, operation } = message as { client: Consumer; operation: string };
+      if (operation === 'syncGroup' && client.groupId === group && !closed) {
+        closed = true;
+        void client.close(true);
+      }
+    };
+    consumerGroupChannel.start.subscribe(closeOnce);
+    try {
+      const crashes = await crashesDuring(() =>
+        withEvents(
+          {
+            connection: connection(),
+            db,
+            logger,
+            relay: false,
+            consumers: [
+              defineConsumer({
+                group,
+                topics: [topic],
+                events: [noteCreated],
+                handle: async () => undefined,
+              }),
+            ],
+          },
+          async (events) => {
+            await waitFor(async () => (await events.health.check()) === 'up');
+          }
+        )
+      );
+      expect(crashes).toEqual([]);
+      expect(
+        logs.find('events.consumer_restarting').filter((line) => line.group === group)
+      ).toEqual([expect.objectContaining({ level: 'warn', attempt: 1 })]);
+    } finally {
+      consumerGroupChannel.start.unsubscribe(closeOnce);
     }
   });
 
