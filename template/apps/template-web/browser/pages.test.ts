@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { lookup } from 'node:dns/promises';
 import { existsSync } from 'node:fs';
-import { createServer, type Server, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { createRequire } from 'node:module';
 import {
   type AddressInfo,
@@ -9,6 +9,7 @@ import {
   type Server as TcpServer,
 } from 'node:net';
 import { join } from 'node:path';
+import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import {
@@ -16,6 +17,7 @@ import {
   type BrowserContext,
   type BrowserContextOptions,
   chromium,
+  type Page,
 } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { textsIn } from '../test/texts.ts';
@@ -31,6 +33,8 @@ declare global {
 const folder = fileURLToPath(new URL('..', import.meta.url));
 const next = createRequire(import.meta.url).resolve('next/dist/bin/next');
 const sessionCookie = 'template.session_token';
+const signedInNow = `${sessionCookie}=stand-in; Path=/; HttpOnly`;
+const withSecondStep = 'grace@example.com';
 
 const session = {
   user: {
@@ -109,6 +113,16 @@ function answer(response: ServerResponse, body: unknown, status = 200): void {
   response.end(JSON.stringify(body));
 }
 
+async function signIn(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  const { email, callbackURL: url } = JSON.parse(await text(request));
+  if (email === withSecondStep) {
+    answer(response, { twoFactorRedirect: true, twoFactorMethods: ['totp'] });
+    return;
+  }
+  response.setHeader('set-cookie', signedInNow);
+  answer(response, { redirect: url !== undefined, url, token: 'stand-in', user: session.user });
+}
+
 function standInApi(): Server {
   return createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://stand-in').pathname;
@@ -117,6 +131,11 @@ function standInApi(): Server {
       answer(response, { message: 'Hello from the stand-in' });
     } else if (path === '/api/auth/get-session') {
       answer(response, signedIn ? session : null);
+    } else if (path === '/api/auth/sign-in/email' && request.method === 'POST') {
+      void signIn(request, response);
+    } else if (path === '/api/auth/two-factor/verify-totp' && request.method === 'POST') {
+      response.setHeader('set-cookie', signedInNow);
+      answer(response, { token: 'stand-in', user: session.user });
     } else if (path === '/api/auth/sign-out' && request.method === 'POST') {
       response.setHeader('set-cookie', `${sessionCookie}=; Path=/; Max-Age=0; HttpOnly`);
       answer(response, { success: true });
@@ -367,6 +386,64 @@ describe('the logo', () => {
           `${href} 200 ${type}`
         );
       }
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+const arrivals = [
+  { search: '', opens: '/account' },
+  { search: '?next=/notes?status=open', opens: '/notes?status=open' },
+  { search: '?next=/\\evil.example', opens: '/' },
+  { search: '?next=/notes&next=/account', opens: '/' },
+].flatMap((arrival) => locales.map((locale) => ({ ...arrival, locale })));
+
+async function sendSignIn(page: Page, locale: (typeof locales)[number], email: string) {
+  const t = textsIn(locale);
+  await page.getByRole('textbox', { name: t('signIn.email') }).fill(email);
+  await page.getByLabel(t('signIn.password')).fill('correct horse battery staple');
+  await page.getByRole('button', { name: t('signIn.submit'), exact: true }).click();
+}
+
+describe('signing in', () => {
+  it.each(arrivals)(
+    'at /sign-in$search in $locale opens $opens',
+    async ({ search, opens, locale }) => {
+      const context = await watchedContext({ locale });
+      const page = await context.newPage();
+      try {
+        const address = `${base}${addressIn(locale, '/sign-in')}${search}`;
+        const response = await page.goto(address, { waitUntil: 'networkidle' });
+        expect(response?.status()).toBe(200);
+
+        await sendSignIn(page, locale, session.user.email);
+
+        await page.waitForURL(`${base}${addressIn(locale, opens)}`, { timeout: 10_000 });
+        expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  );
+
+  it.each(locales)('keeps the page through the second step in %s', async (locale) => {
+    const context = await watchedContext({ locale });
+    const page = await context.newPage();
+    const search = `?next=${encodeURIComponent('/notes?status=open')}`;
+    try {
+      await page.goto(`${base}${addressIn(locale, '/sign-in')}${search}`, {
+        waitUntil: 'networkidle',
+      });
+
+      await sendSignIn(page, locale, withSecondStep);
+      await page.waitForURL(`${base}${addressIn(locale, '/two-factor')}${search}`);
+      const t = textsIn(locale);
+      await page.getByRole('textbox', { name: t('twoFactor.code') }).fill('123456');
+      await page.getByRole('button', { name: t('twoFactor.submit') }).click();
+
+      await page.waitForURL(`${base}${addressIn(locale, '/notes')}?status=open`);
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
       await context.close();

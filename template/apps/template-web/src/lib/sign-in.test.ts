@@ -43,44 +43,22 @@ function clientAnswering(answers: Record<string, Answer | undefined>) {
 }
 
 describe('signing in with a password', () => {
-  it('goes on to the next page, and leaves the second factor to its own page', async () => {
-    const go = vi.fn();
+  it('names the next page, for the client to open and for a confirmation email that goes out', async () => {
+    const values = { email: 'ada@example.com', password: 'p' };
     const { client, auth } = clientAnswering({});
 
-    expect(
-      await signInWithPassword(auth, { email: 'ada@example.com', password: 'p' }, '/notes', go)
-    ).toBeNull();
-    expect(client.signIn.email).toHaveBeenCalledWith({ email: 'ada@example.com', password: 'p' });
-    expect(go).toHaveBeenCalledWith('/notes');
-
-    const twoFactor = clientAnswering({ email: ok({ twoFactorRedirect: true }) });
-    go.mockClear();
-    expect(
-      await signInWithPassword(twoFactor.auth, { email: '', password: '' }, '/notes', go)
-    ).toBeNull();
-    expect(go).not.toHaveBeenCalled();
+    expect(await signInWithPassword(auth, values, '/es/notes')).toBeNull();
+    expect(client.signIn.email).toHaveBeenCalledWith({ ...values, callbackURL: '/es/notes' });
   });
 
   it('says why it failed, as a code the page puts into words', async () => {
-    const go = vi.fn();
+    const values = { email: '', password: '' };
+    const wrong = clientAnswering({ email: failed('INVALID_EMAIL_OR_PASSWORD') });
 
-    expect(
-      await signInWithPassword(
-        clientAnswering({ email: failed('INVALID_EMAIL_OR_PASSWORD') }).auth,
-        { email: '', password: '' },
-        '/',
-        go
-      )
-    ).toBe('wrong-credentials');
-    expect(
-      await signInWithPassword(
-        clientAnswering({ email: failed() }).auth,
-        { email: '', password: '' },
-        '/',
-        go
-      )
-    ).toBe('failed');
-    expect(go).not.toHaveBeenCalled();
+    expect(await signInWithPassword(wrong.auth, values, '/')).toBe('wrong-credentials');
+    expect(await signInWithPassword(clientAnswering({ email: failed() }).auth, values, '/')).toBe(
+      'failed'
+    );
   });
 });
 
@@ -106,17 +84,17 @@ describe('the other ways to sign in', () => {
     );
   });
 
-  it('signs up and sends the confirmation link to the account page', async () => {
+  it('signs up and sends the confirmation link to the page it is given', async () => {
     const { client, auth } = clientAnswering({});
 
     expect(
-      await signUp(auth, { name: 'Ada', email: 'ada@example.com', password: 'p' }, '/es/account')
+      await signUp(auth, { name: 'Ada', email: 'ada@example.com', password: 'p' }, '/es/notes')
     ).toBeNull();
     expect(client.signUp.email).toHaveBeenCalledWith({
       name: 'Ada',
       email: 'ada@example.com',
       password: 'p',
-      callbackURL: '/es/account',
+      callbackURL: '/es/notes',
     });
     expect(
       await signUp(
@@ -133,25 +111,27 @@ describe('the other ways to sign in', () => {
 });
 
 describe('the second factor', () => {
-  it('takes 6 digits as an authenticator code and anything else as a backup code', async () => {
+  it('takes 6 digits as an authenticator code and anything else as a backup code, and goes on to the next page', async () => {
     const go = vi.fn();
     const { client, auth } = clientAnswering({});
 
-    expect(await verifyCode(auth, { code: '123456', trust: true }, go)).toBeNull();
+    expect(await verifyCode(auth, { code: '123456', trust: true }, '/notes', go)).toBeNull();
     expect(client.twoFactor.verifyTotp).toHaveBeenCalledWith({ code: '123456', trustDevice: true });
-    await verifyCode(auth, { code: 'abcde-fghij', trust: false }, go);
+    await verifyCode(auth, { code: 'abcde-fghij', trust: false }, '/account', go);
     expect(client.twoFactor.verifyBackupCode).toHaveBeenCalledWith({
       code: 'abcde-fghij',
       trustDevice: false,
     });
-    expect(go).toHaveBeenCalledWith('/account');
+    expect(go.mock.calls).toEqual([['/notes'], ['/account']]);
     expect(
       await verifyCode(
         clientAnswering({ totp: failed('INVALID_CODE') }).auth,
         { code: '000000', trust: false },
+        '/notes',
         go
       )
     ).toBe('wrong-code');
+    expect(go).toHaveBeenCalledTimes(2);
   });
 
   it('turns two-factor on with the address for the app and the backup codes', async () => {
