@@ -134,6 +134,15 @@ async function existingTopics(): Promise<string[]> {
   }
 }
 
+async function dropFromGroup(group: string): Promise<void> {
+  const admin = new Admin(clientOptions(connection()));
+  try {
+    await admin.removeMembersFromConsumerGroup({ groupId: group });
+  } finally {
+    await admin.close();
+  }
+}
+
 async function freshTopic(prefix: string): Promise<string> {
   const topic = uniqueTopic(prefix);
   await createTopics(connection(), [topic, deadLetterTopicOf(topic)]);
@@ -879,6 +888,82 @@ describe('the consumer', () => {
       consumerGroupChannel.start.unsubscribe(closeOnce);
     }
   });
+
+  it.each([
+    { moment: 'it waits for a message', handling: false },
+    { moment: 'a handled message waits for its commit', handling: true },
+  ])(
+    'says so and starts again when it cannot join its group again while $moment',
+    async ({ handling }) => {
+      const topic = await freshTopic('notes');
+      const group = uniqueTopic('group');
+      const received: NoteEvent[] = [];
+      let reader: number | undefined;
+      let gone = false;
+      let cuts = 0;
+      const cutRejoin = (message: unknown): void => {
+        const request = message as { apiKey: number; connection: Connection };
+        if (request.apiKey !== protocolAPIsByName.JoinGroup) {
+          return;
+        }
+        reader ??= request.connection.ownerId;
+        if (gone && request.connection.ownerId === reader) {
+          cuts += 1;
+          request.connection.socket.destroy();
+        }
+      };
+      const restarts = () =>
+        logs.find('events.consumer_restarting').filter((line) => line.group === group);
+      const save = (title: string) =>
+        addToOutbox(db, { topic, event: noteCreated, data: { noteId, title } });
+      connectionsApiChannel.start.subscribe(cutRejoin);
+      try {
+        const crashes = await crashesDuring(() =>
+          withEvents(
+            {
+              connection: connection(),
+              db,
+              logger,
+              relay: { interval: 50 },
+              consumers: [
+                defineConsumer({
+                  group,
+                  topics: [topic],
+                  events: [noteCreated],
+                  handle: async (event) => {
+                    await waitFor(() => cuts > 0);
+                    received.push(event);
+                  },
+                }),
+              ],
+            },
+            async (events) => {
+              await waitFor(async () => (await events.health.check()) === 'up');
+              const expected = handling ? [await save('handled while it joins')] : [];
+              gone = true;
+              await dropFromGroup(group);
+              await waitFor(() => restarts().length > 0);
+              expect(received).toEqual(expected);
+              expected.push(await save('after it started again'));
+              await waitFor(() => received.length === expected.length);
+              expect(received).toEqual(expected);
+              await waitFor(async () => (await events.health.check()) === 'up');
+            }
+          )
+        );
+        expect(crashes).toEqual([]);
+        expect(restarts()).toEqual([
+          expect.objectContaining({
+            level: 'warn',
+            attempt: 1,
+            error: expect.objectContaining({ message: 'joinGroup failed 4 times.' }),
+          }),
+        ]);
+      } finally {
+        connectionsApiChannel.start.unsubscribe(cutRejoin);
+      }
+    }
+  );
 
   it('forgets handled events once they are older than it keeps them', async () => {
     const topic = await freshTopic('notes');

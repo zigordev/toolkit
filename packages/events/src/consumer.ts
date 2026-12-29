@@ -131,6 +131,7 @@ const openStream = (consumer: KafkaConsumer, topics: readonly string[]): Promise
           return;
         }
         opened.on('error', () => undefined);
+        consumer.on('error', (reason) => opened.destroy(reason));
         resolve(opened);
       }
     );
@@ -396,6 +397,8 @@ export function runConsumer(options: RunConsumerOptions): RunningConsumer {
         busy = true;
         try {
           await process(message);
+        } catch (error) {
+          throw stream.errored ?? error;
         } finally {
           busy = false;
         }
