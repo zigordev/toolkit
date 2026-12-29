@@ -274,8 +274,8 @@ catalogs:
       specifier: 5.1.2
       version: 5.1.2
     '@zigordev/notifications-events':
-      specifier: 1.7.1
-      version: 1.7.1
+      specifier: 1.8.0
+      version: 1.8.0
     '@zigordev/stack':
       specifier: 1.21.0
       version: 1.21.0
@@ -1217,7 +1217,7 @@ importers:
         version: link:../../../packages/live
       '@zigordev/notifications-events':
         specifier: 'catalog:'
-        version: 1.7.1(@zigordev/events@packages+events)(zod@4.6.7)
+        version: 1.8.0(@zigordev/events@packages+events)(zod@4.6.7)
       '@zigordev/otel':
         specifier: workspace:*
         version: link:../../../packages/otel
@@ -5468,8 +5468,8 @@ packages:
     resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
     engines: {node: '>=14.6'}
 
-  '@zigordev/notifications-events@1.7.1':
-    resolution: {integrity: sha512-tkGXnViQQZnmn6CGgdFdHlg9HmO1BzpZ6YtiJNEqh9AcPDVEE1V0m7XdYDeQzI9r29p021PCF4lUc3w41QQbdA==}
+  '@zigordev/notifications-events@1.8.0':
+    resolution: {integrity: sha512-01Qc5BMPUjB12f+by3j8Gfn6AP/lpDplPWG4uekvtaFWztgcpe9Xa6/CW2380/0L/iEzSk9wHws2inoxz9qkEw==}
     engines: {node: '>=26'}
     peerDependencies:
       '@zigordev/events': ^1.26.0
@@ -13853,7 +13853,7 @@ snapshots:
 
   '@xmldom/xmldom@0.9.12': {}
 
-  '@zigordev/notifications-events@1.7.1(@zigordev/events@packages+events)(zod@4.6.7)':
+  '@zigordev/notifications-events@1.8.0(@zigordev/events@packages+events)(zod@4.6.7)':
     dependencies:
       '@zigordev/events': link:packages/events
       zod: 4.6.7
