@@ -23,6 +23,7 @@ export const instrumentationName = '@zigordev/live';
 export const defaultHeartbeatMs = 30_000;
 export const defaultWindowMs = 1_000;
 export const defaultMaxStreamsPerUser = 10;
+export const defaultMaxRememberedChannels = 10_000;
 export const maxBufferedBytes = 64 * 1024;
 
 export type ChannelsOf = (
@@ -36,6 +37,7 @@ export interface LiveUpdatesOptions {
   readonly heartbeatMs?: number;
   readonly windowMs?: number;
   readonly maxStreamsPerUser?: number;
+  readonly maxRememberedChannels?: number;
 }
 
 export interface LiveUpdates {
@@ -44,6 +46,10 @@ export interface LiveUpdates {
 
 export interface SqlExecutor {
   execute(query: SQL): PromiseLike<unknown>;
+}
+
+interface LiveRoute {
+  readonly Querystring: { readonly drawnAt?: string };
 }
 
 interface Stream {
@@ -68,6 +74,11 @@ function frame(event: string, data: unknown): string {
   return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
+function timeOf(text: string): number {
+  const time = Number(text);
+  return Number.isFinite(time) ? time : 0;
+}
+
 function writable(response: ServerResponse): boolean {
   return !response.writableEnded && !response.destroyed;
 }
@@ -89,6 +100,7 @@ export function addLiveUpdates(app: FastifyInstance, options: LiveUpdatesOptions
   const heartbeatMs = options.heartbeatMs ?? defaultHeartbeatMs;
   const windowMs = options.windowMs ?? defaultWindowMs;
   const maxStreams = options.maxStreamsPerUser ?? defaultMaxStreamsPerUser;
+  const maxRemembered = options.maxRememberedChannels ?? defaultMaxRememberedChannels;
   const meter = metrics.getMeter(instrumentationName);
   const openStreams = meter.createUpDownCounter('zigordev.live.streams', {
     description: 'Live-update streams open now',
@@ -106,6 +118,8 @@ export function addLiveUpdates(app: FastifyInstance, options: LiveUpdatesOptions
   const byChannel = new Map<string, Set<Stream>>();
   const perUser = new Map<string, number>();
   const windows = new Map<string, Window>();
+  const changedAt = new Map<string, number>();
+  let rememberedSince = Date.now();
   let heartbeat: NodeJS.Timeout | undefined;
   let closing = false;
 
@@ -184,7 +198,25 @@ export function addLiveUpdates(app: FastifyInstance, options: LiveUpdatesOptions
     openWindow(channel);
   }
 
+  function remember(channel: string): void {
+    changedAt.delete(channel);
+    changedAt.set(channel, Date.now());
+    const [oldest] = changedAt;
+    if (oldest !== undefined && changedAt.size > maxRemembered) {
+      changedAt.delete(oldest[0]);
+      rememberedSince = oldest[1];
+    }
+  }
+
+  function mayHaveMissed(channels: readonly string[], drawnAt: number): boolean {
+    return (
+      drawnAt <= rememberedSince ||
+      channels.some((channel) => (changedAt.get(channel) ?? 0) >= drawnAt)
+    );
+  }
+
   function hear(notice: LiveNotice): void {
+    remember(notice.channel);
     if (!byChannel.has(notice.channel)) {
       return;
     }
@@ -210,6 +242,8 @@ export function addLiveUpdates(app: FastifyInstance, options: LiveUpdatesOptions
       clearTimeout(window.timer);
     }
     windows.clear();
+    changedAt.clear();
+    rememberedSince = Date.now();
     send(streams, resyncEvent, {});
   }
 
@@ -219,7 +253,7 @@ export function addLiveUpdates(app: FastifyInstance, options: LiveUpdatesOptions
     }
   }
 
-  function open(user: string, channels: readonly string[], response: ServerResponse): void {
+  function open(user: string, channels: readonly string[], response: ServerResponse): Stream {
     const stream: Stream = { user, channels, response };
     streams.add(stream);
     perUser.set(user, (perUser.get(user) ?? 0) + 1);
@@ -235,6 +269,7 @@ export function addLiveUpdates(app: FastifyInstance, options: LiveUpdatesOptions
     }
     response.on('close', () => close(stream));
     response.on('error', () => close(stream));
+    return stream;
   }
 
   addHealthComponent(app, {
@@ -245,6 +280,7 @@ export function addLiveUpdates(app: FastifyInstance, options: LiveUpdatesOptions
 
   app.addHook('onReady', async () => {
     await options.listener.start({ notice: hear, reconnected: resyncAll });
+    rememberedSince = Date.now();
   });
 
   app.addHook('preClose', async () => {
@@ -258,7 +294,7 @@ export function addLiveUpdates(app: FastifyInstance, options: LiveUpdatesOptions
     await options.listener.stop();
   });
 
-  app.get(livePath, { schema: { hide: true } }, async (request, reply) => {
+  app.get<LiveRoute>(livePath, { schema: { hide: true } }, async (request, reply) => {
     const principal = principalOf(request);
     const channels = [...new Set(await options.channelsOf(principal, request))];
     if (closing) {
@@ -279,7 +315,11 @@ export function addLiveUpdates(app: FastifyInstance, options: LiveUpdatesOptions
     reply.hijack();
     reply.raw.writeHead(200, streamHeaders);
     reply.raw.write(': ready\n\n');
-    open(principal.id, channels, reply.raw);
+    const stream = open(principal.id, channels, reply.raw);
+    const { drawnAt } = request.query;
+    if (drawnAt !== undefined && mayHaveMissed(channels, timeOf(drawnAt))) {
+      send([stream], resyncEvent, {});
+    }
   });
 
   return { openStreams: () => streams.size };
