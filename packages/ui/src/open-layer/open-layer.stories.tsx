@@ -174,6 +174,7 @@ async function expectArrows(
 }
 
 async function expectWholeNames(root: ParentNode, { grid }: Plan) {
+  await document.fonts.ready;
   for (const { id, name } of harbour.pieces) {
     const text = one<SVGTextElement>(pieceNamed(root, name), '.ds-open-layer__name');
     await expect(text.getComputedTextLength()).toBeLessThanOrEqual(boxOf(grid, id).width - 24);
@@ -181,6 +182,7 @@ async function expectWholeNames(root: ParentNode, { grid }: Plan) {
 }
 
 async function expectClear(element: HTMLElement) {
+  await document.fonts.ready;
   element.scrollIntoView({ block: 'center' });
   const { left, top, width, height } = box(element);
   const shares = [0, 0.25, 0.5, 0.75, 1];
