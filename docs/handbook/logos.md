@@ -57,7 +57,7 @@ Eleven files in four formats, each with its platform's rules, drift apart when t
 
 **Where the apps show it.** The template's two apps show every file, and a product made from it keeps the same wiring:
 
-- The web app's top bar shows the tab icon before the product's name. The shared-link picture needs a full address, so the web app reads its own from `APP_URL`, such as `https://gpool.zigordev.com`, and does not start without it. Its proxy leaves the logo files out, and its image copies `public/`, which holds the email header.
+- The web app shows the tab icon before the product's name, in its top bar and on its front page, and larger above the title of the pages around sign-in. The shared-link picture needs a full address, so the web app reads its own from `APP_URL`, such as `https://gpool.zigordev.com`, and does not start without it. Its proxy leaves the logo files out, and its image copies `public/`, which holds the email header.
 - The phone app's `app.config.cjs` reads `assets/logo/colours.json` and hands the files and the tile colour to Expo: the icon, Android's adaptive and themed layers, the notification icon and its colour, and the splash, through `expo-splash-screen`.
 - The emails do not show the header yet. Their layout in `@zigordev/email` gets it in a later pull request.
 

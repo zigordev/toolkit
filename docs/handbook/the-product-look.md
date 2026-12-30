@@ -1,6 +1,6 @@
 # The product look
 
-This page holds the look of every product's main content: the pages inside the navigation. The owner chose it on 2026-11-27, and [record 0068](../adr/0068-every-product-follows-one-look-for-its-main-content.md) keeps the decision. The pictures are the reference, and the patterns below say how to draw them with the design system's tokens.
+This page holds the look of every product's main content: the pages inside the navigation. The owner chose it on 2026-11-27, and [record 0068](../adr/0068-every-product-follows-one-look-for-its-main-content.md) keeps the decision. The pictures are the reference, and the patterns below say how to draw them with the design system's tokens. The pages that a visitor sees first, the front page and sign-in, are here too.
 
 ## What it is
 
@@ -23,6 +23,16 @@ The CV, graphite and cobalt. The pictures still show its first colours, midnight
 | gpool       | A bold title, "Matchday 12". Three tiles: Points 117, Position 3rd, Picks left 2. The matches as cards: a muted time over the bold teams, and a pill or a small solid "Pick" button |
 | trading-bot | Breadcrumbs with the current page in the default text colour, a "Live" pill, three tiles, and a card for the run with one solid "Stop run" button                                   |
 | CV          | Links in the top bar with the language selector, a muted label, a large statement that wraps after about 22 characters, and one solid call to action                                |
+
+The pages that a visitor sees came later. The owner chose their look on 2026-12-30, and [record 0106](../adr/0106-a-product-meets-a-visitor-with-a-front-page-and-one-sign-in-card.md) keeps the decision. The pictures show the template's own pages, on a computer and on a phone.
+
+![The front page on a computer and on a phone, in dark: a muted label, a bold statement and two buttons beside a small picture of the app, with three points under them](images/product-look-front-page-dark.png)
+
+The front page. In light: [the front page](images/product-look-front-page-light.png).
+
+![Sign-in on a computer and sign-up on a phone, in dark: the logo and the title over one card, with Google first, a line with the word or, and the fields](images/product-look-sign-in-dark.png)
+
+Sign-in and sign-up, on the same card. In light: [sign-in and sign-up](images/product-look-sign-in-light.png).
 
 ## Why we have it
 
