@@ -9,7 +9,7 @@ Five terms come up throughout:
 - **The name** is the product's one technical name, such as `trading-bot`. Its repo, its folder, its apps, its address and its secrets all carry it.
 - **The shown name** is what people read, such as "Trading bot".
 - **A release** is one numbered version of toolkit, such as v1.113.1. A copy is made from a release, never from work in progress.
-- **The examples** are the template's own small features: a greeting, notes and a test push. They prove that everything is wired, and a product takes them out once it has pages of its own.
+- **The examples** are the template's own small features: the words and the picture of the front page, notes, a greeting and a test push. They prove that everything is wired, and a product takes them out once it has pages of its own.
 - **Live** means that anyone on the internet can open the product.
 
 ## Why we have it, and what we would lose without it
@@ -63,7 +63,7 @@ It runs from a toolkit checkout that stands at a release, and it writes nothing 
 - **The logo's shape,** the owner's, checked against the [drawing rules](logos.md).
 - **A free port** on the laptop for its PostgreSQL: the first one that no product beside the new folder uses, and that nothing listens on.
 
-It leaves out what holds only in toolkit: the parts screen of the phone app, as [record 0088](../adr/0088-only-toolkits-template-photographs-the-phone-parts.md) says, the sample logo, and each paragraph of the docs that starts with "In toolkit". Without `--phone` it leaves out the phone app, its texts, which are the group `push` in the web app's messages, and everything the docs say about it. The API keeps its routes for phones, so that a phone app can come later, and that app brings the group back.
+It leaves out what holds only in toolkit: the parts screen of the phone app, as [record 0088](../adr/0088-only-toolkits-template-photographs-the-phone-parts.md) says, the sample logo, and each paragraph of the docs that starts with "In toolkit". Without `--phone` it leaves out the phone app, its texts, which are the groups `home` and `push` in the web app's messages, and everything the docs say about it. The API keeps its routes for phones, so that a phone app can come later, and that app brings the groups back.
 
 A test in toolkit makes both kinds of copy from the template at every check. So a change to the template that would break the next product fails there, and not on the product's first day.
 
@@ -79,16 +79,31 @@ mise x -- node packages/dev/bin/zigordev.js new-product ../my-shop --shown-name 
 
 It ends with the commands that come next, from `pnpm install` to the first `pnpm check`. [Its part in the README of `@zigordev/dev`](../../packages/dev/README.md#the-new-product-command) explains each option.
 
+### What the front page needs from the product
+
+The front page is the first thing that a visitor sees, so its words and its picture are the product's own before anybody else may open it. Until then it shows the template's, about notes, under the product's name and in its colours. The owner agrees to them from a draft:
+
+| What          | How much                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------- |
+| A label       | A few words that say who the product is for or what it is about                                      |
+| A title       | One short sentence, or two halves of one, that says what a person gets                               |
+| A description | One or two sentences that say what the product does. Search engines and shared links show it too     |
+| Three points  | For each an icon, two to four words and one sentence                                                 |
+| A picture     | The page that people will come for, drawn small with the design system's parts, with made-up content |
+
+All of it, in English and in Spanish, stands in one folder and one group of texts, which [the template's README](../../template/README.md#the-front-page) names. The pages around sign-in need nothing: they take the product's name, its logo and its colours.
+
 ### Taking the examples out
 
 A product takes every part of the template, and removes what it does not need in one pull request of its own, before it goes live. That is simpler than leaving parts out of the copy, because the tests then say what else leaned on them. [The CV did so](https://github.com/zigordev/cv/pull/2) on 2026-12-22.
 
-| Part                      | Where it lives                                                                                                                                                                                                                                                                       | What stays behind it                                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| The greeting and its flag | The API's `src/features/hello/` and the flag `friendly-greeting` in `flags.json`, and the start page of the web app and of the phone app                                                                                                                                             | The flag file, for the product's first real flag. `friendly-greeting` has a removal date, so it has to go in time |
-| The notes                 | The API's `src/features/notes/` and its table, the web app's `notes/` pages with the journey `journeys/notes.test.ts`, and the phone app's `app/notes/` with its smoke journey                                                                                                       | Live updates, `@zigordev/live`, once another feature sends notices                                                |
-| The test push             | The API's `src/features/devices/` and its table, and the button on the phone app's account screen                                                                                                                                                                                    | The devices, when the product sends pushes. Only the test push itself is an example                               |
-| Sign-in                   | The API's `src/plugins/sign-in.ts`, `src/features/account/` and its tables, the web app's pages for signing in and for the account, and the same screens of the phone app. It is no example: a product whose people have accounts keeps it, and the notes and the devices lean on it | The email path through Kafka. `src/plugins/notifications.db.test.ts` proves it without sign-in                    |
+| Part                               | Where it lives                                                                                                                                                                                                                                                                               | What stays behind it                                                                                              |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| The greeting and its flag          | The API's `src/features/hello/` and the flag `friendly-greeting` in `flags.json`, and the start screen of the phone app                                                                                                                                                                      | The flag file, for the product's first real flag. `friendly-greeting` has a removal date, so it has to go in time |
+| The front page's words and picture | The web app's `src/app/[locale]/(site)/page.tsx` and `picture.tsx`, and the group `front` of its texts                                                                                                                                                                                       | The page itself, with [what the product says](#what-the-front-page-needs-from-the-product)                        |
+| The notes                          | The API's `src/features/notes/` and its table, the web app's `(app)/notes/` pages with the journey `journeys/notes.test.ts`, and the phone app's `app/notes/` with its smoke journey                                                                                                         | Live updates, `@zigordev/live`, once another feature sends notices                                                |
+| The test push                      | The API's `src/features/devices/` and its table, and the button on the phone app's account screen                                                                                                                                                                                            | The devices, when the product sends pushes. Only the test push itself is an example                               |
+| Sign-in                            | The API's `src/plugins/sign-in.ts`, `src/features/account/` and its tables, the web app's `(sign-in)/` pages and its `(app)/account/` page, and the same screens of the phone app. It is no example: a product whose people have accounts keeps it, and the notes and the devices lean on it | The email path through Kafka. `src/plugins/notifications.db.test.ts` proves it without sign-in                    |
 
 Dropping a table deletes data, so the `migrations` rule stops that pull request until the owner adds the label `destructive-migration`. The typed client and its generator can go too while no page asks the API.
 
@@ -114,7 +129,7 @@ Without the web app's code, the coverage of branches comes close to the floor of
 | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `pnpm check` in the new folder                                                              | It passes with no change by hand                                                                                        |
 | `pnpm check:contract` in the new folder                                                     | Both images keep every promise of [the platform](the-platform.md)                                                       |
-| Open the product's page on the laptop                                                       | It shows the product's name, logo and colours                                                                           |
+| Open the product's page on the laptop                                                       | The front page shows the product's name, logo and colours                                                               |
 | Sign up on the laptop, once step 7 is done and the product has the newest `@zigordev/stack` | The email arrives in Mailpit, at `http://mail.localhost`. Before that the page works, and the email waits in the outbox |
 | Look at the repo's issues the day after the first merge                                     | One of them is the "Dependency Dashboard" of [the update bot](dependency-updates.md)                                    |
 | Open `https://<name>.zigordev.com/health` after the first deploy                            | `version` is the commit of the newest merge                                                                             |
