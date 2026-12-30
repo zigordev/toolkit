@@ -2,7 +2,8 @@
   "app": {
     "name": "Template",
     "home": "Template, the start page",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "madeBy": "Made by <link>zigordev</link>"
   },
   "language": {
     "label": "Language",
@@ -11,7 +12,6 @@
   },
   "nav": {
     "label": "Main",
-    "home": "Home",
     "notes": "Notes",
     "account": "Account",
     "breadcrumbs": "Breadcrumb"
@@ -23,6 +23,23 @@
     "light": "Light",
     "dark": "Dark",
     "settings": "Account settings"
+  },
+  "front": {
+    "label": "For everything you must not forget",
+    "title": "Write it down, find it again.",
+    "description": "All your notes in one list. Search them, tick them off, and see every change at once on each device.",
+    "signUp": "Create an account",
+    "signIn": "Sign in",
+    "writeTitle": "Write it down",
+    "writeText": "A title is enough. Add the details when you have them.",
+    "findTitle": "Find it again",
+    "findText": "Search the titles, or show only what is still open.",
+    "liveTitle": "The same everywhere",
+    "liveText": "A change on your phone shows on your computer at once.",
+    "pictureLabel": "A list of notes, as an example",
+    "pictureTrain": "Book the train to Bilbao",
+    "pictureCoffee": "Buy coffee",
+    "pictureDentist": "Call the dentist"
   },
   "home": {
     "title": "Template",
@@ -38,23 +55,26 @@
   },
   "signIn": {
     "title": "Sign in",
+    "heading": "Sign in to {product}",
     "email": "Email",
     "password": "Password",
     "submit": "Sign in",
     "google": "Continue with Google",
     "passkey": "Sign in with a passkey",
+    "or": "or",
     "failed": "Sign-in did not work. Try again.",
     "googleFailed": "Google sign-in is not available.",
     "passkeyFailed": "The passkey did not sign you in.",
     "noAccount": "No account yet?",
-    "signUp": "Sign up"
+    "signUp": "Create one"
   },
   "signUp": {
-    "title": "Sign up",
+    "title": "Create an account",
+    "or": "or",
     "name": "Name",
     "email": "Email",
     "password": "Password",
-    "submit": "Sign up",
+    "submit": "Create the account",
     "sent": "Check your inbox: a link there confirms your address and signs you in.",
     "failed": "The account could not be created.",
     "haveAccount": "Already have an account?",

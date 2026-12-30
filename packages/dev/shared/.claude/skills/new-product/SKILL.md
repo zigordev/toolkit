@@ -53,13 +53,14 @@ A product with only an API makes the edits by hand that the handbook page lists.
 ## The product itself
 
 1. **Its own pages** replace the examples, each in a pull request of its own.
-2. **The examples go** before the product goes live. "Taking the examples out" on the handbook page says which files belong to each. Dropping their tables waits for the owner's label `destructive-migration`.
-3. **Sign-in** is the owner's decision: switched on in production, or taken out.
+2. **Its front page** tells its own story as soon as the page that people come for exists. Put a draft to the owner: the label, the title, the description and the three points, in English and in Spanish, and a picture of that page with made-up content. "What the front page needs from the product" on the handbook page says how much of each. The pages around sign-in need nothing, because they take the product's name, logo and colours.
+3. **The examples go** before the product goes live. "Taking the examples out" on the handbook page says which files belong to each. Dropping their tables waits for the owner's label `destructive-migration`.
+4. **Sign-in** is the owner's decision: switched on in production, or taken out.
 
 ## Going live, when the owner says that the product may be seen
 
 1. Go through the list in `docs/cloud-first-deploy.md`. Every step before the Deploy job has its date.
 2. Any secret that came later is stored by the owner before the merge that needs it.
 3. The Deploy job joins `ci.yml`, as that page shows. Its merge is the first deploy, so it waits for the owner's word.
-4. Look at the live site: `version` on `/health` is the commit, every page answers in each language, the tab shows the product's logo, Grafana shows the logs of both apps, and an email arrives.
+4. Look at the live site: `version` on `/health` is the commit, every page answers in each language, the front page says the product's own words, the tab shows the product's logo, Grafana shows the logs of both apps, and an email arrives.
 5. platform's outside check, `"live": true` with `"answeredBy": "<name>-web"`, wakes the owner when the product is down. It is a change of its own, after the first deploy, and its plan waits for the owner too.

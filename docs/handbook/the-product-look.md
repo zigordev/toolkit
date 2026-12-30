@@ -1,6 +1,6 @@
 # The product look
 
-This page holds the look of every product's main content: the pages inside the navigation. The owner chose it on 2026-11-27, and [record 0068](../adr/0068-every-product-follows-one-look-for-its-main-content.md) keeps the decision. The pictures are the reference, and the patterns below say how to draw them with the design system's tokens.
+This page holds the look of every product's main content: the pages inside the navigation. The owner chose it on 2026-11-27, and [record 0068](../adr/0068-every-product-follows-one-look-for-its-main-content.md) keeps the decision. The pictures are the reference, and the patterns below say how to draw them with the design system's tokens. The pages that a visitor sees first, the front page and sign-in, are here too.
 
 ## What it is
 
@@ -23,6 +23,16 @@ The CV, graphite and cobalt. The pictures still show its first colours, midnight
 | gpool       | A bold title, "Matchday 12". Three tiles: Points 117, Position 3rd, Picks left 2. The matches as cards: a muted time over the bold teams, and a pill or a small solid "Pick" button |
 | trading-bot | Breadcrumbs with the current page in the default text colour, a "Live" pill, three tiles, and a card for the run with one solid "Stop run" button                                   |
 | CV          | Links in the top bar with the language selector, a muted label, a large statement that wraps after about 22 characters, and one solid call to action                                |
+
+The pages that a visitor sees came later. The owner chose their look on 2026-12-30, and [record 0106](../adr/0106-a-product-meets-a-visitor-with-a-front-page-and-one-sign-in-card.md) keeps the decision. The pictures show the template's own pages, on a computer and on a phone.
+
+![The front page on a computer and on a phone, in dark: a muted label, a bold statement and two buttons beside a small picture of the app, with three points under them](images/product-look-front-page-dark.png)
+
+The front page. In light: [the front page](images/product-look-front-page-light.png).
+
+![Sign-in on a computer and sign-up on a phone, in dark: the logo and the title over one card, with Google first, a line with the word or, and the fields](images/product-look-sign-in-dark.png)
+
+Sign-in and sign-up, on the same card. In light: [sign-in and sign-up](images/product-look-sign-in-light.png).
 
 ## Why we have it
 
@@ -66,7 +76,7 @@ Around the patterns:
 - Every token is a role, so each product's colours and both modes come with no extra work. The soft fills and their text colours are built to read at 4.6:1 or better, the generator's rule in [`@zigordev/tokens`](../../packages/tokens/README.md).
 - A printed page takes the light colours and leaves out the bars and the buttons. Surfaces lose their fill and their border, and an entry never splits across two pages.
 
-The components of `@zigordev/ui` came on 2026-11-28, when the owner chose to build the four the template could use at once. Their [README](../../packages/ui/README.md#the-content-of-a-page) says how each behaves, and the template's notes list uses all four. `List` and `ListRow` came on 2026-12-17, as the first of the parts that the product plans lacked. `PageHeader` and `PageSection` came on 2026-12-18. The page title had been drawn at the start of the top bar, but the template and all five product plans put it at the top of the page, so this page now says the same. `Hero` came on 2026-12-18, for the first pages of Kini and Mustache, and the CV will use it too. `FlowMap` came on 2026-12-27, for the project pages of the CV, where the owner chose one map with a button for each flow out of three drawings. `LayerStack` and `OpenLayer` came on 2026-12-30, for the look of the CV that the owner chose on 2026-12-29: one rule for the colour, in which the chosen thing is solid, what belongs to it is soft, and the rest is ink. `SignInFrame`, `GoogleButton`, `Divider`, `Points`, `AppPicture` and `SiteFoot` came on the same day, for what a person without an account sees of a product. The owner chose both pages out of three drawings each: one card in the middle for sign-in, and for the first page the words beside a picture of the app. The phone apps get the same patterns in `@zigordev/ui-native`.
+The components of `@zigordev/ui` came on 2026-11-28, when the owner chose to build the four the template could use at once. Their [README](../../packages/ui/README.md#the-content-of-a-page) says how each behaves, and the template's notes list uses all four. `List` and `ListRow` came on 2026-12-17, as the first of the parts that the product plans lacked. `PageHeader` and `PageSection` came on 2026-12-18. The page title had been drawn at the start of the top bar, but the template and all five product plans put it at the top of the page, so this page now says the same. `Hero` came on 2026-12-18, for the first pages of Kini and Mustache, and the CV will use it too. `FlowMap` came on 2026-12-27, for the project pages of the CV, where the owner chose one map with a button for each flow out of three drawings. `LayerStack` and `OpenLayer` came on 2026-12-30, for the look of the CV that the owner chose on 2026-12-29: one rule for the colour, in which the chosen thing is solid, what belongs to it is soft, and the rest is ink. `SignInFrame`, `GoogleButton`, `Divider`, `Points`, `AppPicture` and `SiteFoot` came on the same day, for what a person without an account sees of a product. The owner chose both pages out of three drawings each: one card in the middle for sign-in, and for the first page the words beside a picture of the app. The template draws both, so every product starts with them, as [record 0106](../adr/0106-a-product-meets-a-visitor-with-a-front-page-and-one-sign-in-card.md) says. The phone apps get the same patterns in `@zigordev/ui-native`.
 
 ## How to use it
 

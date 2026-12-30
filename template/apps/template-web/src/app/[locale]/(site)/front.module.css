@@ -1,0 +1,16 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ds-space-12);
+  max-inline-size: calc(var(--ds-size-container-lg) + 2 * var(--ds-space-4));
+  margin-inline: auto;
+  padding-block: var(--ds-space-6) var(--ds-space-12);
+  padding-inline: var(--ds-space-4);
+}
+
+@media (width >= 52.5rem) {
+  .page {
+    gap: var(--ds-space-16);
+    padding-block: var(--ds-space-12) var(--ds-space-16);
+  }
+}

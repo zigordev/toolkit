@@ -142,17 +142,19 @@ Later steps added the alert rules of the pieces they watch, such as an app that 
 
 ## How to use it, with one worked example
 
-The worked example follows one request of the product template through all three kinds. Start the shared services and the template first, as [The laptop platform](the-laptop-platform.md) says. Then open `http://template.localhost` once, and `http://grafana.localhost`.
+The worked example follows one request of the product template through all three kinds. Start the shared services and the template first, as [The laptop platform](the-laptop-platform.md) says. Then open `http://template.localhost/api/v1/hello` once, and `http://grafana.localhost`.
 
-| In Grafana                         | Ask                                                                                                           | What shows                                                                                                    |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Explore, with Tempo                | `{ resource.service.name = "template-web" && name = "GET /" }`                                                | The page as a trace. Open it: the page in `template-web`, its call, and `GET /api/v1/hello` in `template-api` |
-| Explore, with Loki                 | `{service_name="template-api"} \| json \| event="greeting.sent"`                                              | The API's line for that greeting, with a link named Trace that opens the same trace                           |
-| Explore, with Prometheus           | `sum by (http_route) (increase(http_server_request_duration_seconds_count{service_name="template-api"}[1h]))` | How many requests each route of the API answered in the last hour                                             |
-| Explore, with Prometheus           | `template_greetings_total`                                                                                    | The API's own counter of greetings                                                                            |
-| Dashboards, folder `zigordev`, App | Pick `template-api` at the top                                                                                | The same numbers as panels, and the events below them                                                         |
+| In Grafana                         | Ask                                                                                                           | What shows                                                                          |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Explore, with Tempo                | `{ resource.service.name = "template-api" && name = "GET /api/v1/hello" }`                                    | The request as a trace                                                              |
+| Explore, with Loki                 | `{service_name="template-api"} \| json \| event="greeting.sent"`                                              | The API's line for that greeting, with a link named Trace that opens the same trace |
+| Explore, with Prometheus           | `sum by (http_route) (increase(http_server_request_duration_seconds_count{service_name="template-api"}[1h]))` | How many requests each route of the API answered in the last hour                   |
+| Explore, with Prometheus           | `template_greetings_total`                                                                                    | The API's own counter of greetings                                                  |
+| Dashboards, folder `zigordev`, App | Pick `template-api` at the top                                                                                | The same numbers as panels, and the events below them                               |
 
 Metrics arrive once a minute, so a number shows up to a minute after its request.
+
+A page that asks the API shows both apps in one trace. Sign in, open `http://template.localhost/notes`, and ask Tempo for `{ resource.service.name = "template-web" && name = "GET /[locale]/notes" } && { resource.service.name = "template-api" }`. The trace holds the page in `template-web`, its calls, and the API's routes with their database queries in `template-api`. The second half of the query leaves out the traces of a page that the browser only fetched ahead, which ask the API nothing.
 
 In code, the template's API writes that line and counts that greeting in two lines of its route:
 
@@ -173,15 +175,15 @@ A new event follows the same pattern: pick a name of the form `area.what_happene
 
 ## How to check that it works, and what to do when it does not
 
-| Try this                                                     | What must happen                                                        |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| Open `http://template.localhost`, then search Tempo as above | One trace holds spans of both apps                                      |
-| Open the API's line of that request in Loki                  | The line has a `traceId`, and its link opens the same trace             |
-| Open `http://template.localhost/health` a few times          | No trace appears for it                                                 |
-| Open `http://template.localhost/?email=ada@example.com`      | The page's span has the path `/`, and no span or line holds the email   |
-| In the App dashboard, pick `template-web`                    | Its version reads `local`, and its requests show within a minute        |
-| Run `pnpm check:contract` in the folder `template`           | Promises 4 and 5 say `kept` for both apps                               |
-| `docker logs template-template-web-1`                        | Every line is JSON, the lines that Next.js prints as it starts included |
+| Try this                                                                    | What must happen                                                        |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Sign in, open `http://template.localhost/notes`, then search Tempo as above | One trace holds spans of both apps                                      |
+| Open the API's line of that request in Loki                                 | The line has a `traceId`, and its link opens the same trace             |
+| Open `http://template.localhost/health` a few times                         | No trace appears for it                                                 |
+| Open `http://template.localhost/?email=ada@example.com`                     | The page's span has the path `/`, and no span or line holds the email   |
+| In the App dashboard, pick `template-web`                                   | Its version reads `local`, and its requests show within a minute        |
+| Run `pnpm check:contract` in the folder `template`                          | Promises 4 and 5 say `kept` for both apps                               |
+| `docker logs template-template-web-1`                                       | Every line is JSON, the lines that Next.js prints as it starts included |
 
 | What you see                                                      | What it means                                                       | What to do                                                                                                     |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
