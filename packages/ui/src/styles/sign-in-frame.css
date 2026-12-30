@@ -1,0 +1,92 @@
+@layer ds.components {
+  .ds-sign-in-frame {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-6);
+    min-inline-size: 0;
+    min-block-size: 100%;
+    padding-block: var(--ds-space-4) var(--ds-space-16);
+    padding-inline: var(--ds-space-4);
+    color: var(--ds-color-fg-default);
+  }
+
+  .ds-sign-in-frame__head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-inline-size: 0;
+    max-inline-size: var(--ds-size-container-xs);
+    text-align: center;
+  }
+
+  .ds-sign-in-frame__logo {
+    display: flex;
+    margin-block-end: var(--ds-space-2);
+  }
+
+  .ds-sign-in-frame__logo > a {
+    display: block;
+    border-radius: var(--ds-radius-xl);
+  }
+
+  .ds-sign-in-frame__logo img {
+    display: block;
+  }
+
+  .ds-sign-in-frame__title {
+    margin: 0;
+    font-size: var(--ds-font-size-2xl);
+    font-weight: var(--ds-font-weight-bold);
+    line-height: var(--ds-font-line-height-tight);
+    letter-spacing: calc(var(--ds-font-tracking-tight) * 1em);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .ds-sign-in-frame__description {
+    margin: 0;
+    color: var(--ds-color-fg-muted);
+    line-height: var(--ds-font-line-height-normal);
+    text-wrap: balance;
+  }
+
+  .ds-sign-in-frame__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-5);
+    inline-size: 100%;
+    max-inline-size: var(--ds-size-container-xs);
+    min-inline-size: 0;
+    padding: var(--ds-space-6);
+    border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);
+    border-radius: var(--ds-radius-xl);
+    background-color: var(--ds-color-bg-raised);
+  }
+
+  .ds-sign-in-frame__card :is(.ds-button__icon, .ds-button__spinner) {
+    inline-size: var(--ds-size-icon-md);
+    block-size: var(--ds-size-icon-md);
+  }
+
+  .ds-sign-in-frame__foot {
+    margin: 0;
+    color: var(--ds-color-fg-muted);
+    line-height: var(--ds-font-line-height-normal);
+    text-align: center;
+  }
+
+  .ds-sign-in-frame__foot a {
+    color: var(--ds-color-accent-text);
+    font-weight: var(--ds-font-weight-semibold);
+    text-decoration: none;
+  }
+
+  .ds-sign-in-frame__foot a:hover {
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--ds-font-underline-thickness);
+    text-underline-offset: var(--ds-font-underline-offset);
+  }
+}

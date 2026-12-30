@@ -41,6 +41,33 @@
         }
       }
     },
+    "google": {
+      "bg": {
+        "$description": "Google's own colours for its sign-in button in the dark theme: #131314, with a line of #8E918F and the words in #E3E3E3.",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [0.187, 0.002, 286]
+        }
+      },
+      "bg-hover": {
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [0.269, 0.002, 286]
+        }
+      },
+      "border": {
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [0.654, 0.005, 157]
+        }
+      },
+      "fg": {
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [0.916, 0, 0]
+        }
+      }
+    },
     "focus": {
       "ring": {
         "$value": "{color.scale.accent.9}"
