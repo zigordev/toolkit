@@ -6,6 +6,7 @@ import { classNames } from '../internal/class-names.ts';
 
 interface FieldParts {
   label: ReactNode;
+  labelEnd?: ReactNode;
   description?: ReactNode;
   error?: ReactNode;
   className?: string;
@@ -22,7 +23,7 @@ interface FrameProps extends FieldParts {
   children: ReactNode;
 }
 
-function Frame({ label, description, error, className, disabled, children }: FrameProps) {
+function Frame({ label, labelEnd, description, error, className, disabled, children }: FrameProps) {
   const invalid = error !== undefined && error !== null && error !== false && error !== '';
   return (
     <Field.Root
@@ -32,6 +33,7 @@ function Frame({ label, description, error, className, disabled, children }: Fra
     >
       <Field.Label className="ds-field__label">{label}</Field.Label>
       {children}
+      {labelEnd ? <div className="ds-field__label-end">{labelEnd}</div> : null}
       {description ? (
         <Field.Description className="ds-field__description">{description}</Field.Description>
       ) : null}
@@ -44,10 +46,18 @@ function Frame({ label, description, error, className, disabled, children }: Fra
   );
 }
 
-export function TextField({ label, description, error, className, ...input }: TextFieldProps) {
+export function TextField({
+  label,
+  labelEnd,
+  description,
+  error,
+  className,
+  ...input
+}: TextFieldProps) {
   return (
     <Frame
       label={label}
+      labelEnd={labelEnd}
       description={description}
       error={error}
       className={className}
@@ -58,10 +68,18 @@ export function TextField({ label, description, error, className, ...input }: Te
   );
 }
 
-export function TextArea({ label, description, error, className, ...textarea }: TextAreaProps) {
+export function TextArea({
+  label,
+  labelEnd,
+  description,
+  error,
+  className,
+  ...textarea
+}: TextAreaProps) {
   return (
     <Frame
       label={label}
+      labelEnd={labelEnd}
       description={description}
       error={error}
       className={className}

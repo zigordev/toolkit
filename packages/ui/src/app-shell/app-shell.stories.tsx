@@ -551,6 +551,112 @@ export const TopBarAlone: Story = {
   },
 };
 
+function Site({ children }: { readonly children?: ReactNode }) {
+  return (
+    <AppShell
+      skipLinkLabel="Skip to content"
+      topBar={
+        <TopBar
+          line={false}
+          width="page"
+          start={
+            <LinkButton href="#home" variant="ghost" tone="neutral">
+              Notebook
+            </LinkButton>
+          }
+          end={
+            <>
+              <Button size="sm" variant="ghost" tone="neutral">
+                English
+              </Button>
+              <LinkButton href="#sign-in" size="sm" variant="ghost">
+                Sign in
+              </LinkButton>
+            </>
+          }
+        />
+      }
+      foot={<footer>Made by zigordev</footer>}
+      nav={children}
+    >
+      <Page title="Write it down, find it again." />
+    </AppShell>
+  );
+}
+
+function wordsOf(element: Element): DOMRect {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return range.getBoundingClientRect();
+}
+
+export const ForASiteOnAComputer: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  render: () => <Site />,
+  play: async ({ canvas }) => {
+    const bar = canvas.getByRole('banner');
+    const main = canvas.getByRole('main');
+    const foot = canvas.getByRole('contentinfo');
+    const page = 1024;
+    const edge = (window.innerWidth - page) / 2;
+    await expect(getComputedStyle(bar).borderBottomWidth).toBe('0px');
+    await expect(wordsOf(canvas.getByRole('link', { name: 'Notebook' })).left).toBeCloseTo(edge, 0);
+    await expect(wordsOf(canvas.getByRole('link', { name: 'Sign in' })).right).toBeCloseTo(
+      edge + page,
+      0
+    );
+    await expect(foot.getBoundingClientRect().top).toBeCloseTo(
+      main.getBoundingClientRect().bottom,
+      0
+    );
+    await expect(foot.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0);
+  },
+};
+
+export const ForASiteOnAPhone: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  render: () => <Site />,
+  play: async ({ canvas }) => {
+    const home = canvas.getByRole('link', { name: 'Notebook' });
+    const signIn = canvas.getByRole('link', { name: 'Sign in' });
+    await expect(wordsOf(home).left).toBeCloseTo(16, 0);
+    await expect(wordsOf(signIn).right).toBeCloseTo(window.innerWidth - 16, 0);
+    await expect(home.getBoundingClientRect().left).toBeGreaterThan(4);
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  },
+};
+
+export const AFootAboveTheNavigation: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  render: () => (
+    <Site>
+      <AppNav label="Main" places={places} pathname="/" renderLink={routerLink} />
+    </Site>
+  ),
+  play: async ({ canvas }) => {
+    const foot = canvas.getByRole('contentinfo').getBoundingClientRect();
+    const nav = canvas.getByRole('navigation', { name: 'Main' }).getBoundingClientRect();
+    await expect(foot.bottom).toBeLessThanOrEqual(nav.top + 1);
+    await expect(nav.bottom).toBeCloseTo(window.innerHeight, 0);
+  },
+};
+
+export const AFootAboveAFloatingBar: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  render: () => (
+    <Site>
+      <AppNav label="Main" places={places} pathname="/" renderLink={routerLink} floating />
+    </Site>
+  ),
+  play: async ({ canvas }) => {
+    const main = canvas.getByRole('main');
+    const foot = canvas.getByRole('contentinfo').getBoundingClientRect();
+    const nav = canvas.getByRole('navigation', { name: 'Main' }).getBoundingClientRect();
+    await expect(getComputedStyle(main).paddingBottom).toBe('0px');
+    await expect(foot.bottom).toBeLessThan(nav.top);
+  },
+};
+
 export const CurrentPlace: Story = {
   render: () => <Demo pathname="/" />,
   play: async () => {

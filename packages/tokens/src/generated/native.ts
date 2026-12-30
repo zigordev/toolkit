@@ -49,6 +49,10 @@ export interface NativeTokens {
   readonly 'color-fg-inverse': string;
   readonly 'color-fg-muted': string;
   readonly 'color-focus-ring': string;
+  readonly 'color-google-bg': string;
+  readonly 'color-google-bg-hover': string;
+  readonly 'color-google-border': string;
+  readonly 'color-google-fg': string;
   readonly 'color-info-border': string;
   readonly 'color-info-border-strong': string;
   readonly 'color-info-on': string;
@@ -215,6 +219,7 @@ export interface NativeTokens {
   readonly 'size-container-md': number;
   readonly 'size-container-sm': number;
   readonly 'size-container-xl': number;
+  readonly 'size-container-xs': number;
   readonly 'size-control-lg': number;
   readonly 'size-control-md': number;
   readonly 'size-control-sm': number;
@@ -298,6 +303,10 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-fg-inverse": "#fcfdfd",
       "color-fg-muted": "#5f7074",
       "color-focus-ring": "#715ea3",
+      "color-google-bg": "#ffffff",
+      "color-google-bg-hover": "#eeeeee",
+      "color-google-border": "#747775",
+      "color-google-fg": "#1f1f1f",
       "color-info-border": "#c2def7",
       "color-info-border-strong": "#5d8fb8",
       "color-info-on": "#fdfdfd",
@@ -479,6 +488,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-container-md": 768,
       "size-container-sm": 640,
       "size-container-xl": 1280,
+      "size-container-xs": 400,
       "size-control-lg": 48,
       "size-control-md": 40,
       "size-control-sm": 32,
@@ -559,6 +569,10 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-fg-inverse": "#1c2527",
       "color-fg-muted": "#8f9ea1",
       "color-focus-ring": "#b7a1f5",
+      "color-google-bg": "#131314",
+      "color-google-bg-hover": "#262627",
+      "color-google-border": "#8e918f",
+      "color-google-fg": "#e3e3e3",
       "color-info-border": "#1d3d56",
       "color-info-border-strong": "#4e82ac",
       "color-info-on": "#fdfdfd",
@@ -740,6 +754,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-container-md": 768,
       "size-container-sm": 640,
       "size-container-xl": 1280,
+      "size-container-xs": 400,
       "size-control-lg": 48,
       "size-control-md": 40,
       "size-control-sm": 32,
@@ -822,6 +837,10 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-fg-inverse": "#fcfdfd",
       "color-fg-muted": "#5d7269",
       "color-focus-ring": "#077763",
+      "color-google-bg": "#ffffff",
+      "color-google-bg-hover": "#eeeeee",
+      "color-google-border": "#747775",
+      "color-google-fg": "#1f1f1f",
       "color-info-border": "#c2def7",
       "color-info-border-strong": "#5d8fb8",
       "color-info-on": "#fdfdfd",
@@ -1003,6 +1022,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-container-md": 768,
       "size-container-sm": 640,
       "size-container-xl": 1280,
+      "size-container-xs": 400,
       "size-control-lg": 48,
       "size-control-md": 40,
       "size-control-sm": 32,
@@ -1083,6 +1103,10 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-fg-inverse": "#1a2621",
       "color-fg-muted": "#8e9f98",
       "color-focus-ring": "#6fd7bd",
+      "color-google-bg": "#131314",
+      "color-google-bg-hover": "#262627",
+      "color-google-border": "#8e918f",
+      "color-google-fg": "#e3e3e3",
       "color-info-border": "#1d3d56",
       "color-info-border-strong": "#4e82ac",
       "color-info-on": "#fdfdfd",
@@ -1264,6 +1288,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-container-md": 768,
       "size-container-sm": 640,
       "size-container-xl": 1280,
+      "size-container-xs": 400,
       "size-control-lg": 48,
       "size-control-md": 40,
       "size-control-sm": 32,
@@ -1346,6 +1371,10 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-fg-inverse": "#fdfcfd",
       "color-fg-muted": "#76687a",
       "color-focus-ring": "#a35316",
+      "color-google-bg": "#ffffff",
+      "color-google-bg-hover": "#eeeeee",
+      "color-google-border": "#747775",
+      "color-google-fg": "#1f1f1f",
       "color-info-border": "#c2def7",
       "color-info-border-strong": "#5d8fb8",
       "color-info-on": "#fdfdfd",
@@ -1527,6 +1556,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-container-md": 768,
       "size-container-sm": 640,
       "size-container-xl": 1280,
+      "size-container-xs": 400,
       "size-control-lg": 48,
       "size-control-md": 40,
       "size-control-sm": 32,
@@ -1607,6 +1637,10 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-fg-inverse": "#272029",
       "color-fg-muted": "#a196a5",
       "color-focus-ring": "#b55b11",
+      "color-google-bg": "#131314",
+      "color-google-bg-hover": "#262627",
+      "color-google-border": "#8e918f",
+      "color-google-fg": "#e3e3e3",
       "color-info-border": "#1d3d56",
       "color-info-border-strong": "#4d80ab",
       "color-info-on": "#fdfdfd",
@@ -1788,6 +1822,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-container-md": 768,
       "size-container-sm": 640,
       "size-container-xl": 1280,
+      "size-container-xs": 400,
       "size-control-lg": 48,
       "size-control-md": 40,
       "size-control-sm": 32,
@@ -1870,6 +1905,10 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-fg-inverse": "#fdfdfd",
       "color-fg-muted": "#6a6d74",
       "color-focus-ring": "#255ced",
+      "color-google-bg": "#ffffff",
+      "color-google-bg-hover": "#eeeeee",
+      "color-google-border": "#747775",
+      "color-google-fg": "#1f1f1f",
       "color-info-border": "#c2def7",
       "color-info-border-strong": "#5d8fb8",
       "color-info-on": "#fdfdfd",
@@ -2051,6 +2090,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-container-md": 768,
       "size-container-sm": 640,
       "size-container-xl": 1280,
+      "size-container-xs": 400,
       "size-control-lg": 48,
       "size-control-md": 40,
       "size-control-sm": 32,
@@ -2131,6 +2171,10 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "color-fg-inverse": "#15181e",
       "color-fg-muted": "#8c8e94",
       "color-focus-ring": "#2c67ff",
+      "color-google-bg": "#131314",
+      "color-google-bg-hover": "#262627",
+      "color-google-border": "#8e918f",
+      "color-google-fg": "#e3e3e3",
       "color-info-border": "#1d3d56",
       "color-info-border-strong": "#4376a0",
       "color-info-on": "#fdfdfd",
@@ -2312,6 +2356,7 @@ export const nativeTokens: Readonly<Record<'default' | Product, Readonly<Record<
       "size-container-md": 768,
       "size-container-sm": 640,
       "size-container-xl": 1280,
+      "size-container-xs": 400,
       "size-control-lg": 48,
       "size-control-md": 40,
       "size-control-sm": 32,
