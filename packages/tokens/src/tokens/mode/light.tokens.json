@@ -22,6 +22,16 @@
         }
       }
     },
+    "accent": {
+      "line": {
+        "$description": "A line in the accent on the page or on a card, such as an arrow: 3:1 against both.",
+        "$value": "{color.scale.accent.11}"
+      },
+      "solid-side": {
+        "$description": "The side of a solid accent shape that is drawn with a thickness, as in the layer stack.",
+        "$value": "{color.scale.accent.11}"
+      }
+    },
     "logo": {
       "company": {
         "$description": "Another company's logo: pure black on light, the one-colour version that both GitHub and LinkedIn allow.",

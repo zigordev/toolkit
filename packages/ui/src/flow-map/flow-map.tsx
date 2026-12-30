@@ -4,17 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { Icon, type IconName } from '../icon/icon.tsx';
 import { classNames } from '../internal/class-names.ts';
 import { Segment, SegmentedControl } from '../segmented-control/segmented-control.tsx';
-import {
-  type FlowMapLayout,
-  frameOf,
-  type Grid,
-  gridOf,
-  headOf,
-  lineOf,
-  type Frame as PlaceFrame,
-  type Way,
-  wayBetween,
-} from './geometry.ts';
+import { arrowsOf, type FlowMapLayout, frameOf, gridOf, headOf, lineOf } from './geometry.ts';
 
 export interface FlowMapPiece {
   readonly id: string;
@@ -62,21 +52,6 @@ interface BoardProps extends Pick<FlowMapProps, 'pieces' | 'places' | 'flows'> {
 interface StepsProps extends Pick<FlowMapProps, 'pieces'> {
   readonly flow: FlowMapFlow;
   readonly hidden: boolean;
-}
-
-function arrowsOf(grid: Grid, frames: readonly PlaceFrame[], { id, steps }: FlowMapFlow) {
-  const pieces = steps.map(({ piece }) => piece);
-  if (new Set(pieces).size < pieces.length) {
-    throw new Error(`The flow "${id}" stops at one piece twice`);
-  }
-  const drawn: Way[] = [];
-  return steps.map(({ piece, after }, index) => {
-    const ways = (after ?? pieces.slice(Math.max(index - 1, 0), index)).map((from) =>
-      wayBetween(grid, frames, drawn, from, piece)
-    );
-    drawn.push(...ways);
-    return { piece, ways };
-  });
 }
 
 function Board({ layout, rows, pieces, places, flows, chosen }: BoardProps) {

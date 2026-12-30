@@ -22,20 +22,27 @@ export interface Colours {
   status: Record<StatusRamp, RampSeed>;
 }
 
+interface DarkSurfaces {
+  readonly chroma: number;
+  readonly chromaStep?: number;
+  readonly darker?: number;
+}
+
 const liftedSurfaces = [0.255, 0.285, 0.315, 0.345, 0.375, 0.415, 0.47];
 
-const midnightChroma = 0.026;
-
-function lifted(chroma: number): RampOverrides {
+function lifted({ chroma, chromaStep = 0.0015, darker = 0 }: DarkSurfaces): RampOverrides {
   const overrides: RampOverrides = {};
   liftedSurfaces.forEach((l, index) => {
-    overrides[(index + 1) as keyof RampOverrides] = { l, c: chroma + index * 0.0015 };
+    overrides[(index + 1) as keyof RampOverrides] = {
+      l: l - darker,
+      c: chroma + index * chromaStep,
+    };
   });
   return overrides;
 }
 
-function background(seed: Oklch, darkChroma: number): RampSeed {
-  return { seed, overrides: { dark: lifted(darkChroma) } };
+function background(seed: Oklch, dark: DarkSurfaces): RampSeed {
+  return { seed, overrides: { dark: lifted(dark) } };
 }
 
 function brightInDark(seed: Oklch, share: number): RampSeed {
@@ -43,28 +50,20 @@ function brightInDark(seed: Oklch, share: number): RampSeed {
 }
 
 export const backgrounds = {
-  anthracite: background({ l: 0.56, c: 0.024, h: 215 }, 0.013),
-  midnight: background({ l: 0.55, c: 0.04, h: 262 }, midnightChroma),
-  pine: background({ l: 0.56, c: 0.032, h: 168 }, 0.018),
-  plum: background({ l: 0.56, c: 0.035, h: 318 }, 0.02),
+  anthracite: background({ l: 0.56, c: 0.024, h: 215 }, { chroma: 0.013 }),
+  graphite: background(
+    { l: 0.55, c: 0.012, h: 264 },
+    { chroma: 0.012, chromaStep: 0.0008, darker: 0.045 }
+  ),
+  pine: background({ l: 0.56, c: 0.032, h: 168 }, { chroma: 0.018 }),
+  plum: background({ l: 0.56, c: 0.035, h: 318 }, { chroma: 0.02 }),
 };
 
 export const accents = {
   lavender: brightInDark({ l: 0.76, c: 0.12, h: 295 }, 0.85),
   mint: brightInDark({ l: 0.81, c: 0.105, h: 175 }, 0.85),
   copper: brightInDark({ l: 0.62, c: 0.14, h: 52 }, 0.85),
-  ink: {
-    seed: { l: 0.3, c: 0.03, h: 262 },
-    overrides: {
-      light: { 11: { l: 0.32 } },
-      dark: {
-        ...lifted(midnightChroma),
-        9: { l: 0.93, c: 0.015 },
-        10: { l: 0.86, c: 0.015 },
-        11: { l: 0.9, c: 0.02 },
-      },
-    },
-  },
+  cobalt: brightInDark({ l: 0.5, c: 0.25, h: 264 }, 0.42),
 };
 
 const status: Record<StatusRamp, Oklch> = {
@@ -98,7 +97,7 @@ export const palettes: Record<Palette, Colours> = {
   'trading-bot': colours(backgrounds.plum, accents.copper, {
     danger: { l: 0.6, c: 0.2, h: 12 },
   }),
-  cv: colours(backgrounds.midnight, accents.ink),
+  cv: colours(backgrounds.graphite, accents.cobalt),
 };
 
 export const statusInkHue = 270;

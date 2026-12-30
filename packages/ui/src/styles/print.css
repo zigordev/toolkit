@@ -20,6 +20,8 @@
     .ds-language-selector,
     .ds-toast-viewport,
     .ds-flow-map__choice,
+    .ds-open-layer__choice,
+    .ds-open-layer__drawing,
     .ds-button {
       display: none;
     }
@@ -43,8 +45,25 @@
       order: 1;
     }
 
+    .ds-open-layer__body,
+    .ds-open-layer__flow,
+    .ds-open-layer__flow[hidden] {
+      display: block;
+    }
+
+    .ds-open-layer__flow + .ds-open-layer__flow {
+      margin-block-start: var(--ds-space-10);
+    }
+
+    .ds-open-layer__step {
+      print-color-adjust: exact;
+    }
+
     .ds-flow-map__line,
-    .ds-flow-map__head {
+    .ds-flow-map__head,
+    .ds-layer-stack__layer,
+    .ds-layer-stack__posts,
+    .ds-open-layer__step {
       animation: none;
     }
 
@@ -55,11 +74,15 @@
     .ds-entry,
     .ds-description-list__item,
     .ds-flow-map__board,
-    .ds-flow-map__step {
+    .ds-flow-map__step,
+    .ds-layer-stack,
+    .ds-open-layer__says,
+    .ds-open-layer__step {
       break-inside: avoid;
     }
 
-    :is(h1, h2, h3, h4) {
+    :is(h1, h2, h3, h4),
+    .ds-open-layer__says {
       break-after: avoid;
     }
   }

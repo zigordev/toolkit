@@ -21,14 +21,14 @@ A design token is one named design value, such as `--ds-color-accent-solid` or `
 
 Every app shares one set of components, with the same type, spacing and corners: 4 px on buttons and fields, 6 px on cards, and Mona Sans as the typeface. Each product has its own colours, the owner's decision of 2026-11-27 in [record 0058](../../docs/adr/0058-each-product-wears-its-own-colours.md):
 
-| Product                  | Background                    | Accent                                                |
-| ------------------------ | ----------------------------- | ----------------------------------------------------- |
-| The template, by default | Anthracite, a blue-grey slate | Lavender                                              |
-| gpool                    | Pine, a dark green-grey       | Mint                                                  |
-| trading-bot              | Plum, an aubergine grey       | Copper                                                |
-| cv                       | Midnight, a deep navy         | Ink: a near-black navy in light, a near-white in dark |
+| Product                  | Background                    | Accent                |
+| ------------------------ | ----------------------------- | --------------------- |
+| The template, by default | Anthracite, a blue-grey slate | Lavender              |
+| gpool                    | Pine, a dark green-grey       | Mint                  |
+| trading-bot              | Plum, an aubergine grey       | Copper                |
+| cv                       | Graphite, a near-black grey   | Cobalt, a strong blue |
 
-The CV wears ink and no colour, the owner's choice of 2026-12-13 for the CV.
+Cobalt is the owner's choice of 2026-12-29 for the CV. It took the place of an ink without colour.
 
 Without the tokens, each app would copy the values, and the copies would drift.
 
@@ -38,12 +38,12 @@ The mobile apps' native components cannot read CSS variables, so the same values
 
 The source is a set of JSON files in the format of the W3C's design tokens group, under `src/tokens`:
 
-| Folder            | What it holds                                                                                                                                  |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `base`            | The tokens that do not change with the product or the mode: type, spacing, corners, motion, layout, control sizes and the colour roles         |
-| `color/<product>` | The colour ramps of one product, `default` for the template: its background, its accent and the four states, each with a light and a dark half |
-| `color/scale-*`   | Which half of each ramp a mode reads                                                                                                           |
-| `mode`            | The surfaces and the elevation of each mode, and the colour of another company's logo: black or white                                          |
+| Folder            | What it holds                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `base`            | The tokens that do not change with the product or the mode: type, spacing, corners, motion, layout, control sizes and the colour roles           |
+| `color/<product>` | The colour ramps of one product, `default` for the template: its background, its accent and the four states, each with a light and a dark half   |
+| `color/scale-*`   | Which half of each ramp a mode reads                                                                                                             |
+| `mode`            | The surfaces and the elevation of each mode, the accent's lines and sides in a drawing, and the colour of another company's logo: black or white |
 
 `resolver.json` says which files form the base, which belong to each product and which to each mode. Terrazzo builds them into `dist/tokens.css`:
 
@@ -66,9 +66,14 @@ The colour files under `color/` are generated, never written by hand. Each produ
 | 11     | Text                             | 4.6:1 against the surfaces, and for the accent and the states also against their own soft fills, so a soft button stays readable when hovered |
 | 12     | Strong text                      | 7.5:1 against the surfaces                                                                                                                    |
 
+A drawing takes two more roles of the accent, and each mode points them at a step of its own:
+
+- `--ds-color-accent-line` is a line on the page or on a card, such as an arrow, at 3:1 or more against both. In light it is step 11, because step 9 of a pale accent such as mint gets lost on a white page. In dark it is step 9.
+- `--ds-color-accent-solid-side` is the side of a solid shape that has a thickness, such as a layer of `LayerStack`. It is step 11 in light and step 7 in dark.
+
 So contrast holds by construction. Where an accent sits close to a status colour, that status colour moves for that product: gpool's success is a leaf green, and trading-bot's danger leans toward crimson. The generator does its colour maths itself, with no library, and makes November's colours exactly.
 
-In the dark, steps 1 to 7 of the backgrounds sit on a lighter curve than those of the accents and the states. A soft fill of an accent or a state shows there because of its colour. Ink has none, so its steps 1 to 7 sit on the backgrounds' curve: its soft fill is lighter than the page and its cards.
+In the dark, steps 1 to 7 of the backgrounds sit on a lighter curve than those of the accents and the states. A soft fill of an accent or a state shows there because of its colour. The CV's graphite starts lower on that curve than the other three, so its pages are closer to black.
 
 ## How to use it
 

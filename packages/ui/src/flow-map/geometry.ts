@@ -11,6 +11,8 @@ export type Way = readonly [Point, Point, ...Point[]];
 
 export type FlowMapLayout = 'wide' | 'narrow';
 
+export type GridLayout = FlowMapLayout | 'layer';
+
 interface Scale {
   readonly columns: number;
   readonly width: number;
@@ -23,7 +25,7 @@ interface Scale {
 }
 
 export interface Grid {
-  readonly layout: FlowMapLayout;
+  readonly layout: GridLayout;
   readonly width: number;
   readonly height: number;
   readonly cells: readonly (string | undefined)[];
@@ -37,7 +39,27 @@ export interface Frame {
   readonly cell: number;
 }
 
-const scales: Readonly<Record<FlowMapLayout, Scale>> = {
+export interface Route {
+  readonly id: string;
+  readonly steps: readonly {
+    readonly piece: string;
+    readonly after?: readonly string[] | undefined;
+  }[];
+}
+
+export interface Arrival {
+  readonly piece: string;
+  readonly ways: readonly Way[];
+}
+
+export interface Pen {
+  readonly corner: number;
+  readonly head: { readonly length: number; readonly width: number };
+  readonly room: number;
+  readonly spot: (point: Point) => string;
+}
+
+const scales: Readonly<Record<GridLayout, Scale>> = {
   wide: {
     columns: 6,
     width: 944,
@@ -58,12 +80,19 @@ const scales: Readonly<Record<FlowMapLayout, Scale>> = {
     above: 32,
     below: 8,
   },
+  layer: {
+    columns: 6,
+    width: 1122,
+    side: 14 / 1122,
+    gap: 46 / 1094,
+    piece: 68,
+    between: 64,
+    above: 14,
+    below: 36,
+  },
 };
 
-const corner = 10;
-const headLength = 6;
-const headWidth = 4;
-const room = 2;
+const flat: Pen = { corner: 10, head: { length: 6, width: 4 }, room: 2, spot: written };
 
 function boxAt({ width, side, gap, columns, piece, between, above }: Scale, cell: number): Box {
   const inner = width * (1 - 2 * side);
@@ -76,7 +105,7 @@ function boxAt({ width, side, gap, columns, piece, between, above }: Scale, cell
   };
 }
 
-function cellsOf(layout: FlowMapLayout, rows: readonly string[], ids: readonly string[]) {
+function cellsOf(layout: GridLayout, rows: readonly string[], ids: readonly string[]) {
   const { columns } = scales[layout];
   const cells = rows.flatMap((row) => {
     const names = row.trim().split(/\s+/);
@@ -94,11 +123,7 @@ function cellsOf(layout: FlowMapLayout, rows: readonly string[], ids: readonly s
   return cells;
 }
 
-export function gridOf(
-  layout: FlowMapLayout,
-  rows: readonly string[],
-  ids: readonly string[]
-): Grid {
+export function gridOf(layout: GridLayout, rows: readonly string[], ids: readonly string[]): Grid {
   const scale = scales[layout];
   const cells = cellsOf(layout, rows, ids);
   const step = scale.piece + scale.between;
@@ -125,7 +150,7 @@ export function gridOf(
   };
 }
 
-function boxOf({ layout, boxes }: Grid, id: string): Box {
+export function boxOf({ layout, boxes }: Grid, id: string): Box {
   const box = boxes.get(id);
   if (box === undefined) throw new Error(`"${id}" does not stand on the ${layout} map`);
   return box;
@@ -190,7 +215,7 @@ function waysBetween(from: Box, to: Box, lanes: Grid['lanes']): Way[] {
   ];
 }
 
-function passes(way: Way, box: Box): boolean {
+export function passes(way: Way, box: Box): boolean {
   return way.slice(1).some(([x, y], index) => {
     const [beforeX, beforeY] = way[index] ?? [x, y];
     return (
@@ -209,7 +234,7 @@ function lengthOf(way: Way): number {
   }, 0);
 }
 
-function endOf(way: Way): readonly [before: Point, end: Point] {
+export function endOf(way: Way): readonly [before: Point, end: Point] {
   const [end, before] = way.toReversed();
   return [before ?? way[0], end ?? way[1]];
 }
@@ -245,6 +270,25 @@ export function wayBetween(
   return best;
 }
 
+export function arrowsOf(
+  grid: Grid,
+  frames: readonly Frame[],
+  { id, steps }: Route
+): readonly Arrival[] {
+  const pieces = steps.map(({ piece }) => piece);
+  if (new Set(pieces).size < pieces.length) {
+    throw new Error(`The flow "${id}" stops at one piece twice`);
+  }
+  const drawn: Way[] = [];
+  return steps.map(({ piece, after }, index) => {
+    const ways = (after ?? pieces.slice(Math.max(index - 1, 0), index)).map((from) =>
+      wayBetween(grid, frames, drawn, from, piece)
+    );
+    drawn.push(...ways);
+    return { piece, ways };
+  });
+}
+
 function towards(from: Point, to: Point, distance: number): Point {
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
   return [
@@ -257,25 +301,25 @@ function written([x, y]: Point): string {
   return `${Math.round(x * 100) / 100} ${Math.round(y * 100) / 100}`;
 }
 
-export function lineOf(way: Way): string {
+export function lineOf(way: Way, { corner, room, spot }: Pen = flat): string {
   const [before, end] = endOf(way);
   const points = [...way.slice(0, -1), towards(end, before, room + 1)];
   return points
     .map((point, index) => {
       const previous = points[index - 1];
       const next = points[index + 1];
-      if (previous === undefined) return `M ${written(point)}`;
-      if (next === undefined) return `L ${written(point)}`;
-      return `L ${written(towards(point, previous, corner))} Q ${written(point)} ${written(towards(point, next, corner))}`;
+      if (previous === undefined) return `M ${spot(point)}`;
+      if (next === undefined) return `L ${spot(point)}`;
+      return `L ${spot(towards(point, previous, corner))} Q ${spot(point)} ${spot(towards(point, next, corner))}`;
     })
     .join(' ');
 }
 
-export function headOf(way: Way): string {
+export function headOf(way: Way, { head, room, spot }: Pen = flat): string {
   const [before, end] = endOf(way);
   const tip = towards(end, before, room);
-  const back = towards(tip, before, headLength);
-  const x = ((tip[0] - back[0]) / headLength) * headWidth;
-  const y = ((tip[1] - back[1]) / headLength) * headWidth;
-  return `M ${written([back[0] - y, back[1] + x])} L ${written(tip)} L ${written([back[0] + y, back[1] - x])}`;
+  const back = towards(tip, before, head.length);
+  const x = ((tip[0] - back[0]) / head.length) * head.width;
+  const y = ((tip[1] - back[1]) / head.length) * head.width;
+  return `M ${spot([back[0] - y, back[1] + x])} L ${spot(tip)} L ${spot([back[0] + y, back[1] - x])}`;
 }

@@ -84,6 +84,8 @@ const pairs: [string, string, number][] = [
   ['border.field', 'bg.field', graphic],
   ['border.field', 'bg.page', graphic],
   ['border.field', 'bg.raised', graphic],
+  ['accent.line', 'bg.page', graphic],
+  ['accent.line', 'bg.raised', graphic],
   ['focus.ring', 'bg.page', graphic],
   ['focus.ring', 'bg.raised', graphic],
 ];
@@ -122,14 +124,6 @@ describe('the status colours', () => {
     expect(palettes['trading-bot'].status.danger.seed.h).toBe(12);
     expect(palettes.default.status.success.seed.h).toBe(155);
     expect(palettes.default.status.danger.seed.h).toBe(18);
-  });
-});
-
-describe('the ink accent', () => {
-  it('has soft fills lighter than the dark page and its cards, because no colour sets them apart', () => {
-    const colour = roleColours('cv', 'dark');
-    expect(colour('accent.soft').l).toBeGreaterThan(colour('bg.raised').l);
-    expect(colour('accent.soft-hover').l).toBeGreaterThan(colour('accent.soft').l);
   });
 });
 

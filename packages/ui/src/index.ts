@@ -97,6 +97,11 @@ export type {
   LanguageSelectorProps,
 } from './language-selector/language-selector.tsx';
 export { LanguageSelector } from './language-selector/language-selector.tsx';
+export type { LayerStackProps } from './layer-stack/layer-stack.tsx';
+export { LayerStack } from './layer-stack/layer-stack.tsx';
+export type { LayerStackPictureProps } from './layer-stack/layer-stack-picture.tsx';
+export { LayerStackPicture } from './layer-stack/layer-stack-picture.tsx';
+export type { LayerStackLayer, LayerStackLogo } from './layer-stack/stack.ts';
 export type {
   ListProps,
   ListRowLinkProps,
@@ -108,6 +113,8 @@ export type { NavDrawerProps } from './nav-drawer/nav-drawer.tsx';
 export { NavDrawer } from './nav-drawer/nav-drawer.tsx';
 export type { NumberStepperProps, NumberStepperSize } from './number-stepper/number-stepper.tsx';
 export { NumberStepper } from './number-stepper/number-stepper.tsx';
+export type { OpenLayerProps } from './open-layer/open-layer.tsx';
+export { OpenLayer } from './open-layer/open-layer.tsx';
 export type {
   PageHeaderProps,
   PageHeaderSize,
