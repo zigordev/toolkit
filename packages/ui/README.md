@@ -686,6 +686,7 @@ Use it for a page of its own, one that a layer of a stack leads to. For a system
 - **Pointing.** The mouse over a raised piece marks its step, and the mouse over a step lifts its piece.
 - **Reading it.** Assistive technology skips the drawing and reads the same in words: the flow's title, a level-two heading, because the page's own title is inside the layer, and the steps as a numbered list. Each button says whether it is pressed. The page that the server sends holds the text of every flow, with those not chosen `hidden`.
 - **Motion.** The layer grows to its size and cools from the accent to the page's colour, as if the stack's layer had just landed. The pieces rise, the arrows draw themselves, and a light runs along them twice. When the system asks for less motion, everything is there at once, and no light runs.
+- **High contrast.** When the system puts its own colours in place of the page's, as a contrast theme of Windows does, the drawing takes them too. The raised pieces and the button of the chosen flow take the system's highlight colour.
 - **Policy.** The drawing is one `svg`, placed by its own attributes, for the same reason as the stack's.
 
 ### The stories, which are the tests

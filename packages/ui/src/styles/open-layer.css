@@ -496,6 +496,15 @@
     .ds-open-layer__plate {
       color: HighlightText;
     }
+
+    .ds-open-layer__option[aria-pressed="true"] {
+      --_solid: Highlight;
+      --_solid-hover: Highlight;
+      --_on: HighlightText;
+
+      border-color: Highlight;
+      forced-color-adjust: none;
+    }
   }
 
   @keyframes ds-open-layer-open {
