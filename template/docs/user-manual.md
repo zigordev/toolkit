@@ -32,6 +32,8 @@ A person who opens a page that needs an account, such as `/notes`, is asked to s
 
 Someone who tries to sign up with an address that already has an account gets no error on the page. The owner of the address gets an email instead, at most once in ten minutes.
 
+A form sent while its page is still loading waits until the page is ready, and then goes once, with what was typed when the person sent it. Until then nothing shows that it waits, and nothing of it shows in the page's address. What the person types in between is lost.
+
 On `/notes`, "New note" sits at the end of the page's title. Before the first note, the page says that there are no notes yet where the list would be. A search or a filter that finds nothing says that no note matches, and suggests another search or all the notes.
 
 ### On the phone app
@@ -80,5 +82,6 @@ Sign-up with its email, sign-in, the notes and the health route are the critical
 - Every sign-in path runs against a real PostgreSQL and a real Kafka in `apps/template-api/src/features/account/sign-in.db.test.ts`, with a stand-in for the notifications service. It also checks that a person reaches only the notes they wrote.
 - The API's routes are tested on a real PostgreSQL, and the web app's routes on their own and as the built server.
 - The browser tests click through every form in Chromium, as a person would, and then open every page in English and Spanish, in light and in dark, with axe and the content security policy. They also sign in from good and odd addresses, and check which page opens.
+- The page check sends every form before its page has finished loading. Each goes once, with everything that was typed, and nothing of it stands in the address.
 - The journey, `apps/template-web/journeys/notes.test.ts`, signs in, writes a note and signs out against the containers, and fails a page above the speed budget.
 - The phone's smoke journey, in `apps/template-mobile/maestro/flows`, signs in, writes a note, restarts the app, finds the session kept, and signs out.

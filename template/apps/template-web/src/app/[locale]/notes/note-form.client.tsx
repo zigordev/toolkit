@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useRouter } from '../../../i18n/navigation.ts';
+import { useEarlyPress } from '../../../lib/early-press.client.ts';
 import { useFieldError } from '../../../lib/field-errors.ts';
 import { noteFields, zodResolver } from '../../../lib/forms.ts';
 import type { NoteStatus } from '../../../lib/notes.ts';
@@ -38,11 +39,12 @@ export function NoteForm({ note }: NoteFormProps) {
     body: note?.body ?? '',
     done: note?.status === 'done',
   };
+  const form = useForm({ resolver: zodResolver(noteFields), defaultValues: starting });
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm({ resolver: zodResolver(noteFields), defaultValues: starting });
+  } = form;
 
   const save = handleSubmit(async ({ title, body, done }) => {
     const status: NoteStatus = done ? 'done' : 'open';
@@ -63,9 +65,10 @@ export function NoteForm({ note }: NoteFormProps) {
       setNotice({ tone: 'danger', text: t('saveFailed') });
     }
   });
+  const early = useEarlyPress(form, save);
 
   return (
-    <form className={styles.form} onSubmit={save} noValidate>
+    <form className={styles.form} action={early} onSubmit={save} noValidate>
       <TextField
         label={t('titleLabel')}
         error={fieldError(errors.title?.message)}

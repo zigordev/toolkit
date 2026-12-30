@@ -77,7 +77,7 @@ export default async function Notes({ searchParams }: NotesProps) {
         </Tiles>
       )}
       <search>
-        <form className={notes.search} action="/notes">
+        <form className={notes.search} method="get" action="/notes">
           <TextField
             className={notes.query}
             label={t('searchLabel')}
