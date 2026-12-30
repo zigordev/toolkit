@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { nativeTokens } from './generated/native.ts';
 import { defaultTheme, modes, products, themeAttributes } from './index.ts';
 
 const css = readFileSync(new URL('../dist/tokens.css', import.meta.url), 'utf8');
@@ -56,6 +57,20 @@ describe('tokens.css', () => {
     expect(value(root, '--ds-color-logo-company')).toBe('oklch(100% 0 0)');
     expect(value(light, '--ds-color-logo-company')).toBe('oklch(0% 0 0)');
   });
+
+  it.each([
+    ['light', '#ffffff', '#747775', '#1f1f1f'],
+    ['dark', '#131314', '#8e918f', '#e3e3e3'],
+  ] as const)(
+    "dresses Google's button in the exact colours of Google's %s theme",
+    (mode, fill, stroke, font) => {
+      for (const theme of Object.values(nativeTokens)) {
+        expect(theme[mode]['color-google-bg']).toBe(fill);
+        expect(theme[mode]['color-google-border']).toBe(stroke);
+        expect(theme[mode]['color-google-fg']).toBe(font);
+      }
+    }
+  );
 
   it('follows the system to light only when the page asks for it', () => {
     expect(css).toContain('@media (prefers-color-scheme: light)');

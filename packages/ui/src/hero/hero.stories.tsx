@@ -1,8 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { CSSProperties } from 'react';
 import { renderToString } from 'react-dom/server';
 import { expect } from 'storybook/test';
+import { AppPicture } from '../app-picture/app-picture.tsx';
+import { AppShell, TopBar } from '../app-shell/app-shell.tsx';
+import { Avatar } from '../avatar/avatar.tsx';
 import { LinkButton } from '../button/button.tsx';
 import { Card } from '../card/card.tsx';
+import { List, ListRow } from '../list/list.tsx';
+import { Pill } from '../pill/pill.tsx';
+import { Point, Points } from '../points/points.tsx';
+import { SiteFoot } from '../site-foot/site-foot.tsx';
 import { Tile, Tiles } from '../tile/tile.tsx';
 import { Hero } from './hero.tsx';
 
@@ -280,6 +288,125 @@ export const CentredOnAPhone: Story = {
     await expect(box(search).left).toBeCloseTo(box(text).left, 0);
     await expect(box(search).width).toBeCloseTo(box(text).width, 0);
     await expect(box(buttons).left).toBeCloseTo(box(text).left, 0);
+    await expectNoSidewaysScroll();
+  },
+};
+
+const frontPage: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--ds-space-16)',
+  inlineSize: 'calc(100% - 2 * var(--ds-space-4))',
+  maxInlineSize: 'var(--ds-size-container-lg)',
+  marginInline: 'auto',
+  paddingBlock: 'var(--ds-space-12) var(--ds-space-16)',
+};
+
+export const AWholeFrontPage: Story = {
+  globals: { viewport: { value: 'computer', isRotated: false } },
+  parameters: { layout: 'fullscreen' },
+  args: {
+    label: 'For friends, families and offices',
+    title: 'Your football pool, counted for you.',
+    description:
+      'Everyone picks the score of each match. Gpool locks the picks at kick-off, counts the points and keeps the standings.',
+    actions: (
+      <>
+        <LinkButton href="#start" size="lg">
+          Start a pool
+        </LinkButton>
+        <LinkButton href="#sign-in" size="lg" variant="outline" tone="neutral">
+          Sign in
+        </LinkButton>
+      </>
+    ),
+    media: (
+      <AppPicture
+        label="The matchday of an office pool, as an example"
+        start="Office pool"
+        end={<Avatar name="Marta Ruiz" size="sm" />}
+        title="Matchday 12"
+      >
+        <Tiles layout="row">
+          <Tile label="Points" value="117" />
+          <Tile label="Position" value="3rd" />
+          <Tile label="Picks left" value="2" />
+        </Tiles>
+        <Card
+          label="Today, 18:00"
+          title="France – Brazil"
+          end={<Pill tone="success">+5 points</Pill>}
+        />
+        <Card title="Standings">
+          <List>
+            <ListRow position={1} title="Ane" value="124" />
+            <ListRow position={2} title="Leo" value="121" />
+            <ListRow position={3} title="Marta" value="117" current />
+          </List>
+        </Card>
+      </AppPicture>
+    ),
+  },
+  render: (args) => (
+    <AppShell
+      skipLinkLabel="Skip to content"
+      topBar={
+        <TopBar
+          line={false}
+          width="page"
+          start={
+            <LinkButton href="#home" variant="ghost" tone="neutral">
+              Gpool
+            </LinkButton>
+          }
+          end={
+            <LinkButton href="#sign-in" variant="ghost" size="sm">
+              Sign in
+            </LinkButton>
+          }
+        />
+      }
+      foot={
+        <SiteFoot
+          start="Gpool"
+          end={
+            <span>
+              Made by <a href="#zigordev">zigordev</a>
+            </span>
+          }
+        />
+      }
+    >
+      <div style={frontPage}>
+        <Hero {...args} />
+        <Points>
+          <Point icon="list-checks" title="Pick each match">
+            Choose the scores from your phone, up to kick-off.
+          </Point>
+          <Point icon="trophy" title="Follow the standings">
+            The points count themselves after every match.
+          </Point>
+          <Point icon="sliders-horizontal" title="Play by your rules">
+            Each pool chooses what a good pick is worth.
+          </Point>
+        </Points>
+      </div>
+    </AppShell>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const hero = one(canvasElement, '.ds-hero');
+    const picture = canvas.getByRole('img', {
+      name: 'The matchday of an office pool, as an example',
+    });
+    const foot = canvas.getByRole('contentinfo');
+    await expect(canvas.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
+      'Your football pool, counted for you.',
+      'Pick each match',
+      'Follow the standings',
+      'Play by your rules',
+    ]);
+    await expect(box(picture).right).toBeCloseTo(box(hero).right, 0);
+    await expect(box(foot).left).toBeCloseTo(box(hero).left, 0);
+    await expect(box(foot).right).toBeCloseTo(box(hero).right, 0);
     await expectNoSidewaysScroll();
   },
 };

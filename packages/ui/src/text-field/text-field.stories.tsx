@@ -11,6 +11,19 @@ const stack: CSSProperties = {
   inlineSize: 'var(--ds-size-column-sm)',
 };
 
+function tokenColour(token: string): string {
+  const probe = document.createElement('span');
+  probe.style.setProperty('color', `var(${token})`);
+  document.body.append(probe);
+  const colour = getComputedStyle(probe).color;
+  probe.remove();
+  return colour;
+}
+
+function box(element: Element): DOMRect {
+  return element.getBoundingClientRect();
+}
+
 const meta = {
   title: 'Components/TextField',
   component: TextField,
@@ -58,6 +71,73 @@ export const Invalid: Story = {
       expect.stringContaining('Give the note a title.')
     );
     await expect(canvas.getByText('Give the note a title.')).toHaveClass('ds-field__error');
+  },
+};
+
+export const WithALinkBesideTheLabel: Story = {
+  render: () => (
+    <>
+      <TextField label="Email" name="email" type="email" autoComplete="off" />
+      <div style={{ ...stack, inlineSize: 'var(--ds-size-column-lg)' }}>
+        <TextField
+          label="Password"
+          labelEnd={<a href="#forgot">Forgot your password?</a>}
+          name="password"
+          type="password"
+          autoComplete="off"
+          description="At least 12 characters."
+          error="Type your password."
+        />
+      </div>
+      <TextArea label="Body" labelEnd="Optional" name="body" />
+    </>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const label = canvas.getByText('Password');
+    const input = canvas.getByLabelText('Password');
+    const link = canvas.getByRole('link', { name: 'Forgot your password?' });
+    const description = canvas.getByText('At least 12 characters.');
+    const error = canvas.getByText('Type your password.');
+    await expect(input).toHaveAccessibleName('Password');
+    await expect(box(link).right).toBeCloseTo(box(input).right, 0);
+    await expect(box(label).left).toBeCloseTo(box(input).left, 0);
+    await expect(box(link).bottom).toBeCloseTo(box(label).bottom, 0);
+    await expect(box(input).top - box(label).bottom).toBeCloseTo(4, 0);
+    await expect(box(description).top - box(input).bottom).toBeCloseTo(4, 0);
+    await expect(box(error).top - box(description).bottom).toBeCloseTo(4, 0);
+    await expect(getComputedStyle(link).color).toBe(tokenColour('--ds-color-accent-text'));
+    await userEvent.click(canvas.getByRole('textbox', { name: 'Email' }));
+    await userEvent.tab();
+    await expect(input).toHaveFocus();
+    await userEvent.tab();
+    await expect(link).toHaveFocus();
+    const note = canvas.getByText('Optional');
+    await expect(box(note).right).toBeCloseTo(
+      box(canvas.getByRole('textbox', { name: 'Body' })).right,
+      0
+    );
+  },
+};
+
+export const ALongLinkBesideTheLabel: Story = {
+  render: () => (
+    <TextField
+      label="Contraseña"
+      labelEnd={<a href="#forgot">¿Has olvidado tu contraseña?</a>}
+      name="password"
+      type="password"
+      autoComplete="off"
+    />
+  ),
+  play: async ({ canvas }) => {
+    const label = canvas.getByText('Contraseña');
+    const input = canvas.getByLabelText('Contraseña');
+    const link = canvas.getByRole('link', { name: '¿Has olvidado tu contraseña?' });
+    await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+    await expect(box(link).left).toBeGreaterThan(box(label).right);
+    await expect(box(link).right).toBeLessThanOrEqual(box(input).right + 1);
+    await expect(box(link).height).toBeGreaterThan(box(label).height);
+    await expect(box(link).bottom).toBeCloseTo(box(label).bottom, 0);
   },
 };
 
