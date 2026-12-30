@@ -85,7 +85,9 @@ Every copy sends Kafka a heartbeat, its sign of life, every 3 seconds. A copy th
 
 A stop while the consumer joins its group reads no message, and ends once Kafka has answered the join. With one copy of the app, that takes milliseconds. With a second copy that reads, as during a deploy, Kafka answers after that copy's next heartbeat. After a crash it answers once the 15 seconds are over, so the stop still fits into the 25 seconds an app gives itself.
 
-A consumer that loses Kafka starts again by itself, after a pause that doubles up to 30 seconds. So does one that loses Kafka while it joins its group again, as it does whenever another copy of the app comes or goes. A message it had handled by then, but not yet committed, comes back after the restart and is skipped. Rows of `events_handled` older than 30 days are deleted every hour.
+A consumer that loses Kafka starts again by itself, after a pause of 1 second. So does one that loses Kafka while it joins its group again, as it does whenever another copy of the app comes or goes. A message it had handled by then, but not yet committed, comes back after the restart and is skipped. Rows of `events_handled` older than 30 days are deleted every hour.
+
+While the consumer keeps failing, the pause doubles each time, up to 30 seconds. It is back at 1 second once the consumer works again: once it has handled a message, or once Kafka has answered a read and no message waits, which takes a quiet consumer about 5 seconds. Joining its group is not enough, because a consumer can join and then fail at once, again and again.
 
 ### What it reports
 
@@ -118,7 +120,7 @@ The labels are the standard names of OpenTelemetry: `messaging.destination.name`
 | `events.handling_retried`    | warn  | A handler failed, and the consumer will try again                                                                            |
 | `events.dead_lettered`       | error | A handler failed for the last time, and the message was set aside                                                            |
 | `events.message_rejected`    | error | A message could not be read, and was set aside at once                                                                       |
-| `events.consumer_restarting` | warn  | A consumer lost Kafka, and starts again after a pause                                                                        |
+| `events.consumer_restarting` | warn  | A consumer lost Kafka, and starts again after a pause. `attempt` counts the losses since it last worked                      |
 | `events.topic_missing`       | error | Kafka answered that a topic a consumer reads does not exist. It is logged once, until the consumer starts                    |
 | `events.prune_failed`        | warn  | Old rows of `events_handled` could not be deleted this hour                                                                  |
 | `events.after_commit_failed` | error | Work a handler gave to `afterCommit` failed after its transaction committed. The event stays handled, and is not tried again |
@@ -237,7 +239,7 @@ await createTopics(connection, [topic, deadLetterTopicOf(topic)]);
 
 ## How to check that it works
 
-`pnpm exec vitest run --project events --project events:db` in `toolkit` runs this package's tests. The second project needs Docker, and runs every path above against a real Kafka and a real PostgreSQL: the send, the rollback, a duplicate, a retry, work after the commit, the dead-letter topic for a failure and for a message it cannot read, a stop during a pause and at each step of joining a group, a consumer that cannot join its group again, the trace across Kafka, the metrics and the health part.
+`pnpm exec vitest run --project events --project events:db` in `toolkit` runs this package's tests. The second project needs Docker, and runs every path above against a real Kafka and a real PostgreSQL: the send, the rollback, a duplicate, a retry, work after the commit, the dead-letter topic for a failure and for a message it cannot read, a stop during a pause and at each step of joining a group, a consumer that cannot join its group again, the pause before a consumer starts again, the trace across Kafka, the metrics and the health part.
 
 One test takes about 17 seconds on purpose: a copy is gone without leaving its group, and the test waits until Kafka gives up its place.
 
