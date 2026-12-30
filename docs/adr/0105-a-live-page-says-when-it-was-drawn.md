@@ -1,6 +1,6 @@
 # 0105. A live page says when it was drawn
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-30
 - Supersedes: none
 
@@ -18,6 +18,8 @@ Measured that day with the template's web app, its API and PostgreSQL on the lap
 
 - **After the Back button the gap has no limit.** Next.js shows the page it kept, however old, and its stream opens at once. In the trial the list of notes still showed an old title, on a fast machine.
 - **Reading a page again is not free.** For the list of notes with six notes it is 12 requests and 30 KB in the browser, because Next.js prefetches the page's links again, 3 calls of the API and 8 statements in PostgreSQL.
+
+The owner was asked that day whether to take the rule below, or to mend only the tries that fail. They took it, in their words: "Merge toolkit#426".
 
 ## Decision
 
