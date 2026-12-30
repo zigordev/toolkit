@@ -27,7 +27,7 @@ export function SignInForm({ next }: { readonly next: string }) {
   });
 
   const withPassword = handleSubmit(async (values) => {
-    const problem = await signInWithPassword(getAuthClient(), values, next, go);
+    const problem = await signInWithPassword(getAuthClient(), values, localized(next));
     setMessage(problem === null ? null : problemText(problem, t('failed')));
   });
 

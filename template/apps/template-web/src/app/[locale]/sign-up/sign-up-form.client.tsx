@@ -12,7 +12,7 @@ import { useProblemText } from '../../../lib/problems.ts';
 import { signUp } from '../../../lib/sign-in.ts';
 import styles from '../forms.module.css';
 
-export function SignUpForm() {
+export function SignUpForm({ next }: { readonly next: string }) {
   const t = useTranslations('signUp');
   const problemText = useProblemText();
   const fieldError = useFieldError();
@@ -28,7 +28,7 @@ export function SignUpForm() {
   });
 
   const submit = handleSubmit(async (values) => {
-    const problem = await signUp(getAuthClient(), values, localized('/account'));
+    const problem = await signUp(getAuthClient(), values, localized(next));
     setSent(problem === null);
     setMessage(problem === null ? null : problemText(problem, t('failed')));
   });

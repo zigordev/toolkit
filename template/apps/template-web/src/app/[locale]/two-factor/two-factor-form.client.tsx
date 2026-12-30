@@ -14,7 +14,7 @@ import styles from '../forms.module.css';
 
 const trustedDays = 30;
 
-export function TwoFactorForm() {
+export function TwoFactorForm({ next }: { readonly next: string }) {
   const t = useTranslations('twoFactor');
   const problemText = useProblemText();
   const fieldError = useFieldError();
@@ -29,7 +29,7 @@ export function TwoFactorForm() {
   });
 
   const submit = handleSubmit(async (values) => {
-    const problem = await verifyCode(getAuthClient(), values, go);
+    const problem = await verifyCode(getAuthClient(), values, next, go);
     setMessage(problem === null ? null : problemText(problem, t('failed')));
   });
 

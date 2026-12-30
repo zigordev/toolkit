@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asHtml, textsIn } from '../../../../test/texts.ts';
 import { messagesOf } from '../../../i18n/messages.ts';
+import type { AddressValue } from '../../../lib/paths.ts';
 
 const request = vi.hoisted(() => ({ cookie: '' }));
 
@@ -77,6 +78,15 @@ describe('the sign-in page', () => {
     expect(html).toContain('href="/sign-up"');
   });
 
+  it('keeps the page that a person asked for on the way to sign up', async () => {
+    const { default: SignIn } = await import('./page.tsx');
+
+    const next = '/notes?status=open';
+    const html = render(await SignIn({ searchParams: Promise.resolve({ next }) }));
+
+    expect(html).toContain('href="/sign-up?next=%2Fnotes%3Fstatus%3Dopen"');
+  });
+
   it('sends a person who is signed in on to where they were going', async () => {
     request.cookie = 'template.session_token=abc';
     const { default: SignIn } = await import('./page.tsx');
@@ -86,6 +96,17 @@ describe('the sign-in page', () => {
     ).rejects.toMatchObject({
       digest: expect.stringContaining(';/notes;'),
     });
+  });
+
+  it('sends them to the start page when the address names another site or two pages', async () => {
+    request.cookie = 'template.session_token=abc';
+    const { default: SignIn } = await import('./page.tsx');
+
+    for (const next of ['/\\evil.example', ['/notes', '/account']]) {
+      await expect(SignIn({ searchParams: Promise.resolve({ next }) })).rejects.toMatchObject({
+        digest: expect.stringContaining(';/;'),
+      });
+    }
   });
 });
 
@@ -118,7 +139,7 @@ describe('the sign-up and two-factor pages', () => {
   it('ask for a name, an email and a password of 15 to 128 characters', async () => {
     const { default: SignUp } = await import('../sign-up/page.tsx');
 
-    const html = render(await SignUp());
+    const html = render(await SignUp({ searchParams: Promise.resolve({}) }));
 
     expect(html).toContain('name="name"');
     expect(html).toContain(text(t('signUp.passwordHint', { min: 15, max: 128 })));
@@ -127,10 +148,23 @@ describe('the sign-up and two-factor pages', () => {
     expect(html).toContain('href="/sign-in"');
   });
 
+  it('keep the page that a person asked for, and never one of another site', async () => {
+    const { default: SignUp } = await import('../sign-up/page.tsx');
+    const linkFor = async (next: AddressValue) =>
+      render(await SignUp({ searchParams: Promise.resolve({ next }) })).match(
+        /href="(\/sign-in[^"]*)"/
+      )?.[1];
+
+    expect(await linkFor('/notes?status=open')).toBe('/sign-in?next=%2Fnotes%3Fstatus%3Dopen');
+    expect(await linkFor('//evil.example')).toBe('/sign-in?next=%2F');
+    expect(await linkFor('/\\evil.example')).toBe('/sign-in?next=%2F');
+    expect(await linkFor(['/notes', '/account'])).toBe('/sign-in?next=%2F');
+  });
+
   it('take a code from the authenticator app or a backup code, and can trust the device', async () => {
     const { default: TwoFactor } = await import('../two-factor/page.tsx');
 
-    const html = render(await TwoFactor());
+    const html = render(await TwoFactor({ searchParams: Promise.resolve({}) }));
 
     expect(html).toContain('name="code"');
     expect(html).toContain(text(t('twoFactor.trust', { days: 30 })));

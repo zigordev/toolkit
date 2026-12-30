@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { createRequire } from 'node:module';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { localPath, type SignInClient, signInWithPassword, signOut, verifyCode } from './sign-in';
 import { RequestTimeoutError } from './timeout';
 
+const expo = createRequire(createRequire(import.meta.url).resolve('expo/package.json'));
 const values = { email: 'ada@example.com', password: 'correct horse battery staple' };
 const signedIn = { data: { token: 'session', user: { id: 'ada' } }, error: null };
 
@@ -15,8 +17,12 @@ function clientWith(answer: () => Promise<{ data: unknown; error: unknown }>) {
   return { client, call, backup: client.twoFactor.verifyBackupCode };
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('signInWithPassword', () => {
-  it('signs in with the email and the password', async () => {
+  it('signs in with the email and the password alone, as a page to open next would open a browser', async () => {
     const { client, call } = clientWith(async () => signedIn);
 
     expect(await signInWithPassword(client, values)).toBe('signed-in');
@@ -111,7 +117,17 @@ describe('localPath', () => {
   it('goes back to the screen that asked for sign-in, with the web app’s rule', () => {
     expect(localPath('/notes')).toBe('/notes');
     expect(localPath(undefined)).toBe('/account');
-    expect(localPath('//elsewhere.example')).toBe('/account');
-    expect(localPath('https://elsewhere.example')).toBe('/account');
+    expect(localPath('//elsewhere.example')).toBe('/');
+    expect(localPath('https://elsewhere.example')).toBe('/');
+  });
+
+  it('reads an address with the parser that Expo gives the phone, which agrees with a browser', () => {
+    vi.stubGlobal('URL', expo('whatwg-url-minimum').URL);
+
+    expect(localPath('/notes?status=open#top')).toBe('/notes?status=open#top');
+    expect(localPath('/\\elsewhere.example')).toBe('/');
+    expect(localPath('/\t/elsewhere.example')).toBe('/');
+    expect(localPath('/.//elsewhere.example')).toBe('/');
+    expect(localPath(['/notes', '/account'])).toBe('/');
   });
 });

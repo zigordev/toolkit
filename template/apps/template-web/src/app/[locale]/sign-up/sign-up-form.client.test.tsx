@@ -5,8 +5,12 @@ import { textsIn } from '../../../../test/texts.ts';
 import { SignUpForm } from './sign-up-form.client.tsx';
 
 const auth = vi.hoisted(() => ({ signUp: { email: vi.fn() } }));
+const navigate = vi.hoisted(() => ({
+  localized: (path: string) => `/es${path === '/' ? '' : path}`,
+}));
 
 vi.mock('../../../lib/auth-client.ts', () => ({ getAuthClient: () => auth }));
+vi.mock('../../../lib/navigate.ts', () => navigate);
 
 afterEach(() => {
   cleanup();
@@ -24,7 +28,7 @@ async function fill(name: string, email: string, password: string): Promise<void
 
 describe('the sign-up form', () => {
   it('says what is wrong under each field, and sends nothing', async () => {
-    await render(<SignUpForm />);
+    await render(<SignUpForm next="/notes" />);
 
     await userEvent.click(page.getByRole('button', { name: t('signUp.submit') }));
 
@@ -33,7 +37,7 @@ describe('the sign-up form', () => {
   });
 
   it('names an address that is not one, and a password that is too short', async () => {
-    await render(<SignUpForm />);
+    await render(<SignUpForm next="/notes" />);
 
     await fill('Ada', 'not-an-address', 'short');
 
@@ -42,9 +46,9 @@ describe('the sign-up form', () => {
     expect(auth.signUp.email).not.toHaveBeenCalled();
   });
 
-  it('sends the account and says the link is in the inbox', async () => {
+  it('sends the account with the page to open next, and says the link is in the inbox', async () => {
     auth.signUp.email.mockResolvedValue({ data: {}, error: null });
-    await render(<SignUpForm />);
+    await render(<SignUpForm next="/notes" />);
 
     await fill(' Ada ', 'ada@example.com', 'correct horse battery');
 
@@ -53,13 +57,13 @@ describe('the sign-up form', () => {
       name: 'Ada',
       email: 'ada@example.com',
       password: 'correct horse battery',
-      callbackURL: '/account',
+      callbackURL: '/es/notes',
     });
   });
 
   it('says so when the account was not created', async () => {
     auth.signUp.email.mockResolvedValue({ data: null, error: {} });
-    await render(<SignUpForm />);
+    await render(<SignUpForm next="/notes" />);
 
     await fill('Ada', 'ada@example.com', 'correct horse battery');
 
