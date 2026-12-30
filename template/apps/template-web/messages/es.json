@@ -58,6 +58,7 @@
     "heading": "Entra en {product}",
     "email": "Correo",
     "password": "Contraseña",
+    "forgot": "¿Has olvidado tu contraseña?",
     "submit": "Entrar",
     "google": "Continuar con Google",
     "passkey": "Entrar con una llave de acceso",
@@ -80,6 +81,27 @@
     "haveAccount": "¿Ya tienes cuenta?",
     "signIn": "Entra",
     "passwordHint": "De {min} a {max} caracteres."
+  },
+  "forgotPassword": {
+    "title": "¿Has olvidado tu contraseña?",
+    "about": "Escribe la dirección de correo de tu cuenta. Allí llegará un enlace para elegir una contraseña nueva.",
+    "email": "Correo",
+    "submit": "Enviar el enlace",
+    "sent": "Si esa dirección tiene cuenta, el enlace ya va de camino. Funciona durante una hora.",
+    "failed": "No se ha podido enviar el enlace.",
+    "remembered": "¿Te has acordado?",
+    "signIn": "Entra"
+  },
+  "resetPassword": {
+    "title": "Elige una contraseña nueva",
+    "password": "Contraseña nueva",
+    "passwordHint": "De {min} a {max} caracteres.",
+    "submit": "Guardar la contraseña",
+    "changed": "Tu contraseña ha cambiado, y tu sesión se ha cerrado en todos los dispositivos.",
+    "signIn": "Entrar",
+    "failed": "No se ha podido guardar la contraseña.",
+    "oldLink": "Este enlace no funciona. Cada enlace sirve una sola vez, durante una hora.",
+    "newLink": "Pedir otro enlace"
   },
   "twoFactor": {
     "title": "Tu código de autenticación",

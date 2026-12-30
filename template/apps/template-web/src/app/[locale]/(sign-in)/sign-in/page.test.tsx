@@ -69,6 +69,7 @@ describe('the sign-in page', () => {
       `<div class="ds-divider">${text(t('signIn.or'))}</div>`,
       'name="email"',
       'name="password"',
+      `<a href="/forgot-password">${text(t('signIn.forgot'))}</a>`,
       `>${text(t('signIn.submit'))}</button>`,
       `<p class="ds-sign-in-frame__foot">${text(t('signIn.noAccount'))} <a href="/sign-up">${text(t('signIn.signUp'))}</a></p>`,
     ].map((part) => html.indexOf(part));
@@ -81,19 +82,20 @@ describe('the sign-in page', () => {
 
     const html = render(await SignIn({ searchParams: Promise.resolve({}) }));
 
-    expect(linksIn(html)).toEqual(['/', '/sign-up']);
+    expect(linksIn(html)).toEqual(['/', '/forgot-password', '/sign-up']);
     expect(html).toMatch(
       /<a aria-label="Template, the start page" href="\/"><img class="[^"]+" src="\/icon.svg" alt="" width="56" height="56"\/><\/a>/
     );
   });
 
-  it('keeps the page that a person asked for on the way to sign up', async () => {
+  it('keeps the page that a person asked for on the way to sign up or to a new password', async () => {
     const { default: SignIn } = await import('./page.tsx');
 
     const next = '/notes?status=open';
     const html = render(await SignIn({ searchParams: Promise.resolve({ next }) }));
 
     expect(html).toContain('href="/sign-up?next=%2Fnotes%3Fstatus%3Dopen"');
+    expect(html).toContain('href="/forgot-password?next=%2Fnotes%3Fstatus%3Dopen"');
   });
 
   it('sends a person who is signed in on to where they were going', async () => {

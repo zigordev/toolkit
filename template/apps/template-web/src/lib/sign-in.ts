@@ -2,6 +2,8 @@ import type { AuthClient } from '@zigordev/auth/client';
 import type {
   CodeValues,
   ConfirmValues,
+  EmailValues,
+  NewPasswordValues,
   PasskeyValues,
   PasswordValues,
   SignInValues,
@@ -81,6 +83,27 @@ export async function signUp(
 ): Promise<Problem | null> {
   const { error } = await client.signUp.email({ ...values, callbackURL });
   return error === null ? null : problemOf(error);
+}
+
+export async function requestPasswordReset(
+  client: AuthClient,
+  { email }: EmailValues,
+  redirectTo: string
+): Promise<Problem | null> {
+  const { error } = await client.requestPasswordReset({ email, redirectTo });
+  return error === null ? null : problemOf(error);
+}
+
+export async function resetPassword(
+  client: AuthClient,
+  { password: newPassword }: NewPasswordValues,
+  token: string
+): Promise<'changed' | 'old-link' | Problem> {
+  const { error } = await client.resetPassword({ newPassword, token });
+  if (error === null) {
+    return 'changed';
+  }
+  return error.code === 'INVALID_TOKEN' ? 'old-link' : problemOf(error);
 }
 
 export async function verifyCode(

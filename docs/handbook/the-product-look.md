@@ -30,9 +30,9 @@ The pages that a visitor sees came later. The owner chose their look on 2026-12-
 
 The front page. In light: [the front page](images/product-look-front-page-light.png).
 
-![Sign-in on a computer and sign-up on a phone, in dark: the logo and the title over one card, with Google first, a line with the word or, and the fields](images/product-look-sign-in-dark.png)
+![Sign-in on a computer and the page for a new password on a phone, in dark: the logo and the title over one card, with Google first, a line with the word or, and the fields](images/product-look-sign-in-dark.png)
 
-Sign-in and sign-up, on the same card. In light: [sign-in and sign-up](images/product-look-sign-in-light.png).
+Sign-in and the page for a new password, on the same card. In light: [the two pages](images/product-look-sign-in-light.png).
 
 ## Why we have it
 

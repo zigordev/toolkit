@@ -1,3 +1,4 @@
+import type { ComponentPropsWithRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from '../../../../../test/render.tsx';
@@ -14,6 +15,9 @@ const navigate = vi.hoisted(() => ({
 
 vi.mock('../../../../lib/auth-client.ts', () => ({ getAuthClient: () => auth }));
 vi.mock('../../../../lib/navigate.ts', () => navigate);
+vi.mock('../../../../lib/link.ts', () => ({
+  Link: (props: ComponentPropsWithRef<'a'>) => <a {...props} data-next-link="" />,
+}));
 
 afterEach(() => {
   cleanup();
@@ -66,6 +70,14 @@ describe('the sign-in form', () => {
 
     await expect.element(page.getByRole('alert')).toHaveTextContent(t('problems.wrongCredentials'));
     expect(navigate.go).not.toHaveBeenCalled();
+  });
+
+  it('leads from the password to the page for a forgotten one, and keeps the page to open next', async () => {
+    await render(<SignInForm next="/notes" />);
+
+    await expect
+      .element(page.getByRole('link', { name: t('signIn.forgot') }))
+      .toHaveAttribute('href', '/forgot-password?next=%2Fnotes');
   });
 
   it('starts Google, and says so when it is not available', async () => {

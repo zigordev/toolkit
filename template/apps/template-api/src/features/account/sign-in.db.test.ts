@@ -377,17 +377,20 @@ describe('sign-in with email and a password', () => {
     expectProblem(response, { status: 403, code: 'auth.forbidden' });
   });
 
-  it('sets a new password through the reset email', async () => {
+  it('sets a new password through the reset email, which opens the page that the app names', async () => {
     await signUp('grace@example.com');
     const visitor = new Browser();
     await visitor.post('/api/auth/request-password-reset', {
       email: 'grace@example.com',
-      redirectTo: '/reset-password',
+      redirectTo: '/es/reset-password?next=%2Fnotes%3Fstatus%3Dopen',
     });
     const landing = await visitor.get(
       linkOf(await requestFor('reset-password', 'grace@example.com'))
     );
-    const token = new URL(String(landing.headers.location)).searchParams.get('token');
+    const opened = new URL(String(landing.headers.location));
+    expect(opened.pathname).toBe('/es/reset-password');
+    expect(opened.searchParams.get('next')).toBe('/notes?status=open');
+    const token = opened.searchParams.get('token');
 
     const reset = await visitor.post('/api/auth/reset-password', {
       newPassword: 'a brand new passphrase for grace',
