@@ -17,6 +17,7 @@ import {
   type BrowserContext,
   type BrowserContextOptions,
   chromium,
+  type Locator,
   type Page,
 } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -417,6 +418,154 @@ describe('a page that could not load', () => {
   });
 });
 
+async function holdScripts(page: Page): Promise<() => void> {
+  const arrival = Promise.withResolvers<void>();
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    await arrival.promise;
+    await route.continue();
+  });
+  return arrival.resolve;
+}
+
+function fieldsOf(form: Locator): Promise<(string | boolean)[]> {
+  return form
+    .locator('input, textarea')
+    .evaluateAll((fields: HTMLInputElement[]) =>
+      fields.map(({ type, checked, value }) => (type === 'checkbox' ? checked : value))
+    );
+}
+
+const early = { email: 'early@example.com', text: 'typed before the page was ready' } as const;
+
+const earlyForms = [
+  {
+    path: '/sign-in?next=/notes',
+    signedIn: false,
+    button: 'signIn.submit',
+    asks: '/api/auth/sign-in/email',
+    sends: { email: early.email, password: early.text },
+    says: 'signIn.failed',
+  },
+  {
+    path: '/sign-up?next=/notes',
+    signedIn: false,
+    button: 'signUp.submit',
+    asks: '/api/auth/sign-up/email',
+    sends: { name: early.text, email: early.email, password: early.text },
+    says: 'signUp.failed',
+  },
+  {
+    path: '/two-factor?next=/notes',
+    signedIn: false,
+    button: 'twoFactor.submit',
+    asks: '/api/auth/two-factor/verify-backup-code',
+    sends: { code: early.text, trustDevice: true },
+    says: 'twoFactor.failed',
+  },
+  {
+    path: '/forgot-password?next=/notes',
+    signedIn: false,
+    button: 'forgotPassword.submit',
+    asks: '/api/auth/request-password-reset',
+    sends: { email: early.email },
+    says: 'forgotPassword.failed',
+  },
+  {
+    path: '/reset-password?token=stand-in&next=/notes',
+    signedIn: false,
+    button: 'resetPassword.submit',
+    asks: '/api/auth/reset-password',
+    sends: { newPassword: early.text, token: 'stand-in' },
+    says: 'resetPassword.failed',
+  },
+  {
+    path: '/account',
+    signedIn: true,
+    button: 'account.addPasskey',
+    asks: '/api/auth/passkey/generate-register-options',
+    sends: { name: early.text },
+    says: 'account.passkeyFailed',
+  },
+  {
+    path: '/account',
+    signedIn: true,
+    button: 'account.turnOn',
+    asks: '/api/auth/two-factor/enable',
+    sends: { password: early.text },
+    says: 'account.turnOnFailed',
+  },
+  {
+    path: '/notes/new',
+    signedIn: true,
+    button: 'notes.save',
+    asks: '/api/v1/notes',
+    sends: { title: early.text, body: early.text, status: 'open' },
+    says: 'notes.saveFailed',
+  },
+  {
+    path: `/notes/${note.id}`,
+    signedIn: true,
+    button: 'notes.save',
+    asks: `/api/v1/notes/${note.id}`,
+    sends: { title: early.text, body: early.text, status: 'done' },
+    says: 'notes.saveFailed',
+  },
+] as const;
+
+describe('a form sent before the scripts of its page have arrived', () => {
+  it.each(earlyForms.flatMap((form) => locales.map((locale) => ({ ...form, locale }))))(
+    'waits for them, goes once with what was typed, and keeps it, at $path in $locale with $button',
+    async ({ path, signedIn, button, asks, sends, says, locale }) => {
+      const context = await watchedContext({ locale });
+      if (signedIn) {
+        await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+      }
+      const page = await context.newPage();
+      const letScriptsIn = await holdScripts(page);
+      const sent: unknown[] = [];
+      await page.route(
+        ({ pathname }) => pathname === asks,
+        async (route) => {
+          const request = route.request();
+          const { searchParams } = new URL(request.url());
+          sent.push(request.postDataJSON() ?? Object.fromEntries(searchParams));
+          await route.fulfill({ status: 500, json: {} });
+        }
+      );
+      const t = textsIn(locale);
+      const address = `${base}${addressIn(locale, path)}`;
+      try {
+        await page.goto(address, { waitUntil: 'commit' });
+        const send = page.getByRole('button', { name: t(button), exact: true });
+        await send.waitFor();
+        const form = page.locator('form').filter({ has: send });
+        for (const field of await form.locator('input:not([type="checkbox"]), textarea').all()) {
+          const type = await field.getAttribute('type');
+          await field.fill(type === 'email' ? early.email : early.text);
+        }
+        for (const box of await form.getByRole('checkbox').all()) {
+          await box.check();
+        }
+        const typed = await fieldsOf(form);
+        await send.click();
+        await send.click();
+        expect(page.url()).toBe(address);
+        expect(sent).toEqual([]);
+
+        letScriptsIn();
+        await page.getByRole('alert').getByText(t(says)).waitFor({ timeout: 10_000 });
+
+        expect(sent).toEqual([expect.objectContaining(sends)]);
+        expect(await fieldsOf(form)).toEqual(typed);
+        expect(page.url()).toBe(address);
+        expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  );
+});
+
 describe('the policy', () => {
   it('refuses a script that carries no nonce, and reports it', async () => {
     const context = await watchedContext();
@@ -522,6 +671,24 @@ describe('signing in', () => {
       }
     }
   );
+
+  it.each(locales)('keeps a press made before the scripts arrive, in %s', async (locale) => {
+    const context = await watchedContext({ locale });
+    const page = await context.newPage();
+    const letScriptsIn = await holdScripts(page);
+    try {
+      await page.goto(`${base}${addressIn(locale, '/sign-in')}?next=/notes`, {
+        waitUntil: 'commit',
+      });
+      await sendSignIn(page, locale, session.user.email);
+      letScriptsIn();
+
+      await page.waitForURL(`${base}${addressIn(locale, '/notes')}`, { timeout: 10_000 });
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
 
   it.each(locales)('keeps the page through the second step in %s', async (locale) => {
     const context = await watchedContext({ locale });

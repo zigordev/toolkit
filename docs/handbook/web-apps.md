@@ -65,6 +65,14 @@ Every element comes from the design system: `PageHeader` at the top of every pag
 
 Every form uses React Hook Form, with a Zod schema from `src/lib/forms.ts` and the small resolver there. A field that fails shows its message under it in the person's language, says `aria-invalid`, and takes the focus. The schemas turn Zod's JIT off, with `z.config({ jitless: true })`, because Zod otherwise tries `new Function` once in the browser, which the policy refuses and reports.
 
+Every form says how it is sent, because a person can send it before the page's scripts have arrived. The browser then sends it by itself. When the form names no method, it does so with GET, which writes every field into the page's address: the password on the sign-in page, or the name and the message on a contact form. The address stays in the browser's history, and the proxies in front of the app can read it. So each form does one of three things, as [record 0107](../adr/0107-a-form-keeps-a-press-that-comes-before-its-scripts.md) says:
+
+- A form that the server draws hands its `action` to `useEarlyPress`, in `src/lib/early-press.client.ts`, beside its `onSubmit`. React holds an early press, and the form sends itself when the scripts run: one time, however often the person pressed, with what its fields held at the last press. Every later press goes through `onSubmit` alone.
+- A form that only shows once the scripts run, such as the last step of turning on two-factor, carries `method="post"`.
+- A search carries `method="get"`, because its words belong in the address.
+
+`src/app/forms.test.ts` reads the app's source and fails on a form that does none of these. React's documentation does not promise that it keeps an early press for a function of the page, so the page check presses every form early.
+
 ### The page's title
 
 The language layout gives every page its title, the product's name from the text `app.name`, through `generateMetadata`. A screen reader reads it when the page loads. `next.config.ts` sets `htmlLimitedBots: /.*/`, so Next.js puts the title in the head of the first HTML for every browser, as [record 0072](../adr/0072-web-apps-send-the-page-title-in-the-first-html.md) says. Without it, Next.js 16 streams the title after the page, and a refresh, such as the one a live update makes on the notes pages, can leave the page without a title for 300 ms. The setting's name speaks of bots because Next.js meant it for crawlers that read only the HTML, and the pattern `.*` matches every browser. The setting makes the server wait for the metadata before it sends anything, so a `generateMetadata` stays quick: it never waits for the API. The front page adds a description, from its own texts, which search engines and shared links show.
@@ -157,9 +165,11 @@ The run counts the coverage of `src/**/*.client.{ts,tsx}` against the floor of 9
 
 One case serves the start page with an inline script that has no nonce, and checks that the browser refuses it and reports it, so the check proves that the policy holds. Another makes a note through the form, through the API, so the browser's own requests run under the policy too. One opens the notes on a phone's width: the main places sit at the bottom, the skip link takes the first press of Tab, axe finds nothing, and a tap on Account moves the mark of the current place. One reads the notes list: the counts in its tiles, a filter that moves the current link, and a click on a card that opens its note. One opens the language selector on a signed-out page, lets axe check the open list, and turns the page Spanish. Another, on a phone's width, signed in, finds the selector beside the account menu with its current language hidden, and turns the page English. One sends a change through the live stream: the notes page refreshes, and keeps its title throughout. One opens the front page with a session, and lands on the notes. A group opens each page of a visitor on a phone 320 pixels wide, in both languages, and fails on a label wider than its button and on a page that scrolls sideways. Another makes the API fail, looks at the page that says so with axe, mends the API and presses "Try again". A group signs in with the password, in both languages: the page in `next` opens, also after the second step, the account page opens without one, and the notes open for an address of another site or with two pages. The web app runs with `RUM_URL=/rum`, so Faro runs on every page, and one case reads what Faro posts: it names the app and carries nothing of the address's query. Its configuration is `vitest.pages.config.ts`. The web app's script `test:browser` runs it after the browser tests, so `pnpm test:browser` runs both, after `pnpm build`, and the pipeline's Browser job runs them in the Chromium it downloads for the workspace's Playwright.
 
+A group of cases presses the button of each form before the scripts of its page have arrived, in both languages. It holds every script back, fills in the form, presses twice, and lets the scripts in, while the API answers with an error. The form has to ask the API once, with everything that was typed, say that it failed, and keep its fields as they were, with nothing of them in the address. One more case signs in that way, and checks that the page the person came for opens.
+
 ### The journey
 
-`journeys/notes.test.ts` runs against the product's containers, which `pnpm local:up` starts, at `http://template.localhost`. It makes an account on a `journeys.example` address through the API, confirms it in the database, then signs in, writes a note, signs out and checks that the notes page asks to sign in again. After the sign-in it waits with `page.waitForURL`, because the browser loads the next page anew, and a press before that page's scripts have arrived never reaches the app. Do the same after every press that loads a page. The journey deletes the account at the end, and refuses an address or a database that is not on the machine it runs on. It measures LCP, CLS and INP on each page it loads, prints them, and fails a page above the budget in [Tests](tests.md). It never writes out a text: it reads each one with `textsIn`, as the page check does. `pnpm --dir template run test:journeys` runs it, and the pipeline's Journeys job runs it on every pull request, as [record 0076](../adr/0076-the-template-tests-its-web-app-with-one-journey-and-a-speed-check.md) says.
+`journeys/notes.test.ts` runs against the product's containers, which `pnpm local:up` starts, at `http://template.localhost`. It makes an account on a `journeys.example` address through the API, confirms it in the database, then signs in, writes a note, signs out and checks that the notes page asks to sign in again. After the sign-in it waits with `page.waitForURL`, because the browser loads the next page anew, and a menu or a button outside a form does nothing until that page's scripts have arrived. Do the same after every press that loads a page. The journey deletes the account at the end, and refuses an address or a database that is not on the machine it runs on. It measures LCP, CLS and INP on each page it loads, prints them, and fails a page above the budget in [Tests](tests.md). It never writes out a text: it reads each one with `textsIn`, as the page check does. `pnpm --dir template run test:journeys` runs it, and the pipeline's Journeys job runs it on every pull request, as [record 0076](../adr/0076-the-template-tests-its-web-app-with-one-journey-and-a-speed-check.md) says.
 
 ### Changing a text in Fink
 
@@ -188,6 +198,21 @@ To rename or remove a text, change both files and run `pnpm check`. Its type che
 
 To test a form, write its test beside it, as `sign-up-form.client.test.tsx` does: render the form, fill it in through `userEvent`, and check what the person sees, through roles and texts from `textsIn`, and what reached the mocked edge. Run it with `pnpm --dir apps/<app> exec vitest run --config vitest.browser.config.ts`.
 
+To add a form, give it its schema in `src/lib/forms.ts`, and keep its early press:
+
+```tsx
+const form = useForm({ resolver: zodResolver(noteFields), defaultValues: starting });
+const save = form.handleSubmit(async (values) => send(values));
+const early = useEarlyPress(form, save);
+
+return (
+  <form action={early} onSubmit={save} noValidate>
+```
+
+`useEarlyPress` reads texts, choices and ticks, and leaves a value alone that has no field on the page. A form with a number or a list among its values does not pass the type check: teach the piece about them then, for every form.
+
+Then add the form to `earlyForms` in `browser/pages.test.ts`, with its page, its button, the request it makes and the message it shows when that fails.
+
 Copy is short and in sentence case, with no emoji and no exclamation mark, and a button is a verb, as the web rules say. A test that checks a page reads the text with `textsIn('en')('account.title')`, and never writes it out.
 
 ## How to check that it works, and what to do when it does not
@@ -205,6 +230,8 @@ Copy is short and in sentence case, with no emoji and no exclamation mark, and a
 | `the inlang command line is not installed in apps/<name>-web`  | The web app lacks `@inlang/cli` or the plugin              | Add both to its devDependencies, as the template has them                   |
 | `inlang cannot read the project: PluginImportError`            | `settings.json` names a plugin path that does not exist    | Run `pnpm install`, and check the path in `modules`                         |
 | A page shows a name such as `signIn.title` instead of the text | The name is missing in the messages of that language       | The check should have failed: run it, and add the text                      |
+| `forms.test.ts` names a form                                   | An early press would write its fields into the address     | Give it `action={early}`, or `method="get"` when it is a search             |
+| The page check waits in vain for a form's message              | The form lost a press that came before the scripts         | Look for `action={early}`, and after an update of React read record 0107    |
 | The page check names `script-src-elem inline` or a script file | A script without the nonce, or a page that was prerendered | Render the page per request, and add no inline script by hand               |
 | The page check names `style-src-attr inline`                   | An element with a `style` attribute                        | Move the style into a CSS Module, or use the component of the design system |
 | The page check names an axe rule, such as `color-contrast`     | The page breaks that rule, in one mode or one language     | Fix the page, with the design system's components and roles, not the check  |

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { getAuthClient } from '../../../../lib/auth-client.ts';
+import { useEarlyPress } from '../../../../lib/early-press.client.ts';
 import { useFieldError } from '../../../../lib/field-errors.ts';
 import { newPasswordFields, passwordLength, zodResolver } from '../../../../lib/forms.ts';
 import { Link } from '../../../../lib/link.ts';
@@ -25,11 +26,15 @@ export function ResetPasswordForm({ token, next }: ResetPasswordFormProps) {
   const fieldError = useFieldError();
   const [outcome, setOutcome] = useState<'changed' | 'old-link' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const form = useForm({
+    resolver: zodResolver(newPasswordFields),
+    defaultValues: { password: '' },
+  });
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm({ resolver: zodResolver(newPasswordFields), defaultValues: { password: '' } });
+  } = form;
 
   const submit = handleSubmit(async (values) => {
     const result = await resetPassword(getAuthClient(), values, token);
@@ -39,6 +44,7 @@ export function ResetPasswordForm({ token, next }: ResetPasswordFormProps) {
       setMessage(problemText(result, t('failed')));
     }
   });
+  const early = useEarlyPress(form, submit);
 
   if (outcome === 'old-link') {
     return <OldLink next={next} />;
@@ -53,7 +59,7 @@ export function ResetPasswordForm({ token, next }: ResetPasswordFormProps) {
   }
   return (
     <>
-      <form className={styles.form} method="post" onSubmit={submit} noValidate>
+      <form className={styles.form} action={early} onSubmit={submit} noValidate>
         <TextField
           label={t('password')}
           description={t('passwordHint', {
