@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import pg from 'pg';
 import { describe, expect, inject, it } from 'vitest';
 import {
@@ -99,6 +100,22 @@ describe('createTestDatabase', () => {
     await holder.end().catch(() => undefined);
   });
 
+  it('waits for a client that is leaving, and does not cut it off', async () => {
+    const copy = await createTestDatabase(templateUrl);
+    const leaving = new pg.Client({ connectionString: copy.url });
+    const errors: Error[] = [];
+    leaving.on('error', (error) => errors.push(error));
+    await leaving.connect();
+
+    const dropped = copy.drop();
+    await sleep(200);
+    await leaving.end();
+    await dropped;
+
+    expect(errors).toEqual([]);
+    await expect(query(copy.url, 'SELECT 1')).rejects.toThrow(/does not exist/);
+  });
+
   it('copies many at once', async () => {
     const copies = await Promise.all(
       Array.from({ length: 5 }, () => createTestDatabase(templateUrl))
@@ -153,6 +170,26 @@ describe('startPostgres', () => {
       await copy.drop();
     } finally {
       await leftOpen?.end().catch(() => undefined);
+      await server.stop();
+    }
+  });
+
+  it('waits for a client that prepare is closing, and does not cut it off', async () => {
+    const errors: Error[] = [];
+    let closed: Promise<void> | undefined;
+    const server = await startPostgres({
+      prepare: async (url) => {
+        const leaving = new pg.Client({ connectionString: url });
+        leaving.on('error', (error) => errors.push(error));
+        await leaving.connect();
+        closed = sleep(200).then(() => leaving.end());
+      },
+    });
+    try {
+      await closed;
+
+      expect(errors).toEqual([]);
+    } finally {
       await server.stop();
     }
   });
