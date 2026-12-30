@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { getAuthClient } from '../../../../lib/auth-client.ts';
+import { useEarlyPress } from '../../../../lib/early-press.client.ts';
 import { useFieldError } from '../../../../lib/field-errors.ts';
 import {
   confirmFields,
@@ -50,6 +51,7 @@ export function AccountActions() {
         : { tone: 'danger', text: problemText(result, t('passkeyFailed')) }
     );
   });
+  const passkeyEarly = useEarlyPress(passkey, addOne);
 
   const startTwoFactor = password.handleSubmit(async (values) => {
     const result = await enableTwoFactor(getAuthClient(), values);
@@ -60,6 +62,7 @@ export function AccountActions() {
       setNotice(null);
     }
   });
+  const passwordEarly = useEarlyPress(password, startTwoFactor);
 
   const finishTwoFactor = confirm.handleSubmit(async (values) => {
     const result = await confirmTwoFactor(getAuthClient(), values);
@@ -87,7 +90,7 @@ export function AccountActions() {
         aria-labelledby="passkeys"
         title={<span id="passkeys">{t('passkeys')}</span>}
       >
-        <form className={styles.form} onSubmit={addOne} noValidate>
+        <form className={styles.form} action={passkeyEarly} onSubmit={addOne} noValidate>
           <TextField
             label={t('deviceName')}
             error={fieldError(passkey.formState.errors.name?.message)}
@@ -104,7 +107,7 @@ export function AccountActions() {
         title={<span id="two-factor">{t('twoFactor')}</span>}
       >
         {setup === null ? (
-          <form className={styles.form} onSubmit={startTwoFactor} noValidate>
+          <form className={styles.form} action={passwordEarly} onSubmit={startTwoFactor} noValidate>
             <TextField
               label={t('password')}
               type="password"
@@ -117,7 +120,7 @@ export function AccountActions() {
             </Button>
           </form>
         ) : (
-          <form className={styles.form} onSubmit={finishTwoFactor} noValidate>
+          <form className={styles.form} method="post" onSubmit={finishTwoFactor} noValidate>
             <p>{t('totpAddress')}</p>
             <code className={styles.address}>{setup.totpURI}</code>
             <p>{t('backupCodes')}</p>
