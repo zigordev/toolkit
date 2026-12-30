@@ -66,6 +66,17 @@
     background-color: var(--ds-color-bg-raised);
   }
 
+  .ds-sign-in-frame__card > p {
+    margin: 0;
+    line-height: var(--ds-font-line-height-normal);
+  }
+
+  .ds-sign-in-frame__card .ds-button {
+    padding-block: var(--ds-space-2);
+    text-align: center;
+    white-space: normal;
+  }
+
   .ds-sign-in-frame__card :is(.ds-button__icon, .ds-button__spinner) {
     inline-size: var(--ds-size-icon-md);
     block-size: var(--ds-size-icon-md);
