@@ -5,7 +5,9 @@ import { LinkButton } from '../button/button.tsx';
 import { Card } from '../card/card.tsx';
 import { DescriptionItem, DescriptionList } from '../description-list/description-list.tsx';
 import { EntryItem, EntryList } from '../entry-list/entry-list.tsx';
-import { FlowMap } from '../flow-map/flow-map.tsx';
+import { FlowMap, type FlowMapProps } from '../flow-map/flow-map.tsx';
+import { LayerStack } from '../layer-stack/layer-stack.tsx';
+import { OpenLayer } from '../open-layer/open-layer.tsx';
 import { PageHeader, PageSection } from '../page/page.tsx';
 import { Tile, Tiles } from '../tile/tile.tsx';
 import { Timeline, TimelineItem } from '../timeline/timeline.tsx';
@@ -84,41 +86,60 @@ function Page() {
   );
 }
 
+const engine = {
+  label: 'Show me',
+  pieces: [
+    { id: 'cards', icon: 'scroll-text', name: 'Cards' },
+    { id: 'mill', icon: 'workflow', name: 'Mill' },
+    { id: 'printer', icon: 'notebook-pen', name: 'Printer' },
+  ],
+  places: [{ id: 'engine', name: 'Engine', pieces: ['cards', 'mill', 'printer'] }],
+  flows: [
+    {
+      id: 'sum',
+      label: 'A sum',
+      title: 'How a sum is made',
+      text: 'The cards say what to do.',
+      steps: [
+        { piece: 'cards', text: 'Name the numbers.' },
+        { piece: 'mill', text: 'Adds them.' },
+      ],
+    },
+    {
+      id: 'result',
+      label: 'A result',
+      title: 'How a result comes back',
+      text: 'Nobody copies it by hand.',
+      steps: [
+        { piece: 'mill', text: 'Hands it over.' },
+        { piece: 'printer', text: 'Puts it on paper.' },
+      ],
+    },
+  ],
+} satisfies Omit<FlowMapProps, 'wide' | 'narrow'>;
+
 function Engine() {
   return (
-    <FlowMap
-      label="Show me"
-      pieces={[
-        { id: 'cards', icon: 'scroll-text', name: 'Cards' },
-        { id: 'mill', icon: 'workflow', name: 'Mill' },
-        { id: 'printer', icon: 'notebook-pen', name: 'Printer' },
-      ]}
-      places={[{ id: 'engine', name: 'Engine', pieces: ['cards', 'mill', 'printer'] }]}
-      wide={['cards mill printer . . .']}
-      narrow={['cards mill printer']}
-      flows={[
-        {
-          id: 'sum',
-          label: 'A sum',
-          title: 'How a sum is made',
-          text: 'The cards say what to do.',
-          steps: [
-            { piece: 'cards', text: 'Name the numbers.' },
-            { piece: 'mill', text: 'Adds them.' },
-          ],
-        },
-        {
-          id: 'result',
-          label: 'A result',
-          title: 'How a result comes back',
-          text: 'Nobody copies it by hand.',
-          steps: [
-            { piece: 'mill', text: 'Hands it over.' },
-            { piece: 'printer', text: 'Puts it on paper.' },
-          ],
-        },
-      ]}
-    />
+    <FlowMap {...engine} wide={['cards mill printer . . .']} narrow={['cards mill printer']} />
+  );
+}
+
+function EngineInLayers({ width }: { readonly width: string }) {
+  return (
+    <div style={{ inlineSize: width }}>
+      <LayerStack
+        label="Parts"
+        layers={[
+          { id: 'engine', name: 'Engine', note: 'Brass and steel', href: '#engine' },
+          { id: 'notes', name: 'Notes', note: 'Paper', href: '#notes' },
+        ]}
+        chosen="engine"
+        onChoose={() => undefined}
+      />
+      <OpenLayer {...engine} rows={['cards mill printer . . .']}>
+        <h1>Engine</h1>
+      </OpenLayer>
+    </div>
   );
 }
 
@@ -204,5 +225,51 @@ export const PrintedFlowMap: Story = {
     });
 
     await expect(style('.ds-flow-map__choice').display).toBe('flex');
+  },
+};
+
+async function expectLayersOnPaper(canvasElement: HTMLElement) {
+  const style = (selector: string) => getComputedStyle(one(canvasElement, selector));
+  await expect(style('.ds-open-layer__choice').display).toBe('none');
+  await expect(style('.ds-open-layer__drawing').display).toBe('none');
+  const flows = [...canvasElement.querySelectorAll<HTMLElement>('.ds-open-layer__flow')];
+  await expect(flows).toHaveLength(2);
+  const [first, second] = flows.map((flow) => flow.getBoundingClientRect());
+  if (!first || !second) throw new Error('The layer lacks a flow');
+  await expect(first.height).toBeGreaterThan(0);
+  await expect(second.top).toBeGreaterThan(first.bottom);
+  const heading = one(canvasElement, '.ds-open-layer__heading').getBoundingClientRect();
+  await expect(first.top - heading.bottom).toBeLessThan(40);
+  await expect(
+    one(canvasElement, '.ds-open-layer').getBoundingClientRect().bottom - second.bottom
+  ).toBeLessThan(1);
+  for (const drawn of ['.ds-layer-stack__layer', '.ds-open-layer__step']) {
+    await expect(style(drawn).animationName).toBe('none');
+  }
+  for (const whole of ['.ds-layer-stack', '.ds-open-layer__says', '.ds-open-layer__step']) {
+    await expect(style(whole).breakInside).toBe('avoid');
+  }
+}
+
+export const PrintedLayers: Story = {
+  render: () => <EngineInLayers width="45rem" />,
+  play: async ({ canvasElement }) => {
+    await expect(one(canvasElement, '.ds-open-layer__flow[hidden]')).not.toBeVisible();
+    await whilePrinting(async () => {
+      await expectLayersOnPaper(canvasElement);
+      const plate = one(canvasElement, '.ds-open-layer__flow[hidden] .ds-open-layer__plate');
+      await expect(plate.checkVisibility()).toBe(true);
+      await expect(getComputedStyle(plate).getPropertyValue('print-color-adjust')).toBe('exact');
+    });
+    await expect(one(canvasElement, '.ds-open-layer__choice')).toBeVisible();
+  },
+};
+
+export const PrintedLayersOnWidePaper: Story = {
+  render: () => <EngineInLayers width="62rem" />,
+  play: async ({ canvasElement }) => {
+    await expect(one(canvasElement, '.ds-open-layer__drawing')).toBeVisible();
+    await whilePrinting(() => expectLayersOnPaper(canvasElement));
+    await expect(one(canvasElement, '.ds-open-layer__drawing')).toBeVisible();
   },
 };

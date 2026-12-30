@@ -123,6 +123,8 @@ describe('the CSS sources', () => {
     ['list.css', 'ds.components'],
     ['entry-list.css', 'ds.components'],
     ['flow-map.css', 'ds.components'],
+    ['layer-stack.css', 'ds.components'],
+    ['open-layer.css', 'ds.components'],
     ['disclosure.css', 'ds.components'],
     ['hero.css', 'ds.components'],
     ['avatar.css', 'ds.components'],
