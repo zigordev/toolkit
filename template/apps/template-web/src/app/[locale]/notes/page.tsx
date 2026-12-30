@@ -50,6 +50,7 @@ async function countsOf() {
 }
 
 export default async function Notes({ searchParams }: NotesProps) {
+  const drawnAt = Date.now();
   const view = viewOf(await searchParams);
   await requireUser(hrefOf(view));
   const t = await getTranslations('notes');
@@ -63,7 +64,7 @@ export default async function Notes({ searchParams }: NotesProps) {
   ];
   return (
     <>
-      <LiveNotes />
+      <LiveNotes drawnAt={drawnAt} />
       <PageHeader
         title={t('title')}
         end={<LinkButton render={<Link href="/notes/new" />}>{t('new')}</LinkButton>}

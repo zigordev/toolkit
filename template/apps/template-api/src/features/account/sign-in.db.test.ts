@@ -924,6 +924,7 @@ interface Frame {
 
 interface Stream {
   readonly status: number;
+  readonly events: () => string[];
   readonly changes: () => unknown[];
   readonly leave: () => void;
 }
@@ -937,9 +938,13 @@ async function liveAddress(): Promise<string> {
   return `http://127.0.0.1:${port}/api/v1/live`;
 }
 
-async function openStream(headers: Record<string, string>): Promise<Stream> {
+async function openStream(headers: Record<string, string>, drawnAt?: number): Promise<Stream> {
   const controller = new AbortController();
-  const response = await fetch(await liveAddress(), { headers, signal: controller.signal });
+  const query = drawnAt === undefined ? '' : `?drawnAt=${drawnAt}`;
+  const response = await fetch(`${await liveAddress()}${query}`, {
+    headers,
+    signal: controller.signal,
+  });
   const frames: Frame[] = [];
   if (response.ok && response.body !== null) {
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -969,6 +974,7 @@ async function openStream(headers: Record<string, string>): Promise<Stream> {
   }
   return {
     status: response.status,
+    events: () => frames.flatMap((frame) => frame.event ?? []),
     changes: () =>
       frames
         .filter((frame) => frame.event === 'change')
@@ -1006,6 +1012,26 @@ describe('live updates of notes', () => {
     expect(johns.changes()).toEqual([]);
     marys.leave();
     johns.leave();
+  });
+
+  it('ask a page drawn before a change to read again, and never one drawn after it', async () => {
+    const joan = await signUp('joan.live@example.com');
+    const open = await openStream(joan.headers());
+    const before = Date.now();
+    await joan.post('/api/v1/notes', { title: 'Plot the course' });
+    await eventually('the change of the first note', () => open.changes()[0]);
+
+    const old = await openStream(joan.headers(), before);
+    const fresh = await openStream(joan.headers(), Date.now());
+    await joan.post('/api/v1/notes', { title: 'Check the course' });
+    await eventually('the change of the second note', () => old.changes()[0]);
+    await eventually('the change of the second note', () => fresh.changes()[0]);
+
+    expect(old.events()).toEqual(['resync', 'change']);
+    expect(fresh.events()).toEqual(['change']);
+    for (const stream of [open, old, fresh]) {
+      stream.leave();
+    }
   });
 
   it('refuse a stream to an API key and to nobody', async () => {

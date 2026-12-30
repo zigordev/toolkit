@@ -9,7 +9,7 @@ Live updates for the apps of the platform. When something changes, every page th
 | `addLiveUpdates(app, options)`           | `@zigordev/live/server` | Adds the route `GET /api/v1/live` to an API built on `@zigordev/api`, with its health part `live`, its metrics and its clean stop |
 | `pgListener({ url, logger })`            | `@zigordev/live/server` | The one PostgreSQL connection of each running copy of the API that listens for changes                                            |
 | `notifyChange(tx, notice)`               | `@zigordev/live/server` | Sends a notice inside the transaction that saves the change                                                                       |
-| `useLiveUpdates({ onChange, onResync })` | `@zigordev/live/react`  | The React hook that keeps a page's stream open, connects again after a break, and hands each change to the page                   |
+| `useLiveUpdates(options)`                | `@zigordev/live/react`  | The React hook that keeps a page's stream open, connects again after a break, and hands each change to the page                   |
 | `liveNotice`, `changeMessage`            | `@zigordev/live`        | The Zod schemas of a notice and of a message, written once for the API and the page                                               |
 | `livePath`, `changeEvent`, `resyncEvent` | `@zigordev/live`        | The route, `/api/v1/live`, and the names of its two events, `change` and `resync`                                                 |
 
@@ -19,7 +19,7 @@ Server-Sent Events are a response that stays open and carries one event after an
 
 A page that shows a person's notes is stale as soon as the notes change elsewhere: in another tab, on another device, or through the API. Without live updates the person sees old data until they reload, and two tabs disagree.
 
-[Record 0044](../../docs/adr/0044-live-updates-reach-pages-as-server-sent-events.md) holds the design: Server-Sent Events under `/api/v1`, behind sign-in, a notice in the same transaction as the change, a message that names what changed and never the data, at most one message per channel each second, and a heartbeat. [Record 0057](../../docs/adr/0057-live-updates-ship-as-their-own-package.md) holds why it is a package of its own.
+[Record 0044](../../docs/adr/0044-live-updates-reach-pages-as-server-sent-events.md) holds the design: Server-Sent Events under `/api/v1`, behind sign-in, a notice in the same transaction as the change, a message that names what changed and never the data, at most one message per channel each second, and a heartbeat. [Record 0057](../../docs/adr/0057-live-updates-ship-as-their-own-package.md) holds why it is a package of its own, and [record 0105](../../docs/adr/0105-a-live-page-says-when-it-was-drawn.md) why a page says when it was drawn.
 
 No new library was needed. Fastify writes the stream, and `pg`, the driver every API already has, listens.
 
@@ -42,11 +42,13 @@ flowchart LR
 - **The channels.** `channelsOf(principal, request)` returns the channels the person who opens the stream may hear. A notice reaches only the streams on its channel. The template gives each person `notes:<their id>`, so each person hears only about their own notes.
 - **The stream.** `GET /api/v1/live` needs sign-in, as every route does, and stays out of the OpenAPI pages. It answers `text/event-stream` with `cache-control: no-cache, no-transform` and `x-accel-buffering: no`, so nothing between the API and the page holds the events back, and starts with the line `: ready`. A heartbeat line follows every 30 seconds, so neither the ingress nor Cloudflare closes a quiet stream.
 - **One message a second.** The first notice on a channel goes out at once. The notices of the next second wait, and go out together in one message, without repeats. A channel with more than 50 different changes in one second gets `resync` instead of a list.
-- **Resync.** The event `resync` asks the page to fetch again everything it shows. The API sends it to every stream when its listener connects to PostgreSQL again, because notices sent while it was away are lost. The hook also calls `onResync` each time its stream opens again after a break.
+- **Resync.** The event `resync` asks the page to fetch again everything it shows. The API sends it to every stream when its listener connects to PostgreSQL again, because notices sent while it was away are lost. The hook also calls `onResync` by itself each time its stream opens after a break or after a try that failed, because the page heard nothing until then.
+- **A page older than its stream.** A page's stream opens later than the server read the page's data: a fraction of a second later on a laptop, seconds later on a slow phone, and minutes later when somebody goes back to a page that Next.js kept. So the page says when the server drew it, as `drawnAt`, and the hook names that time on its first stream, `/api/v1/live?drawnAt=<milliseconds>`. The API remembers when each channel last changed, and sends `resync` at once when that was after the page was drawn. A page that missed nothing hears nothing, so no visit reads its data twice in vain.
+- **What the API remembers.** It keeps the time of the last change on the 10,000 channels that changed last, in about 1.3 MB of memory. A page drawn before the oldest of them, or before this copy of the API began to listen, gets `resync` too, because the API cannot know. The web app's clock and the API's have to agree, and on one host they are the same clock.
 - **The limits.** A person may keep 10 streams open on one copy of the API. The 11th answers 429 with the code `live.too_many_streams`. A page that reads so slowly that 64 KiB wait unsent loses its stream, and catches up when it connects again.
 - **The listener.** Each copy of the API keeps one connection, named `zigordev-live`, that listens on the channel `zigordev_live`. When it breaks, it tries again after 1 second, then 2, 4 and so on up to 30. The health part `live` is up while it listens. It is not required, so the API answers `degraded`, not `error`, while live updates are down.
 - **The clean stop.** The stop ends every stream before the server closes, so a deploy never waits for open pages. Each page connects again, reaches the new copy and catches up.
-- **The hook.** `useLiveUpdates` opens the stream once the page has rendered in the browser, and returns `connecting`, `open` or `closed`. After a break it waits between half and all of 1 second, then of 2, 4 and so on up to 30. The pause keeps growing while each stream breaks as soon as it opens, and starts over after a stream that stayed open for 10 seconds. The browser entry switches Zod to `jitless`, because Zod otherwise tests whether it may run generated code, and the content security policy of every page reports that test.
+- **The hook.** `useLiveUpdates` opens the stream once the page has rendered in the browser, and returns `connecting`, `open` or `closed`. After a break, or a try that failed, it waits between half and all of 1 second, then of 2, 4 and so on up to 30. The pause keeps growing while each stream breaks as soon as it opens, and starts over after a stream that stayed open for 10 seconds. The browser entry switches Zod to `jitless`, because Zod otherwise tests whether it may run generated code, and the content security policy of every page reports that test.
 - **No trace for a stream.** A stream lasts as long as its page, so a span or a request duration would measure the visit, not the work, and would make the API look slow. `@zigordev/otel` leaves `/api/v1/live` without either. The package counts streams and messages instead:
 
 | Metric                   | Kind                | What it counts                                                                  |
@@ -102,12 +104,30 @@ In the web app, a small client component asks the server for the page again on e
 import { useLiveUpdates } from '@zigordev/live/react';
 import { useRouter } from 'next/navigation';
 
-export function LiveNotes() {
+export function LiveNotes({ drawnAt }: { readonly drawnAt: number }) {
   const router = useRouter();
-  useLiveUpdates({ onChange: () => router.refresh(), onResync: () => router.refresh() });
+  const refresh = () => router.refresh();
+  useLiveUpdates({ drawnAt, onChange: refresh, onResync: refresh });
   return null;
 }
 ```
+
+The page takes the time on the server, before its first read, and hands it to that component:
+
+```tsx
+export default async function Notes() {
+  const drawnAt = Date.now();
+  const notes = await readNotes();
+  return (
+    <>
+      <LiveNotes drawnAt={drawnAt} />
+      <NotesList notes={notes} />
+    </>
+  );
+}
+```
+
+A time taken after the reads would leave out a change that came during them. Without `drawnAt` a page still catches up after a break and after a failed try, but not with a change that came before its first stream opened.
 
 The page's content security policy needs nothing more than `connect-src 'self'`, because the stream is on the page's own address.
 
@@ -116,7 +136,7 @@ The page's content security policy needs nothing more than `connect-src 'self'`,
 - `pnpm exec vitest run --project live` runs the route with a stand-in listener: sign-in, the headers, the channels, the grouping, `resync`, the heartbeat, the limit, the clean stop, the health part and the metrics.
 - `pnpm exec vitest run --project live:db` runs the listener on a real PostgreSQL: a commit, a rollback, a broken notice, a cut connection and an unreachable database. Docker has to run.
 - `pnpm --dir packages/live run test:browser` runs the hook in Chromium, with coverage.
-- In the browser's developer tools, the network panel shows the request to `/api/v1/live` with the type `eventsource`, and lists each message as it comes.
+- In the browser's developer tools, the network panel shows the request to `/api/v1/live` with the type `eventsource`, and lists each message as it comes. The first message is `resync` when the page had missed a change.
 - When pages stop hearing changes, read the health answer. The part `live` is down while the listener has lost PostgreSQL, and the log line `live.listen_failed` says why and when it tries again.
 - When a page gets 429, the person has more than 10 tabs open on one copy of the API.
 - When the messages come all at once, late, something between the API and the page holds the stream back. Check that the answer reaches the browser with `cache-control: no-cache, no-transform`.
