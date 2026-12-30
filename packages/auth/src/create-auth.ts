@@ -70,12 +70,13 @@ export interface Authentication {
 }
 
 const appNamePattern = /^[a-z][a-z0-9-]*$/;
+const wordsPattern = /^[a-z]+(?:-[a-z]+)+$/;
 
 export function routeOf(url: string): string {
   const path = new URL(url).pathname.slice(authBasePath.length) || '/';
   return path
     .split('/')
-    .map((segment) => (segment.length >= 16 ? ':token' : segment))
+    .map((segment) => (segment.length < 16 || wordsPattern.test(segment) ? segment : ':token'))
     .join('/');
 }
 

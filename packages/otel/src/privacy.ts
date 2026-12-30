@@ -16,9 +16,10 @@ const removed = [
   'net.sock.peer.port',
 ];
 
-const addresses = ['url.full', 'http.url', 'http.target'];
+const addresses = ['url.full', 'url.path', 'http.url', 'http.target'];
 
 const queryOrFragment = /[?#].*$/s;
+const tokenOfResetLink = /(?<=\/reset-password\/)[^/]+/;
 
 export function removePersonalData(attributes: Attributes): void {
   for (const key of removed) {
@@ -27,7 +28,7 @@ export function removePersonalData(attributes: Attributes): void {
   for (const key of addresses) {
     const value = attributes[key];
     if (typeof value === 'string') {
-      attributes[key] = value.replace(queryOrFragment, '');
+      attributes[key] = value.replace(queryOrFragment, '').replace(tokenOfResetLink, ':token');
     }
   }
 }
