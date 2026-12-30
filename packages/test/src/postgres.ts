@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
 import { afterAll, beforeAll, inject } from 'vitest';
@@ -29,6 +30,7 @@ export interface TestDatabase {
 }
 
 const templateDatabase = 'app_template';
+const leaveTimeout = 2_000;
 
 function identifier(name: string): string {
   return `"${name.replaceAll('"', '""')}"`;
@@ -54,6 +56,20 @@ async function withClient<T>(url: string, work: (client: pg.Client) => Promise<T
   }
 }
 
+async function letClientsLeave(client: pg.Client, database: string): Promise<void> {
+  const deadline = Date.now() + leaveTimeout;
+  while (Date.now() < deadline) {
+    const { rowCount } = await client.query(
+      "SELECT 1 FROM pg_stat_activity WHERE datname = $1 AND backend_type = 'client backend' LIMIT 1",
+      [database]
+    );
+    if (rowCount === 0) {
+      return;
+    }
+    await sleep(10);
+  }
+}
+
 export async function startPostgres(options: StartPostgresOptions = {}): Promise<PostgresServer> {
   const image = options.image ?? postgresImage;
   await downloadImages(image);
@@ -76,6 +92,7 @@ export async function startPostgres(options: StartPostgresOptions = {}): Promise
       await client.query(
         `ALTER DATABASE ${identifier(templateDatabase)} WITH ALLOW_CONNECTIONS false`
       );
+      await letClientsLeave(client, templateDatabase);
       await client.query(
         'SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()',
         [templateDatabase]
@@ -104,9 +121,10 @@ export async function createTestDatabase(templateUrl: string): Promise<TestDatab
   return {
     url: databaseUrl(templateUrl, name),
     drop: async () => {
-      await withClient(maintenanceUrl, (client) =>
-        client.query(`DROP DATABASE IF EXISTS ${identifier(name)} WITH (FORCE)`)
-      );
+      await withClient(maintenanceUrl, async (client) => {
+        await letClientsLeave(client, name);
+        await client.query(`DROP DATABASE IF EXISTS ${identifier(name)} WITH (FORCE)`);
+      });
     },
   };
 }
