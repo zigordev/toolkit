@@ -212,6 +212,35 @@ export const TheCodeStep: Story = {
   },
 };
 
+export const OnTheNarrowestPhone: Story = {
+  args: {
+    title: 'Entra en Gpool',
+    children: (
+      <>
+        <p>Elige cómo quieres entrar.</p>
+        <Button variant="outline" tone="neutral" startIcon={<Icon name="key-round" />}>
+          Entrar con una llave de acceso guardada
+        </Button>
+        <Button type="submit">Entrar</Button>
+      </>
+    ),
+  },
+  render: (args) => (
+    <div style={{ inlineSize: '320px' }}>
+      <SignInFrame {...args} />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const long = canvas.getByRole('button', { name: 'Entrar con una llave de acceso guardada' });
+    const short = canvas.getByRole('button', { name: 'Entrar' });
+    const paragraph = one(canvasElement, '.ds-sign-in-frame__card > p');
+    await expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth);
+    await expect(box(long).height).toBeGreaterThan(box(short).height);
+    await expect(box(short).height).toBe(length('--ds-size-control-md'));
+    await expect(box(long).top - box(paragraph).bottom).toBeCloseTo(length('--ds-space-5'), 0);
+  },
+};
+
 export const ServerMarkup: Story = {
   play: async () => {
     await expect(
