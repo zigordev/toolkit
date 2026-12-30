@@ -1,4 +1,5 @@
 import { type AddressInfo, createServer } from 'node:net';
+import type { Readable } from 'node:stream';
 import { context, metrics, propagation, SpanKind, trace } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { W3CTraceContextPropagator } from '@opentelemetry/core';
@@ -14,6 +15,7 @@ import {
   Consumer,
   connectionsApiChannel,
   consumerGroupChannel,
+  instancesChannel,
   type Message,
   MessagesStreamModes,
   protocolAPIsByName,
@@ -28,8 +30,8 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as z from 'zod';
-import { deadLetterTopicOf, defineConsumer } from './consumer.ts';
-import { defineEvent, type EventsOf } from './event.ts';
+import { deadLetterTopicOf, defineConsumer, runConsumer } from './consumer.ts';
+import { createEnvelope, defineEvent, type EventsOf } from './event.ts';
 import { createProducer, type Events, startEvents } from './events.ts';
 import { addToOutbox, type Database, startOutboxRelay } from './outbox.ts';
 import { clientOptions, type KafkaConnection } from './settings.ts';
@@ -964,6 +966,123 @@ describe('the consumer', () => {
       }
     }
   );
+
+  it.each([
+    { moment: 'it has handled a message', quiet: false },
+    { moment: 'Kafka has answered that no message waits', quiet: true },
+  ])('forgets its earlier losses once $moment', async ({ quiet }) => {
+    const topic = await freshTopic('notes');
+    const group = uniqueTopic('group');
+    const streams: Readable[] = [];
+    let answers = 0;
+    const noteStream = (message: unknown): void => {
+      const { type, instance } = message as { type: string; instance: Readable };
+      if (type === 'messages-stream') {
+        streams.push(instance);
+      }
+    };
+    const countAnswer = (message: unknown): void => {
+      const { apiKey, error } = message as { apiKey: number; error?: unknown };
+      if (apiKey === protocolAPIsByName.Fetch && !error) {
+        answers += 1;
+      }
+    };
+    const restarts = () =>
+      logs.find('events.consumer_restarting').filter((line) => line.group === group);
+    const producer = createProducer(connection());
+    instancesChannel.subscribe(noteStream);
+    connectionsApiChannel.asyncEnd.subscribe(countAnswer);
+    const consumer = runConsumer({
+      definition: defineConsumer({
+        group,
+        topics: [topic],
+        events: [noteCreated],
+        handle: async () => undefined,
+      }),
+      connection: connection(),
+      db,
+      producer,
+      logger,
+      restartPause: 50,
+    });
+    const lose = async (): Promise<void> => {
+      const before = restarts().length;
+      await waitFor(() => consumer.healthy());
+      streams.at(-1)?.destroy(new Error('Kafka is gone'));
+      await waitFor(() => restarts().length > before);
+    };
+    try {
+      await lose();
+      await lose();
+      if (quiet) {
+        const before = answers;
+        await waitFor(() => answers > before);
+      } else {
+        const event = createEnvelope(noteCreated, { noteId, title: 'x' });
+        await producer.send({
+          messages: [{ topic, key: event.id, value: Buffer.from(JSON.stringify(event)) }],
+        });
+        await waitFor(
+          async () => (await pointOf('messaging.client.consumed.messages', topic))?.value === 1
+        );
+      }
+      await lose();
+      expect(restarts().map((line) => line.attempt)).toEqual([1, 2, 1]);
+    } finally {
+      connectionsApiChannel.asyncEnd.unsubscribe(countAnswer);
+      instancesChannel.unsubscribe(noteStream);
+      await consumer.stop();
+      await producer.close();
+    }
+  });
+
+  it('waits longer before each restart while it keeps failing, at a message or at a read', async () => {
+    const topic = await freshTopic('notes');
+    const group = uniqueTopic('group');
+    const restartPause = 100;
+    const restarts = () =>
+      logs.find('events.consumer_restarting').filter((line) => line.group === group);
+    const cutSecondRead = (message: unknown): void => {
+      const request = message as { apiKey: number; connection: Connection };
+      if (request.apiKey === protocolAPIsByName.Fetch && restarts().length === 1) {
+        request.connection.socket.destroy();
+      }
+    };
+    const event = createEnvelope(noteCreated, { noteId, title: 'x' });
+    const producer = createProducer(connection());
+    await producer.send({
+      messages: [{ topic, key: event.id, value: Buffer.from(JSON.stringify(event)) }],
+    });
+    await producer.close();
+    connectionsApiChannel.start.subscribe(cutSecondRead);
+    const consumer = runConsumer({
+      definition: defineConsumer({
+        group,
+        topics: [topic],
+        events: [noteCreated],
+        retryDelays: [],
+        handle: async () => {
+          throw new Error('This handler always fails');
+        },
+      }),
+      connection: connection(),
+      db,
+      producer,
+      logger,
+      restartPause,
+    });
+    try {
+      await waitFor(() => restarts().length === 4);
+      const times = restarts().map((line) => Date.parse(String(line.timestamp)));
+      expect(restarts().map((line) => line.attempt)).toEqual([1, 2, 3, 4]);
+      for (const [index, time] of times.slice(1).entries()) {
+        expect(time - Number(times[index])).toBeGreaterThan(restartPause * 2 ** index);
+      }
+    } finally {
+      connectionsApiChannel.start.unsubscribe(cutSecondRead);
+      await consumer.stop();
+    }
+  });
 
   it('forgets handled events once they are older than it keeps them', async () => {
     const topic = await freshTopic('notes');

@@ -137,6 +137,16 @@ const openStream = (consumer: KafkaConsumer, topics: readonly string[]): Promise
     );
   });
 
+const onAnsweredRead = (stream: IncomingStream, act: () => void): void => {
+  stream.on('fetch', () =>
+    setImmediate(() => {
+      if (!stream.destroyed) {
+        act();
+      }
+    })
+  );
+};
+
 export function runConsumer(options: RunConsumerOptions): RunningConsumer {
   const { definition, logger } = options;
   const { group } = definition;
@@ -162,6 +172,7 @@ export function runConsumer(options: RunConsumerOptions): RunningConsumer {
   let busy = false;
   let connected = false;
   let missing = false;
+  let failures = 0;
   let consumer: KafkaConsumer | undefined;
   let stream: IncomingStream | undefined;
   const abort = new AbortController();
@@ -390,6 +401,11 @@ export function runConsumer(options: RunConsumerOptions): RunningConsumer {
       if (stopping) {
         return;
       }
+      onAnsweredRead(stream, () => {
+        if (!busy) {
+          failures = 0;
+        }
+      });
       current.startLagMonitoring({ topics: [...definition.topics] }, options.lagInterval ?? 30_000);
       connected = true;
       missing = false;
@@ -397,6 +413,7 @@ export function runConsumer(options: RunConsumerOptions): RunningConsumer {
         busy = true;
         try {
           await process(message);
+          failures = 0;
         } catch (error) {
           throw stream.errored ?? error;
         } finally {
@@ -416,7 +433,6 @@ export function runConsumer(options: RunConsumerOptions): RunningConsumer {
   };
 
   const running = (async () => {
-    let failures = 0;
     const restartPause = options.restartPause ?? 1_000;
     while (!stopping) {
       try {
