@@ -11,6 +11,7 @@ import {
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { asHtml, textsIn } from '../test/texts.ts';
 
 interface Attribute {
   readonly key: string;
@@ -47,12 +48,10 @@ beforeEach(async () => {
   calls = [];
   api = createServer((request, response) => {
     const traceparent = request.headers.traceparent;
-    calls.push({
-      path: request.url ?? '',
-      traceparent: typeof traceparent === 'string' ? traceparent : undefined,
-    });
+    const path = request.url ?? '';
+    calls.push({ path, traceparent: typeof traceparent === 'string' ? traceparent : undefined });
     response.writeHead(200, { 'content-type': 'application/json' });
-    response.end(JSON.stringify({ message: 'Hello from the stand-in', status: 'ok' }));
+    response.end(JSON.stringify(path === '/health' ? { status: 'ok' } : null));
   });
   receiver = createServer((request, response) => {
     const chunks: Buffer[] = [];
@@ -198,7 +197,7 @@ function spans(): ExportedSpan[] {
 }
 
 describe('the web app as a process', () => {
-  it('shows what the API says, and answers its health route with its version', async () => {
+  it('shows the front page, and answers its health route with its version', async () => {
     const server = await start({
       OTEL_SERVICE_NAME: 'template-web',
       OTEL_SERVICE_VERSION: '1f3a9c2',
@@ -209,7 +208,7 @@ describe('the web app as a process', () => {
     const health = await fetch(`${server.base}/health`);
 
     expect(page.status).toBe(200);
-    expect(await page.text()).toContain('Hello from the stand-in');
+    expect(await page.text()).toContain(asHtml(textsIn('en')('front.title')));
     expect(health.status).toBe(200);
     expect(await health.json()).toEqual({
       status: 'ok',
@@ -223,16 +222,17 @@ describe('the web app as a process', () => {
     const server = await start({ OTEL_SERVICE_NAME: 'template-web' });
     await ready(server);
 
-    await (await fetch(`${server.base}/`)).text();
+    const cookie = 'template.session_token=ended';
+    await (await fetch(`${server.base}/`, { headers: { cookie } })).text();
     await until(() => spans().some((span) => span.kind === clientKind), 15);
 
     const page = spans().find((span) => span.kind === serverKind && span.name === 'GET /[locale]');
     const [call, ...others] = spans().filter((span) => span.kind === clientKind);
-    const hello = calls.find((entry) => entry.path === '/api/v1/hello');
+    const session = calls.find((entry) => entry.path.startsWith('/api/auth/get-session'));
     expect(page).toBeDefined();
     expect(call?.traceId).toBe(page?.traceId);
     expect(others).toEqual([]);
-    expect(hello?.traceparent).toContain(page?.traceId);
+    expect(session?.traceparent).toContain(page?.traceId);
     expect(spans().filter((span) => span.name.includes('/health'))).toEqual([]);
   }, 60_000);
 

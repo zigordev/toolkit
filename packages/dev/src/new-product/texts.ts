@@ -74,7 +74,7 @@ ${shown} is a new product of the zigordev platform. ${description}. Every produc
 ## Consequences
 
 - It starts with what every product gets: the design system, both languages, sign-in, telemetry, the pipeline, the contract and the user manual.
-- Until its own pages replace them, it shows the template's examples under its own name: the notes, the greeting and the test push.
+- Until its own pages replace them, it shows the template's examples under its own name: the front page, the notes, the greeting and the test push.
 - New versions of the packages arrive through Renovate. A new part of the template itself does not arrive by itself: it comes in a pull request that copies it in.
 
 ## Alternatives considered

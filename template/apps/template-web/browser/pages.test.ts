@@ -100,6 +100,7 @@ function addressIn(locale: (typeof locales)[number], path: string): string {
 const schemes = ['light', 'dark'] as const;
 
 const live = { holdOpen: false, streams: new Set<ServerResponse>() };
+const sessions = { refused: false };
 let listed = [note];
 
 let api: Server;
@@ -127,10 +128,8 @@ function standInApi(): Server {
   return createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://stand-in').pathname;
     const signedIn = (request.headers.cookie ?? '').includes(`${sessionCookie}=`);
-    if (path === '/api/v1/hello') {
-      answer(response, { message: 'Hello from the stand-in' });
-    } else if (path === '/api/auth/get-session') {
-      answer(response, signedIn ? session : null);
+    if (path === '/api/auth/get-session') {
+      answer(response, signedIn ? session : null, sessions.refused ? 500 : 200);
     } else if (path === '/api/auth/sign-in/email' && request.method === 'POST') {
       void signIn(request, response);
     } else if (path === '/api/auth/two-factor/verify-totp' && request.method === 'POST') {
@@ -322,6 +321,76 @@ describe('every page', () => {
   );
 });
 
+describe('the front page', () => {
+  it.each(locales)('sends someone who is signed in to their notes in %s', async (locale) => {
+    const context = await watchedContext({ locale });
+    await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+    const page = await context.newPage();
+    try {
+      await page.goto(`${base}${addressIn(locale, '/')}`, { waitUntil: 'networkidle' });
+
+      expect(page.url()).toBe(`${base}${addressIn(locale, '/notes')}`);
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+const visitorPages = visits
+  .filter(({ signedIn, status }) => !signedIn && status === 200)
+  .flatMap(({ path }) => locales.map((locale) => ({ path, locale })));
+
+describe('the pages for a visitor', () => {
+  it.each(visitorPages)('fit the narrowest phone: $path in $locale', async ({ path, locale }) => {
+    const context = await watchedContext({ locale, viewport: { width: 320, height: 640 } });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${base}${addressIn(locale, path)}`, { waitUntil: 'networkidle' });
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+      const tooWide = await page.evaluate(() =>
+        [document.documentElement, ...document.querySelectorAll('.ds-button')]
+          .filter((element) => element.scrollWidth > element.clientWidth)
+          .map((element) =>
+            element === document.documentElement ? 'the page' : element.textContent
+          )
+      );
+      expect(tooWide).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe('a page that could not load', () => {
+  it.each(['/sign-in', '/account'])('says so at %s, and loads on a new try', async (path) => {
+    const context = await watchedContext({ locale: 'en' });
+    await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+    const page = await context.newPage();
+    const t = textsIn('en');
+    sessions.refused = true;
+    try {
+      const response = await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+
+      expect(response?.status()).toBe(500);
+      await page.getByRole('heading', { level: 1, name: t('failure.title') }).waitFor();
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations.map((violation) => violation.id)).toEqual([]);
+
+      sessions.refused = false;
+      await page.getByRole('button', { name: t('failure.retry') }).click();
+
+      await page.getByRole('heading', { level: 1, name: t('account.title') }).waitFor();
+      expect(page.url()).toBe(`${base}/account`);
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      sessions.refused = false;
+      await context.close();
+    }
+  });
+});
+
 describe('the policy', () => {
   it('refuses a script that carries no nonce, and reports it', async () => {
     const context = await watchedContext();
@@ -396,8 +465,8 @@ describe('the logo', () => {
 const arrivals = [
   { search: '', opens: '/account' },
   { search: '?next=/notes?status=open', opens: '/notes?status=open' },
-  { search: '?next=/\\evil.example', opens: '/' },
-  { search: '?next=/notes&next=/account', opens: '/' },
+  { search: '?next=/\\evil.example', opens: '/notes' },
+  { search: '?next=/notes&next=/account', opens: '/notes' },
 ].flatMap((arrival) => locales.map((locale) => ({ ...arrival, locale })));
 
 async function sendSignIn(page: Page, locale: (typeof locales)[number], email: string) {
