@@ -59,8 +59,16 @@ const visitor = {
   email: 'ada@example.com',
   agent: 'e2e-agent/1.0',
   code: 'code-51ac',
+  token: 'AbCdEfGhIjKlMnOpQrStUvWx',
 };
-const personal = [visitor.address, visitor.email, 'ada%40example.com', visitor.agent, visitor.code];
+const personal = [
+  visitor.address,
+  visitor.email,
+  'ada%40example.com',
+  visitor.agent,
+  visitor.code,
+  visitor.token,
+];
 const hidden = randomUUID();
 
 const source = dirname(fileURLToPath(import.meta.url));
@@ -114,6 +122,10 @@ tracer.startSpan('GET /health', { kind: SpanKind.SERVER, attributes: { 'http.tar
 tracer.startSpan('GET /manual', {
   kind: SpanKind.SERVER,
   attributes: { 'http.target': '/manual?email=${visitor.email}', 'http.client_ip': '${visitor.address}' },
+}).end();
+tracer.startSpan('GET /api/auth/*', {
+  kind: SpanKind.SERVER,
+  attributes: { 'url.path': '/api/auth/reset-password/${visitor.token}' },
 }).end();
 const pool = new pg.Pool({ host: '127.0.0.1', port: 1, connectionTimeoutMillis: 500 });
 pool.on('error', () => {});
@@ -292,7 +304,13 @@ describe('telemetry in a real process', () => {
     const paths = spans()
       .filter((span) => span.kind === serverKind)
       .map(pathOf);
-    expect(paths.sort()).toEqual(['/background', '/inner', '/manual', '/work']);
+    expect(paths.sort()).toEqual([
+      '/api/auth/reset-password/:token',
+      '/background',
+      '/inner',
+      '/manual',
+      '/work',
+    ]);
 
     const metricNames = json('/v1/metrics').flatMap((body) =>
       (body.resourceMetrics as { scopeMetrics: { metrics: { name: string }[] }[] }[]).flatMap(
@@ -335,7 +353,7 @@ describe('telemetry in a real process', () => {
     expect(poolConnects.map((span) => span.parentSpanId)).toEqual([work?.spanId]);
   }, 30_000);
 
-  it('exports nothing that identifies a visitor, and no query string', async () => {
+  it('exports nothing that identifies a visitor, no query string and no token of a link', async () => {
     await runApp({ OTEL_EXPORTER_OTLP_PROTOCOL: 'http/json' });
 
     const call = spans().find((span) => span.kind === clientKind && span.name === 'GET');
@@ -354,6 +372,7 @@ describe('telemetry in a real process', () => {
     expect(keys).toContain('url.path');
     const sent = exports.map((entry) => entry.body.toString()).join('\n');
     expect(sent).toContain('/work');
+    expect(sent).toContain('/api/auth/reset-password/:token');
     for (const value of personal) {
       expect(sent).not.toContain(value);
     }

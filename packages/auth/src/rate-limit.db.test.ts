@@ -58,6 +58,9 @@ describe('rate limiting', () => {
     }
 
     expect((await browser.post('/api/auth/request-password-reset', body)).statusCode).toBe(429);
+    expect(harness.events('auth.rate_limited').at(-1)).toMatchObject({
+      route: '/request-password-reset',
+    });
   });
 
   it('never limits reading the session', async () => {
@@ -70,6 +73,21 @@ describe('rate limiting', () => {
 
     expect([...statuses]).toEqual([200]);
   });
+
+  it('finds a value in the path of two routes only, and a token in one', () => {
+    const paths = Object.values(harness.auth.betterAuth.api)
+      .map((endpoint) => String(Reflect.get(endpoint, 'path')))
+      .filter((path) => path.includes(':'));
+
+    expect(paths.sort()).toEqual(['/callback/:id', '/reset-password/:token']);
+  });
+
+  it.each(['/request-password-reset', '/send-verification-email', '/two-factor/verify-totp'])(
+    'names the limited route %s in full',
+    (route) => {
+      expect(routeOf(`http://localhost:3000/api/auth${route}`)).toBe(route);
+    }
+  );
 
   it('names a limited route without any token in it', () => {
     expect(routeOf('http://localhost:3000/api/auth/reset-password/AbCdEfGhIjKlMnOpQrStUvWx')).toBe(
