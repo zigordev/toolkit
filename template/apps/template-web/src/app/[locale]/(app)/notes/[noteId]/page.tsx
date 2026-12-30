@@ -15,6 +15,7 @@ interface NoteProps {
 }
 
 export default async function Note({ params }: NoteProps) {
+  const drawnAt = Date.now();
   const { noteId } = await params;
   await requireUser(`/notes/${encodeURIComponent(noteId)}`);
   const { data, response } = await (await notesApi()).GET('/api/v1/notes/{noteId}', {
@@ -29,7 +30,7 @@ export default async function Note({ params }: NoteProps) {
   const nav = await getTranslations('nav');
   return (
     <>
-      <LiveNotes noteId={data.id} />
+      <LiveNotes drawnAt={drawnAt} noteId={data.id} />
       <PageHeader
         breadcrumbs={
           <Breadcrumbs

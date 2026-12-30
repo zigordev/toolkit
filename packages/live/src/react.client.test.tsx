@@ -102,6 +102,26 @@ describe('useLiveUpdates', () => {
     expect(FakeEventSource.latest().url).toBe('/api/v2/live');
   });
 
+  it('says on its first stream when the page was drawn', async () => {
+    await show({ onChange: vi.fn(), drawnAt: 1_798_641_600_000 });
+
+    expect(FakeEventSource.latest().url).toBe('/api/v1/live?drawnAt=1798641600000');
+  });
+
+  it('adds the time to an address that has a query already', async () => {
+    await show({ onChange: vi.fn(), url: '/api/v2/live?team=t1', drawnAt: 1_798_641_600_000 });
+
+    expect(FakeEventSource.latest().url).toBe('/api/v2/live?team=t1&drawnAt=1798641600000');
+  });
+
+  it('keeps its stream when the page is drawn again', async () => {
+    await show({ onChange: vi.fn(), drawnAt: 1_798_641_600_000 });
+    await show({ onChange: vi.fn(), drawnAt: 1_798_641_605_000 });
+
+    expect(FakeEventSource.made).toHaveLength(1);
+    expect(FakeEventSource.latest().closed).toBe(false);
+  });
+
   it('hands each change to the page, and skips a message it cannot read', async () => {
     const onChange = vi.fn();
     await show({ onChange });
@@ -173,6 +193,39 @@ describe('useLiveUpdates', () => {
     expect(onResync).toHaveBeenCalledTimes(1);
   });
 
+  it('asks the page to catch up when a later try opens after the first ones failed', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(1);
+    const onResync = vi.fn();
+    await show({ onChange: vi.fn(), onResync, retry: { firstMs: 20, maxMs: 40 } });
+
+    for (let count = 2; count <= 3; count += 1) {
+      emit(FakeEventSource.latest(), new Event('error'));
+      await vi.waitFor(() => expect(FakeEventSource.made).toHaveLength(count));
+    }
+    expect(onResync).not.toHaveBeenCalled();
+
+    emit(FakeEventSource.latest(), new Event('open'));
+
+    expect(state()).toBe('open');
+    expect(onResync).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the time out after a break, because it asks the page to catch up by itself', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(1);
+    const onResync = vi.fn();
+    const retry = { firstMs: 20, maxMs: 40 };
+    await show({ onChange: vi.fn(), onResync, retry, drawnAt: 1_798_641_600_000 });
+    emit(FakeEventSource.latest(), new Event('open'));
+    expect(onResync).not.toHaveBeenCalled();
+
+    emit(FakeEventSource.latest(), new Event('error'));
+    await vi.waitFor(() => expect(FakeEventSource.made).toHaveLength(2));
+    emit(FakeEventSource.latest(), new Event('open'));
+
+    expect(FakeEventSource.latest().url).toBe('/api/v1/live');
+    expect(onResync).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps growing the pause while each stream breaks as soon as it opens', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(1);
     const timers = vi.spyOn(window, 'setTimeout');
@@ -215,6 +268,16 @@ describe('useLiveUpdates', () => {
 
     expect(FakeEventSource.made).toHaveLength(1);
     expect(state()).toBe('connecting');
+  });
+
+  it('says the newest time when it is switched on again', async () => {
+    await show({ onChange: vi.fn(), drawnAt: 1_798_641_600_000 });
+    await show({ onChange: vi.fn(), drawnAt: 1_798_641_605_000, enabled: false });
+
+    await show({ onChange: vi.fn(), drawnAt: 1_798_641_605_000 });
+
+    expect(FakeEventSource.made).toHaveLength(2);
+    expect(FakeEventSource.latest().url).toBe('/api/v1/live?drawnAt=1798641605000');
   });
 
   it('closes the stream when it is switched off', async () => {

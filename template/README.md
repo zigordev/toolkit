@@ -373,7 +373,8 @@ A notes page that is open hears at once when one of its notes changes, in anothe
 - The API adds `GET /api/v1/live` when sign-in is on, in `apps/template-api/src/plugins/live.ts`. Each person hears only the channel of their own notes, `notes:<their id>`. An API key gets 403, because the stream is for pages.
 - The notes repository saves each new note, change and delete in a transaction that also sends a notice, `note.created`, `note.updated` or `note.deleted`, with the note's id. A note that belongs to nobody, made with an API key, sends none.
 - The web app's `apps/template-web/src/app/[locale]/(app)/notes/live-notes.client.tsx` keeps the stream open on both notes pages. The list asks the server for the page again on any change, and a note's page on a change to that note.
-- The page check proves it on the built app: the stand-in API changes a note and sends the change, and the list shows the new title.
+- Each page takes the time before it reads its data, and hands it to that component as `drawnAt`. So it catches up with a change that came before its stream opened, on a slow phone or after the browser's Back button, as [record 0105](../docs/adr/0105-a-live-page-says-when-it-was-drawn.md) says.
+- The page check proves it on the built app: the stand-in API changes a note and sends the change, and the list shows the new title. It does so too when the note changes before the page's stream opens, and when somebody goes back to the list after a change.
 
 ## The mobile app
 

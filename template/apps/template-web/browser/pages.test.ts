@@ -99,7 +99,13 @@ function addressIn(locale: (typeof locales)[number], path: string): string {
 }
 const schemes = ['light', 'dark'] as const;
 
-const live = { holdOpen: false, streams: new Set<ServerResponse>() };
+interface Live {
+  visitor?: string;
+  changedAt: number;
+  readonly streams: Set<ServerResponse>;
+}
+
+const live: Live = { changedAt: 0, streams: new Set() };
 const sessions = { refused: false };
 let listed = [note];
 
@@ -126,7 +132,7 @@ async function signIn(request: IncomingMessage, response: ServerResponse): Promi
 
 function standInApi(): Server {
   return createServer((request, response) => {
-    const path = new URL(request.url ?? '/', 'http://stand-in').pathname;
+    const { pathname: path, searchParams } = new URL(request.url ?? '/', 'http://stand-in');
     const signedIn = (request.headers.cookie ?? '').includes(`${sessionCookie}=`);
     if (path === '/api/auth/get-session') {
       answer(response, signedIn ? session : null, sessions.refused ? 500 : 200);
@@ -148,11 +154,16 @@ function standInApi(): Server {
         'cache-control': 'no-cache, no-transform',
       });
       response.write(': ready\n\n');
-      if (live.holdOpen && (request.headers.cookie ?? '').includes(`${sessionCookie}=live-check`)) {
-        live.streams.add(response);
-        response.on('close', () => live.streams.delete(response));
-      } else {
+      const cookies = (request.headers.cookie ?? '').split('; ');
+      if (live.visitor === undefined || !cookies.includes(`${sessionCookie}=${live.visitor}`)) {
         response.end();
+        return;
+      }
+      live.streams.add(response);
+      response.on('close', () => live.streams.delete(response));
+      const drawnAt = searchParams.get('drawnAt');
+      if (drawnAt !== null && Number(drawnAt) <= live.changedAt) {
+        response.write('event: resync\ndata: {}\n\n');
       }
     } else if (path === '/api/v1/notes') {
       answer(response, { items: listed });
@@ -813,19 +824,36 @@ describe('the language in the address', () => {
   });
 });
 
+async function asLiveVisitor(visitor: string, visit: (page: Page) => Promise<void>): Promise<void> {
+  live.visitor = visitor;
+  const context = await watchedContext({ locale: 'en' });
+  await context.addCookies([{ name: sessionCookie, value: visitor, url: base }]);
+  const page = await context.newPage();
+  try {
+    await visit(page);
+    expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+  } finally {
+    delete live.visitor;
+    live.changedAt = 0;
+    listed = [note];
+    for (const stream of live.streams) {
+      stream.end();
+    }
+    live.streams.clear();
+    await context.close();
+  }
+}
+
+function changeTheNote(): void {
+  listed = [{ ...note, title: 'Buy oat milk' }];
+  live.changedAt = Date.now();
+}
+
 describe('live updates', () => {
   it('refresh the notes page when the API says a note changed, through the proxy, and keep its title', async () => {
-    live.holdOpen = true;
-    const context = await watchedContext({ locale: 'en' });
-    await context.addCookies([{ name: sessionCookie, value: 'live-check', url: base }]);
-    const page = await context.newPage();
-    try {
+    await asLiveVisitor('live-change', async (page) => {
       await page.goto(`${base}/notes`, { waitUntil: 'domcontentloaded' });
-      const deadline = Date.now() + 10_000;
-      while (live.streams.size === 0 && Date.now() < deadline) {
-        await page.waitForTimeout(50);
-      }
-      expect(live.streams.size).toBe(1);
+      await expect.poll(() => live.streams.size, { timeout: 10_000 }).toBe(1);
       await page.evaluate(() => {
         window.titles = [document.title];
         new MutationObserver(() => {
@@ -835,7 +863,7 @@ describe('live updates', () => {
         }).observe(document, { childList: true, subtree: true, characterData: true });
       });
 
-      listed = [{ ...note, title: 'Buy oat milk' }];
+      changeTheNote();
       const change = { channel: 'notes:u1', changes: [{ type: 'note.updated', id: note.id }] };
       for (const stream of live.streams) {
         stream.write(`event: change\ndata: ${JSON.stringify(change)}\n\n`);
@@ -844,15 +872,38 @@ describe('live updates', () => {
       await page.getByText('Buy oat milk').waitFor({ timeout: 10_000 });
       await page.waitForTimeout(500);
       expect(await page.evaluate(() => window.titles)).toEqual([textsIn('en')('app.name')]);
-      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
-    } finally {
-      live.holdOpen = false;
-      listed = [note];
-      for (const stream of live.streams) {
-        stream.end();
-      }
-      await context.close();
-    }
+    });
+  });
+
+  it('catch up with a change that came after the page was drawn and before its stream opened', async () => {
+    await asLiveVisitor('live-late', async (page) => {
+      const late = Promise.withResolvers<void>();
+      await page.route(/\/api\/v1\/live(\?|$)/, async (route) => {
+        await late.promise;
+        await route.continue();
+      });
+      await page.goto(`${base}/notes`, { waitUntil: 'domcontentloaded' });
+      await page.locator('.ds-card').getByText(note.title).waitFor();
+
+      changeTheNote();
+      late.resolve();
+
+      await page.getByText('Buy oat milk').waitFor({ timeout: 10_000 });
+    });
+  });
+
+  it('catch up when the browser goes back to a page that was drawn before a change', async () => {
+    await asLiveVisitor('live-back', async (page) => {
+      await page.goto(`${base}/notes`, { waitUntil: 'networkidle' });
+      await page.getByRole('link', { name: note.title }).click();
+      await page.getByRole('heading', { level: 1, name: note.title }).waitFor();
+
+      changeTheNote();
+      await page.goBack();
+
+      await page.waitForURL(`${base}/notes`);
+      await page.getByText('Buy oat milk').waitFor({ timeout: 10_000 });
+    });
   });
 });
 
