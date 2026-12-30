@@ -47,6 +47,7 @@ describe('the API forwarder of the dev server', () => {
     expect(seen).toEqual([
       { method: 'POST', path: '/api/v1/notes?x=1', cookie: 'template.session_token=abc' },
     ]);
-    expect([route.GET, route.PATCH, route.DELETE]).toEqual([route.POST, route.POST, route.POST]);
+    const others = [route.GET, route.PUT, route.PATCH, route.DELETE];
+    expect(others).toEqual(others.map(() => route.POST));
   });
 });
