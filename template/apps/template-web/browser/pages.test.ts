@@ -322,6 +322,49 @@ describe('every page', () => {
   );
 });
 
+const earlyForms = [
+  { path: '/sign-in?next=/notes', signedIn: false, button: 'signIn.submit' },
+  { path: '/sign-up?next=/notes', signedIn: false, button: 'signUp.submit' },
+  { path: '/two-factor?next=/notes', signedIn: false, button: 'twoFactor.submit' },
+  { path: '/account', signedIn: true, button: 'account.addPasskey' },
+  { path: '/account', signedIn: true, button: 'account.turnOn' },
+  { path: '/notes/new', signedIn: true, button: 'notes.save' },
+  { path: `/notes/${note.id}`, signedIn: true, button: 'notes.save' },
+] as const;
+
+describe('a form sent before the scripts of its page have arrived', () => {
+  it.each(earlyForms.flatMap((form) => locales.map((locale) => ({ ...form, locale }))))(
+    'puts nothing in the address, at $path in $locale with $button',
+    async ({ path, signedIn, button, locale }) => {
+      const context = await watchedContext({ locale });
+      if (signedIn) {
+        await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+      }
+      const page = await context.newPage();
+      await page.route('**/_next/static/**/*.js', () => undefined);
+      const address = `${base}${addressIn(locale, path)}`;
+      try {
+        await page.goto(address, { waitUntil: 'commit' });
+        const send = page.getByRole('button', { name: textsIn(locale)(button), exact: true });
+        await send.waitFor();
+        const form = page.locator('form').filter({ has: send });
+        for (const field of await form.locator('input:not([type="checkbox"]), textarea').all()) {
+          await field.fill('typed before the page was ready');
+        }
+
+        const going = page.waitForRequest((request) => request.isNavigationRequest());
+        await send.click();
+        const request = await going;
+
+        expect(request.url()).toBe(address);
+        expect((await request.response())?.status()).toBe(200);
+      } finally {
+        await context.close();
+      }
+    }
+  );
+});
+
 describe('the policy', () => {
   it('refuses a script that carries no nonce, and reports it', async () => {
     const context = await watchedContext();

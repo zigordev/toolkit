@@ -65,7 +65,7 @@ export function NoteForm({ note }: NoteFormProps) {
   });
 
   return (
-    <form className={styles.form} onSubmit={save} noValidate>
+    <form className={styles.form} method="post" onSubmit={save} noValidate>
       <TextField
         label={t('titleLabel')}
         error={fieldError(errors.title?.message)}

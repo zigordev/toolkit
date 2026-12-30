@@ -37,7 +37,7 @@ export function SignUpForm({ next }: { readonly next: string }) {
     return <Alert tone="success">{t('sent')}</Alert>;
   }
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+    <form className={styles.form} method="post" onSubmit={submit} noValidate>
       <TextField
         label={t('name')}
         autoComplete="name"

@@ -82,7 +82,7 @@ export function AccountActions() {
         aria-labelledby="passkeys"
         title={<span id="passkeys">{t('passkeys')}</span>}
       >
-        <form className={styles.form} onSubmit={addOne} noValidate>
+        <form className={styles.form} method="post" onSubmit={addOne} noValidate>
           <TextField
             label={t('deviceName')}
             error={fieldError(passkey.formState.errors.name?.message)}
@@ -99,7 +99,7 @@ export function AccountActions() {
         title={<span id="two-factor">{t('twoFactor')}</span>}
       >
         {setup === null ? (
-          <form className={styles.form} onSubmit={startTwoFactor} noValidate>
+          <form className={styles.form} method="post" onSubmit={startTwoFactor} noValidate>
             <TextField
               label={t('password')}
               type="password"
@@ -112,7 +112,7 @@ export function AccountActions() {
             </Button>
           </form>
         ) : (
-          <form className={styles.form} onSubmit={finishTwoFactor} noValidate>
+          <form className={styles.form} method="post" onSubmit={finishTwoFactor} noValidate>
             <p>{t('totpAddress')}</p>
             <code className={styles.address}>{setup.totpURI}</code>
             <p>{t('backupCodes')}</p>

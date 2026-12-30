@@ -43,7 +43,7 @@ export function SignInForm({ next }: { readonly next: string }) {
 
   return (
     <>
-      <form className={styles.form} onSubmit={withPassword} noValidate>
+      <form className={styles.form} method="post" onSubmit={withPassword} noValidate>
         <TextField
           label={t('email')}
           type="email"
