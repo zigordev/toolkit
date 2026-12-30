@@ -81,7 +81,9 @@ An override replaces a flawed dependency of a dependency with a fixed version, u
 [GHSA-pvqx-4ghw-x6gp]: https://github.com/advisories/GHSA-pvqx-4ghw-x6gp
 [GHSA-qx47-vpjg-465w]: https://github.com/advisories/GHSA-qx47-vpjg-465w
 
-A flaw in something that the template installs gets an override, also when GitHub's alert on it was dismissed. In the first pull request of a new product every package counts as added, so the Dependencies job stops it there.
+A flaw in something that the template installs is fixed here, also when GitHub's alert on it was dismissed. In the first pull request of a new product every package counts as added, so the Dependencies job stops it there. A new product starts from this repo's lockfile, so a fix here reaches it.
+
+Such a fix needs no override when the package that brings the flaw in already accepts a fixed version. Then only the lockfile changes: `pnpm update -r <name> --lockfile-only` takes the newest version in that range that is at least a day old. Renovate does not do this, because it moves the packages that a repo names and not the ones they bring in. On 2026-12-30 `node-forge` went from 1.4.4 to 1.6.0 this way. Expo CLI brings it in for the phone app and asks for `^1.4.0`.
 
 One more exception is not an override. The catalog named `openapi-typescript` holds TypeScript 5.9.3 for the one package that generates the API clients, because openapi-typescript does not run on TypeScript 7. A rule keeps Renovate below 6 there. [Record 0036](../adr/0036-the-client-generator-runs-on-its-own-typescript-5.md) says why, and that it goes once openapi-typescript accepts TypeScript 7: a test of the client fails on the pull request that brings such a release.
 
