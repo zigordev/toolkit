@@ -1,10 +1,17 @@
 import { Breadcrumbs, PageHeader } from '@zigordev/ui';
+import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { requireUser } from '../../../../../lib/auth.ts';
 import { Link } from '../../../../../lib/link.ts';
+import { pageMetadata } from '../../../page-metadata.ts';
 import { NoteForm } from '../note-form.client.tsx';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('notes');
+  return pageMetadata(t('newTitle'));
+}
 
 export default async function NewNote() {
   await requireUser('/notes/new');

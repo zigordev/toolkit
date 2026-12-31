@@ -18,6 +18,7 @@ describe('the pages for a missing page and a failure', () => {
       </NextIntlClientProvider>
     );
 
+    expect(html).toContain(`<title>${asHtml(t('notFound.title'))} — Template</title>`);
     expect(html).toContain(`<h1 class="ds-page-header__title">${asHtml(t('notFound.title'))}</h1>`);
     expect(html).toContain(
       `<p class="ds-page-header__description">${asHtml(t('notFound.text'))}</p>`
@@ -34,6 +35,7 @@ describe('the pages for a missing page and a failure', () => {
       </NextIntlClientProvider>
     );
 
+    expect(html).toContain(`<title>${asHtml(t('failure.title'))} — Template</title>`);
     expect(html).toContain(`<h1 class="ds-page-header__title">${asHtml(t('failure.title'))}</h1>`);
     expect(html).toContain(
       `<p class="ds-page-header__description">${asHtml(t('failure.text'))}</p>`

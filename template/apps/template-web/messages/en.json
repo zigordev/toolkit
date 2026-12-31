@@ -1,6 +1,7 @@
 {
   "app": {
     "name": "Template",
+    "pageTitle": "{page} — {product}",
     "home": "Template, the start page",
     "skipToContent": "Skip to content",
     "madeBy": "Made by <link>zigordev</link>"
