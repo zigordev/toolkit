@@ -11,6 +11,7 @@ import {
   type ProblemInit,
   problemContentType,
 } from './problems.ts';
+import { zeroBytesBehind } from './zero-bytes.ts';
 
 type Location = FieldError['in'];
 
@@ -108,6 +109,10 @@ export function handleErrors(app: FastifyInstance): void {
         code: clientErrorCodes[status] ?? 'request.rejected',
         detail: messageOf(error),
       });
+    }
+    const zeroBytes = zeroBytesBehind(error, request);
+    if (zeroBytes.length > 0) {
+      return sendProblem(request, reply, invalidFields(zeroBytes));
     }
     request.log.error({
       event: 'request.failed',

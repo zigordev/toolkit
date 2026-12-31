@@ -64,7 +64,7 @@ export function encodeCursor(sort: string, values: readonly CursorValue[]): stri
   return Buffer.from(JSON.stringify(content)).toString('base64url');
 }
 
-function invalidCursor(): Error {
+export function invalidCursor(): Error {
   return invalidFields([
     {
       in: 'querystring',
