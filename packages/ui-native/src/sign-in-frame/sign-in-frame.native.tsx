@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useTokens } from '../theme.native.tsx';
 import { written, writtenHeading } from '../written.native.tsx';
-import { balanced } from '../written.ts';
+import { balanced, frontTitle } from '../written.ts';
 import { signInFrameStyles } from './style.ts';
 
 export interface SignInFrameProps {
@@ -18,7 +18,7 @@ export function SignInFrame({ title, description, foot, children, testID }: Sign
   return (
     <View style={styles.frame} {...(testID === undefined ? {} : { testID })}>
       <View style={styles.head}>
-        {writtenHeading(title, styles.title, balanced)}
+        {writtenHeading(title, styles.title, frontTitle)}
         {description ? written(description, styles.description, balanced) : null}
       </View>
       <View style={styles.body}>{written(children, styles.text)}</View>

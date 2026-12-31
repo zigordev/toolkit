@@ -11,8 +11,8 @@ describe('startFrameStyles', () => {
   it("sets the logo where a screen's header has it, on each phone", () => {
     expect(headerHeight('ios')).toBe(44);
     expect(headerHeight('android')).toBe(56);
-    expect(startFrameStyles(light, base).logo.height).toBe(44);
-    expect(startFrameStyles(light, { ...base, os: 'android' }).logo.height).toBe(56);
+    expect(startFrameStyles(light, base).logo.minHeight).toBe(44);
+    expect(startFrameStyles(light, { ...base, os: 'android' }).logo.minHeight).toBe(56);
   });
 
   it('gives the panel all the room that the words and the buttons leave', () => {

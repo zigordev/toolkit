@@ -15,6 +15,11 @@ export const balanced = {
   lineBreakStrategyIOS: 'push-out',
 } as const satisfies PartText;
 
+export const frontTitle = {
+  ...balanced,
+  dynamicTypeRamp: 'largeTitle',
+} as const satisfies PartText;
+
 const keep = { kind: 'keep' } as const;
 const wrap = { kind: 'wrap' } as const;
 
