@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { returnAddress, screenOf, screensAfterSignIn, startViewOf } from './routes';
+import {
+  isFront,
+  isOpening,
+  returnAddress,
+  screenOf,
+  screensAfterSignIn,
+  sessionViewOf,
+} from './routes';
 
 describe('screensAfterSignIn', () => {
   it('opens the notes when nobody asked for a screen', () => {
@@ -52,23 +59,48 @@ describe('screenOf', () => {
   });
 });
 
-describe('startViewOf', () => {
+describe('sessionViewOf', () => {
   it('goes on to the app as soon as the phone knows the person', () => {
-    expect(startViewOf({ signedIn: true, asking: true, saved: undefined })).toBe('signed-in');
-    expect(startViewOf({ signedIn: true, asking: false, saved: true })).toBe('signed-in');
+    expect(sessionViewOf({ signedIn: true, asking: true, saved: undefined })).toBe('signed-in');
+    expect(sessionViewOf({ signedIn: true, asking: false, saved: true })).toBe('signed-in');
   });
 
   it('greets a new person at once, without waiting for the API', () => {
-    expect(startViewOf({ signedIn: false, asking: true, saved: false })).toBe('signed-out');
+    expect(sessionViewOf({ signedIn: false, asking: true, saved: false })).toBe('signed-out');
   });
 
   it('waits while the phone looks for a saved session, and while the API checks it', () => {
-    expect(startViewOf({ signedIn: false, asking: true, saved: undefined })).toBe('waiting');
-    expect(startViewOf({ signedIn: false, asking: false, saved: undefined })).toBe('waiting');
-    expect(startViewOf({ signedIn: false, asking: true, saved: true })).toBe('waiting');
+    expect(sessionViewOf({ signedIn: false, asking: true, saved: undefined })).toBe('waiting');
+    expect(sessionViewOf({ signedIn: false, asking: false, saved: undefined })).toBe('waiting');
+    expect(sessionViewOf({ signedIn: false, asking: true, saved: true })).toBe('waiting');
   });
 
   it('shows the start screen when the saved session is over, or the API gave no answer', () => {
-    expect(startViewOf({ signedIn: false, asking: false, saved: true })).toBe('signed-out');
+    expect(sessionViewOf({ signedIn: false, asking: false, saved: true })).toBe('signed-out');
   });
+});
+
+describe('isOpening', () => {
+  it('keeps the logo up until the phone knows whether somebody is signed in', () => {
+    expect(isOpening('waiting', '/')).toBe(true);
+    expect(isOpening('waiting', '/notes/new')).toBe(true);
+  });
+
+  it.each(['/', '/sign-in', '/sign-up', '/forgot-password', '/two-factor'])(
+    'keeps it up for a signed-in person until the app has left %s',
+    (path) => {
+      expect(isFront(path)).toBe(true);
+      expect(isOpening('signed-in', path)).toBe(true);
+      expect(isOpening('signed-out', path)).toBe(false);
+    }
+  );
+
+  it.each(['/notes', '/notes/new', '/account', '/a-page-that-is-not-there'])(
+    'shows %s to everybody',
+    (path) => {
+      expect(isFront(path)).toBe(false);
+      expect(isOpening('signed-in', path)).toBe(false);
+      expect(isOpening('signed-out', path)).toBe(false);
+    }
+  );
 });

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { authClient } from './auth-client.native';
-import { type StartView, startViewOf } from './routes';
+import { type SessionView, sessionViewOf } from './routes';
 
-export function useStartView(): StartView {
+export function useSessionView(): SessionView {
   const session = authClient.useSession();
   const [saved, setSaved] = useState<boolean | undefined>(undefined);
 
@@ -21,5 +21,5 @@ export function useStartView(): StartView {
     };
   }, []);
 
-  return startViewOf({ signedIn: session.data !== null, asking: session.isPending, saved });
+  return sessionViewOf({ signedIn: session.data !== null, asking: session.isPending, saved });
 }

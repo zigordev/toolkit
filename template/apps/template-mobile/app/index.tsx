@@ -5,11 +5,11 @@ import { AppBrand } from '../src/brand.native';
 import { Picture } from '../src/picture.native';
 import { mainScreen } from '../src/routes';
 import { Screen } from '../src/screen.native';
-import { useStartView } from '../src/start-view.native';
+import { useSessionView } from '../src/session-view.native';
 
 export default function Start() {
   const t = useTranslations('front');
-  const view = useStartView();
+  const view = useSessionView();
 
   if (view === 'signed-in') {
     return <Redirect href={mainScreen} />;

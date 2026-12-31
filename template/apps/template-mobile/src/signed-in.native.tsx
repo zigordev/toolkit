@@ -4,6 +4,7 @@ import { authClient } from './auth-client.native';
 import { statusOf } from './failure';
 import { signInScreen } from './routes';
 import { Screen } from './screen.native';
+import { useSessionView } from './session-view.native';
 
 export function SignedIn({
   next,
@@ -12,15 +13,11 @@ export function SignedIn({
   readonly next: string;
   readonly children: ReactNode;
 }) {
-  const session = authClient.useSession();
-  if (session.data === null) {
-    return session.isPending ? (
-      <Screen />
-    ) : (
-      <Redirect href={{ pathname: signInScreen, params: { next } }} />
-    );
+  const view = useSessionView();
+  if (view === 'signed-out') {
+    return <Redirect href={{ pathname: signInScreen, params: { next } }} />;
   }
-  return children;
+  return view === 'waiting' ? <Screen /> : children;
 }
 
 export function useSessionCheck(error: unknown): void {

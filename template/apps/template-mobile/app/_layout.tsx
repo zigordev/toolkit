@@ -9,6 +9,7 @@ import { AccountButton } from '../src/account-button.native';
 import { AppBrand } from '../src/brand.native';
 import { deviceLocale } from '../src/locale';
 import { messages } from '../src/messages';
+import { useOpening } from '../src/opening.native';
 import { ownColours } from '../src/product';
 import { showWhileOpen } from '../src/push-device.native';
 import { createQueryClient } from '../src/query-client';
@@ -23,6 +24,7 @@ const withBrand = {
 function Screens() {
   const t = useTranslations();
   const tokens = useTokens();
+  const animation = useOpening();
   return (
     <Stack
       screenOptions={{
@@ -51,7 +53,7 @@ function Screens() {
         options={{
           title: t('notes.title'),
           header: () => <TopBar start={<AppBrand />} end={<AccountButton />} />,
-          animation: 'fade',
+          animation,
         }}
       />
       <Stack.Screen name="notes/new" options={{ title: t('notes.newTitle') }} />

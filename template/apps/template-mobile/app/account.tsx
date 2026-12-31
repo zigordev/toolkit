@@ -21,6 +21,7 @@ import { deviceMemory, pushDevice } from '../src/push-device.native';
 import { forgetPerson } from '../src/query-client';
 import { signInScreen } from '../src/routes';
 import { Body, Screen } from '../src/screen.native';
+import { useSessionView } from '../src/session-view.native';
 import { signOut } from '../src/sign-in';
 
 async function registerDevice(token: string, platform: Platform): Promise<string | undefined> {
@@ -47,6 +48,7 @@ export default function Account() {
   const t = useTranslations();
   const locale = useLocale();
   const session = authClient.useSession();
+  const view = useSessionView();
   const queries = useQueryClient();
   const [push, setPush] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -58,7 +60,7 @@ export default function Account() {
     if (leaving) {
       return <OpenStart />;
     }
-    return session.isPending ? <Screen /> : <Redirect href={signInScreen} />;
+    return view === 'waiting' ? <Screen /> : <Redirect href={signInScreen} />;
   }
 
   const { name, email } = session.data.user;
