@@ -13,7 +13,7 @@
     "dev": "NEXT_TELEMETRY_DISABLED=1 next dev --hostname localhost --port 3001",
     "start": "NEXT_TELEMETRY_DISABLED=1 NEXT_OTEL_FETCH_DISABLED=1 node --import @zigordev/otel/register node_modules/next/dist/bin/next start",
     "typecheck": "tsc -p tsconfig.json",
-    "test:browser": "vitest run --config vitest.browser.config.ts --coverage && vitest run --config vitest.pages.config.ts && nproc && for n in 2 6 8 4; do echo \"pages at once: $n\"; bash -c \"time vitest run --config vitest.pages.config.ts --maxConcurrency=$n\" || exit 1; done",
+    "test:browser": "vitest run --config vitest.browser.config.ts --coverage && vitest run --config vitest.pages.config.ts",
     "test:journeys": "vitest run --config vitest.journeys.config.ts"
   },
   "dependencies": {
