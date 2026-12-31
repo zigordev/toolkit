@@ -10,6 +10,7 @@ import { type DocsOptions, serveDocs } from './docs.ts';
 import { handleErrors } from './errors.ts';
 import { serveHealth } from './health.ts';
 import { defaultRateLimit, limitRate, type RateLimitOptions, trustOneProxy } from './rate-limit.ts';
+import { refuseZeroBytes } from './zero-bytes.ts';
 
 export interface ApiOptions {
   readonly service: string;
@@ -29,7 +30,7 @@ export async function createApi(options: ApiOptions) {
     bodyLimit: options.bodyLimit ?? 1024 * 1024,
     trustProxy: trustOneProxy,
   }).withTypeProvider<ZodTypeProvider>();
-  app.setValidatorCompiler(validatorCompiler);
+  app.setValidatorCompiler(refuseZeroBytes(validatorCompiler));
   app.setSerializerCompiler(serializerCompiler);
   app.removeContentTypeParser('text/plain');
   handleErrors(app);

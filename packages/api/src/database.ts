@@ -2,8 +2,9 @@ import { type AnyColumn, type SQL, sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
+import { columnHolds } from './column-values.ts';
 import { addHealthComponent } from './health.ts';
-import type { CursorValue, SortDirection } from './pagination.ts';
+import { type CursorValue, invalidCursor, type SortDirection } from './pagination.ts';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -52,6 +53,9 @@ export function afterCursor(
 ): SQL | undefined {
   if (values === undefined) {
     return undefined;
+  }
+  if (!columns.every((column, index) => columnHolds(column, values[index] ?? null))) {
+    throw invalidCursor();
   }
   const [sorted, id] = columns;
   const comparison = direction === 'asc' ? sql.raw('>') : sql.raw('<');
