@@ -34,6 +34,12 @@ The front page. In light: [the front page](images/product-look-front-page-light.
 
 Sign-in and the page for a new password, on the same card. In light: [the two pages](images/product-look-sign-in-light.png).
 
+A product's emails follow its pages since 2026-12-31, as [record 0108](../adr/0108-a-products-emails-wear-its-colours-and-show-its-logo.md) says. [`@zigordev/email`](../../packages/email/README.md) draws them, and the picture shows them on a phone.
+
+![Three emails on a phone: one in the template's lavender and two in gpool's mint, each with the logo and the name above a card that holds a title, a text and one button](images/product-look-emails.png)
+
+The emails of sign-in are the same for every product, in its own colours. The third is gpool's own. They have one look, the light one.
+
 ## Why we have it
 
 The owner judges the products by this look. Written down with its tokens, it is where every product's pages start, instead of a blank page.
