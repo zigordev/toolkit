@@ -274,8 +274,8 @@ catalogs:
       specifier: 5.1.2
       version: 5.1.2
     '@zigordev/notifications-events':
-      specifier: 1.8.0
-      version: 1.8.0
+      specifier: 1.8.1
+      version: 1.8.1
     '@zigordev/stack':
       specifier: 1.21.0
       version: 1.21.0
@@ -1220,7 +1220,7 @@ importers:
         version: link:../../../packages/live
       '@zigordev/notifications-events':
         specifier: 'catalog:'
-        version: 1.8.0(@zigordev/events@packages+events)(zod@4.6.7)
+        version: 1.8.1(@zigordev/events@packages+events)(zod@4.6.7)
       '@zigordev/otel':
         specifier: workspace:*
         version: link:../../../packages/otel
@@ -5471,8 +5471,8 @@ packages:
     resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
     engines: {node: '>=14.6'}
 
-  '@zigordev/notifications-events@1.8.0':
-    resolution: {integrity: sha512-01Qc5BMPUjB12f+by3j8Gfn6AP/lpDplPWG4uekvtaFWztgcpe9Xa6/CW2380/0L/iEzSk9wHws2inoxz9qkEw==}
+  '@zigordev/notifications-events@1.8.1':
+    resolution: {integrity: sha512-wV1aOk1f/Jp3tPZXy5j7IZJuFt23zLt3ZqlmoGySSvnoJ/wM20q2u9mLaKPTaoHaZ8fsa+TEwyJHhMJfz4DFvw==}
     engines: {node: '>=26'}
     peerDependencies:
       '@zigordev/events': ^1.26.0
@@ -8275,6 +8275,7 @@ packages:
 
   openapi-typescript@7.13.0:
     resolution: {integrity: sha512-EFP392gcqXS7ntPvbhBzbF8TyBA+baIYEm791Hy5YkjDYKTnk/Tn5OQeKm5BIZvJihpp8Zzr4hzx0Irde1LNGQ==}
+    deprecated: openapi-typescript is in maintenance mode, and will not be getting any new updates or security fixes. please move to an alternative package.
     hasBin: true
     peerDependencies:
       typescript: ^5.x
@@ -13853,7 +13854,7 @@ snapshots:
 
   '@xmldom/xmldom@0.9.12': {}
 
-  '@zigordev/notifications-events@1.8.0(@zigordev/events@packages+events)(zod@4.6.7)':
+  '@zigordev/notifications-events@1.8.1(@zigordev/events@packages+events)(zod@4.6.7)':
     dependencies:
       '@zigordev/events': link:packages/events
       zod: 4.6.7

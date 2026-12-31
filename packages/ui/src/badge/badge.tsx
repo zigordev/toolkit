@@ -10,6 +10,10 @@ export function showsBadge(count: number | undefined): boolean {
   return count === undefined || count > 0;
 }
 
+export function badgeText(count: number, max: number): string {
+  return count > max ? `${max}+` : String(count);
+}
+
 export function Badge({ count, max = 99, className }: BadgeProps) {
   if (!showsBadge(count)) return null;
   return (
@@ -18,7 +22,7 @@ export function Badge({ count, max = 99, className }: BadgeProps) {
       data-kind={count === undefined ? 'dot' : 'count'}
       aria-hidden="true"
     >
-      {count === undefined ? null : count > max ? `${max}+` : count}
+      {count === undefined ? null : badgeText(count, max)}
     </span>
   );
 }

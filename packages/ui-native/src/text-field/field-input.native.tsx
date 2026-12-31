@@ -1,12 +1,14 @@
-import { useRef } from 'react';
+import { type RefObject, useRef } from 'react';
 import { Pressable, TextInput, type TextInputInstance, type TextInputProps } from 'react-native';
 
 export interface FieldInputProps extends TextInputProps {
   readonly reach: number;
+  readonly ref?: RefObject<TextInputInstance | null>;
 }
 
-export function FieldInput({ reach, ...input }: FieldInputProps) {
-  const field = useRef<TextInputInstance>(null);
+export function FieldInput({ reach, ref, ...input }: FieldInputProps) {
+  const own = useRef<TextInputInstance>(null);
+  const field = ref ?? own;
   return (
     <Pressable
       accessible={false}
