@@ -5,6 +5,7 @@ import type { Ref } from 'react';
 import { Icon } from '../icon/icon.tsx';
 import { classNames } from '../internal/class-names.ts';
 import { useInTheBrowser } from '../internal/use-in-the-browser.ts';
+import { holdWidth } from './hold-width.ts';
 import { NumberInput } from './number-input.tsx';
 import { useSelectOnFocus } from './use-select-on-focus.ts';
 
@@ -102,7 +103,11 @@ export function NumberStepper({
           disabled={disabled}
           readOnly={readOnly}
         >
-          <NumberField.Decrement {...look(size)} aria-label={decrementLabel}>
+          <NumberField.Decrement
+            {...look(size)}
+            aria-label={decrementLabel}
+            onPointerDown={holdWidth}
+          >
             {face('minus')}
           </NumberField.Decrement>
           <NumberField.Input
@@ -111,10 +116,22 @@ export function NumberStepper({
             aria-label={label}
             aria-roledescription={undefined}
             placeholder={placeholder}
-            render={<NumberInput locale={locale} format={shape} />}
+            render={(input, state) => (
+              <NumberInput
+                {...input}
+                locale={locale}
+                format={shape}
+                number={state.value}
+                value={state.inputValue}
+              />
+            )}
             {...selectOnFocus}
           />
-          <NumberField.Increment {...look(size)} aria-label={incrementLabel}>
+          <NumberField.Increment
+            {...look(size)}
+            aria-label={incrementLabel}
+            onPointerDown={holdWidth}
+          >
             {face('plus')}
           </NumberField.Increment>
         </NumberField.Root>
@@ -122,11 +139,10 @@ export function NumberStepper({
     );
   }
 
-  const first = value === undefined ? defaultValue : value;
-  const known = first !== undefined && first !== null;
-  const shown = known ? new Intl.NumberFormat(locale, shape).format(first) : '';
-  const atMin = known && min !== undefined && first <= min;
-  const atMax = known && max !== undefined && first >= max;
+  const first = (value === undefined ? defaultValue : value) ?? null;
+  const shown = first === null ? '' : new Intl.NumberFormat(locale, shape).format(first);
+  const atMin = first !== null && min !== undefined && first <= min;
+  const atMax = first !== null && max !== undefined && first >= max;
 
   return (
     <div className={classNames('ds-number-stepper', className)} data-size={size}>
@@ -141,8 +157,11 @@ export function NumberStepper({
         >
           {face('minus')}
         </button>
-        <input
+        <NumberInput
           ref={ref}
+          locale={locale}
+          format={shape}
+          number={first}
           className="ds-number-stepper__input"
           type="text"
           inputMode="numeric"
