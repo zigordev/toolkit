@@ -131,6 +131,14 @@ A list takes its filters as `?field=value`, its order as `sort=field` or `sort=-
 
 A cursor is an opaque text that holds the sort values of the last item, and the sort order it belongs to. A cursor used with another order is refused with a 400, and so is one made by hand whose values the sorted columns cannot hold.
 
+A cursor has at most 2,048 characters. A longer one is refused with a 400, so that a request made by hand cannot send a huge one. This is what the limit means for a list:
+
+- **It may sort by any text of up to 240 characters.** The cursor of such a text always fits. How much of the cursor a letter takes depends on the letter: a plain one 1.3 characters, a Cyrillic one 2.7, a Chinese one 4, and an invisible control character, the longest of all, 8.
+- **It never gives out a cursor that it would refuse.** When the text of a page's last item is too long for one, the route answers 500, and its `request.failed` line names the sort and the length. The list is at fault there, not the caller, so the alerts see it.
+- **To sort by a longer text**, keep its first 240 characters in a column of their own, which PostgreSQL can generate, and sort by that column.
+
+The limit is not higher because the cursor travels in the address. Node.js takes 16 KiB for the address and all the headers of a request together, cookies included, and answers 431 to more. A web page that keeps the cursor in its own address sends it twice with the next page change: in the address and in the `Referer` header. A higher limit would not help a list much either, since PostgreSQL takes about 2,700 bytes at most for one entry of an index.
+
 ### The stop
 
 `stop(signal)` writes `service.stopping`, and closes the server: it takes no new connection, lets every request in flight finish, and closes each connection as soon as its last answer is sent. Then it sends the last telemetry. It ends with code 0. When the close takes longer than 25 seconds, it writes `service.stop_timed_out` and ends with code 1, before the container's 30 seconds of grace run out.

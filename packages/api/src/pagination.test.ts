@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
-import { decodeCursor, encodeCursor, listQuery, pageOf, parseSort } from './pagination.ts';
+import {
+  decodeCursor,
+  encodeCursor,
+  listQuery,
+  maxCursorLength,
+  pageOf,
+  parseSort,
+} from './pagination.ts';
 import { ProblemError } from './problems.ts';
 
 describe('listQuery', () => {
@@ -24,6 +31,13 @@ describe('listQuery', () => {
     expect(query.safeParse({ limit: '101' }).success).toBe(false);
     expect(query.safeParse({ limit: '2.5' }).success).toBe(false);
   });
+
+  it('takes a cursor up to the limit, and refuses a longer one', () => {
+    const cursor = 'A'.repeat(maxCursorLength);
+
+    expect(query.parse({ cursor })).toMatchObject({ cursor });
+    expect(query.safeParse({ cursor: `${cursor}A` }).success).toBe(false);
+  });
 });
 
 describe('parseSort', () => {
@@ -45,6 +59,23 @@ describe('cursors', () => {
       true,
       null,
     ]);
+  });
+
+  const id = '01938c2e-0000-7000-8000-000000000002';
+
+  it.each(['a', 'ж', '字', '😀', '"', '\u0001'])(
+    'fit in the limit for any text of 240 characters, such as %j',
+    (letter) => {
+      const cursor = encodeCursor(`-${'f'.repeat(39)}`, [letter.repeat(240), id]);
+
+      expect(cursor.length).toBeLessThanOrEqual(maxCursorLength);
+    }
+  );
+
+  it('are never given out over the limit', () => {
+    expect(() => encodeCursor('title', ['a'.repeat(maxCursorLength), id])).toThrow(
+      'a cursor sorted by title has 2812 characters, and a list takes 2048 at most: sort by a shorter text'
+    );
   });
 
   function refusal(cursor: string, sort = 'title', length = 2): unknown {

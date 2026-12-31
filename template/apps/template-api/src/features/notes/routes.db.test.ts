@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { buildApp } from '../../app.ts';
 import { readConfig } from '../../config.ts';
 import { hashKey } from '../../plugins/api-keys.ts';
+import { createNoteBody } from './schemas.ts';
 
 const writer = randomUUID();
 const reader = randomUUID();
@@ -296,6 +297,34 @@ describe('GET /api/v1/notes', () => {
 
     expect(done.items.map((note) => note.title)).toEqual(['a', 'c']);
     expect(reversed.items.map((note) => note.title)).toEqual(['c', 'b', 'a']);
+  });
+
+  it('walks the longest titles once in both orders, whatever their letters', async () => {
+    const longest = createNoteBody.shape.title.maxLength ?? 0;
+    const titles = ['\u0001', 'ñ', 'ж', '字', '😀'].map((letter) =>
+      letter.repeat(longest / letter.length)
+    );
+    for (const title of [...titles, ...titles]) {
+      await create({ title });
+    }
+
+    const walk = async (sort: string) => {
+      const seen: Note[] = [];
+      let more = '';
+      do {
+        const response = await list(`?sort=${sort}&limit=1${more}`);
+        expect(response.statusCode, response.body).toBe(200);
+        const page = response.json() as { items: Note[]; nextCursor?: string };
+        seen.push(...page.items);
+        more = page.nextCursor === undefined ? '' : `&cursor=${page.nextCursor}`;
+      } while (more !== '');
+      return seen;
+    };
+    const rising = await walk('title');
+
+    expect(rising.map((note) => note.title)).toEqual(titles.flatMap((title) => [title, title]));
+    expect(new Set(rising.map((note) => note.id)).size).toBe(titles.length * 2);
+    expect(await walk('-title')).toEqual(rising.toReversed());
   });
 
   it('answers 400 to an unknown filter, an unknown sort field and a limit over 100', async () => {
