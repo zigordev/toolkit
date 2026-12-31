@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { check, codeFields, noteFields, noteLength, signInFields } from './forms';
+import {
+  check,
+  codeFields,
+  emailFields,
+  noteFields,
+  noteLength,
+  passwordLength,
+  signInFields,
+  signUpFields,
+} from './forms';
 
 describe('check', () => {
   it('gives the values back when every field is right, trimmed as the web app trims them', () => {
@@ -43,6 +52,35 @@ describe('check', () => {
     expect(check(codeFields, { code: '123456', trust: true }).values).toEqual({
       code: '123456',
       trust: true,
+    });
+  });
+
+  it('checks a new account with the web app’s lengths of a password', () => {
+    const person = { name: 'Ada', email: 'ada@example.com' };
+    const short = 'x'.repeat(passwordLength.shortest - 1);
+    const long = 'x'.repeat(passwordLength.longest + 1);
+
+    expect(check(signUpFields, { ...person, password: short }).problems).toEqual({
+      password: 'password-too-short',
+    });
+    expect(check(signUpFields, { ...person, password: long }).problems).toEqual({
+      password: 'password-too-long',
+    });
+    expect(check(signUpFields, { name: ' ', email: '', password: '' }).problems).toEqual({
+      name: 'required',
+      email: 'required',
+      password: 'required',
+    });
+    expect(check(signUpFields, { ...person, password: `${short}y` }).values).toEqual({
+      ...person,
+      password: `${short}y`,
+    });
+  });
+
+  it('checks the address of a forgotten password', () => {
+    expect(check(emailFields, { email: 'ada' }).problems).toEqual({ email: 'email' });
+    expect(check(emailFields, { email: ' ada@example.com ' }).values).toEqual({
+      email: 'ada@example.com',
     });
   });
 

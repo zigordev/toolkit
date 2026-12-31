@@ -41,12 +41,6 @@
     "pictureCoffee": "Comprar café",
     "pictureDentist": "Llamar al dentista"
   },
-  "home": {
-    "title": "Template",
-    "apiDown": "La API no contesta.",
-    "account": "Tu cuenta",
-    "notes": "Tus notas"
-  },
   "problems": {
     "wrongCredentials": "El correo o la contraseña no son correctos.",
     "notVerified": "Confirma antes tu dirección de correo: el enlace está en tu bandeja de entrada.",
@@ -77,6 +71,7 @@
     "password": "Contraseña",
     "submit": "Crear la cuenta",
     "sent": "Revisa tu bandeja de entrada: un enlace confirma tu dirección y te deja dentro.",
+    "sentFromPhone": "Revisa tu bandeja de entrada: un enlace confirma tu dirección. Después vuelve aquí y entra.",
     "failed": "No se ha podido crear la cuenta.",
     "haveAccount": "¿Ya tienes cuenta?",
     "signIn": "Entra",

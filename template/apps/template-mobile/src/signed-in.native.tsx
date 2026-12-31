@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router';
 import { type ReactNode, useEffect } from 'react';
 import { authClient } from './auth-client.native';
 import { statusOf } from './failure';
+import { signInScreen } from './routes';
 import { Screen } from './screen.native';
 
 export function SignedIn({
@@ -16,7 +17,7 @@ export function SignedIn({
     return session.isPending ? (
       <Screen />
     ) : (
-      <Redirect href={{ pathname: '/sign-in', params: { next } }} />
+      <Redirect href={{ pathname: signInScreen, params: { next } }} />
     );
   }
   return children;

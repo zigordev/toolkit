@@ -41,12 +41,6 @@
     "pictureCoffee": "Buy coffee",
     "pictureDentist": "Call the dentist"
   },
-  "home": {
-    "title": "Template",
-    "apiDown": "The API does not answer.",
-    "account": "Your account",
-    "notes": "Your notes"
-  },
   "problems": {
     "wrongCredentials": "The email or the password is wrong.",
     "notVerified": "Confirm your email address first: the link is in your inbox.",
@@ -77,6 +71,7 @@
     "password": "Password",
     "submit": "Create the account",
     "sent": "Check your inbox: a link there confirms your address and signs you in.",
+    "sentFromPhone": "Check your inbox: a link there confirms your address. Then come back here and sign in.",
     "failed": "The account could not be created.",
     "haveAccount": "Already have an account?",
     "signIn": "Sign in",

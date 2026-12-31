@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, PageHeader, PageSection } from '@zigordev/ui-native';
-import { Redirect, router } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'use-intl';
 import { api } from '../src/api-client.native';
 import { authClient } from '../src/auth-client.native';
+import { OpenStart } from '../src/navigate.native';
 import {
   type Platform,
   type PushState,
@@ -18,6 +19,7 @@ import {
 } from '../src/push';
 import { deviceMemory, pushDevice } from '../src/push-device.native';
 import { forgetPerson } from '../src/query-client';
+import { signInScreen } from '../src/routes';
 import { Body, Screen } from '../src/screen.native';
 import { signOut } from '../src/sign-in';
 
@@ -50,9 +52,13 @@ export default function Account() {
   const [busy, setBusy] = useState(false);
   const [test, setTest] = useState<TestPushOutcome | null>(null);
   const [testing, setTesting] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   if (session.data === null) {
-    return session.isPending ? <Screen /> : <Redirect href="/sign-in" />;
+    if (leaving) {
+      return <OpenStart />;
+    }
+    return session.isPending ? <Screen /> : <Redirect href={signInScreen} />;
   }
 
   const { name, email } = session.data.user;
@@ -75,10 +81,11 @@ export default function Account() {
     }
   }
 
-  function leave() {
-    router.dismissTo('/');
+  async function leave() {
+    setLeaving(true);
+    await stopPush(deviceMemory, removeDevice);
     forgetPerson(queries);
-    void stopPush(deviceMemory, removeDevice).then(() => signOut(authClient));
+    await signOut(authClient);
   }
 
   return (
@@ -103,7 +110,13 @@ export default function Account() {
         {test === null ? null : <Body testID="push-test-state">{t(testPushTextOf(test))}</Body>}
       </PageSection>
       <PageSection title={t('account.leave')}>
-        <Button variant="outline" tone="neutral" onPress={leave} testID="sign-out">
+        <Button
+          variant="outline"
+          tone="neutral"
+          loading={leaving}
+          onPress={() => void leave()}
+          testID="sign-out"
+        >
           {t('account.signOut')}
         </Button>
       </PageSection>
