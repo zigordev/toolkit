@@ -1,14 +1,17 @@
 import { Breadcrumbs, PageHeader } from '@zigordev/ui';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { requireUser } from '../../../../../lib/auth.ts';
 import { Link } from '../../../../../lib/link.ts';
 import { notesApi } from '../../../../../lib/notes-api.ts';
+import { PageTitle } from '../../../page-title.tsx';
 import { DeleteNote } from '../delete-note.client.tsx';
 import { LiveNotes } from '../live-notes.client.tsx';
 import { NoteForm } from '../note-form.client.tsx';
 
 export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: null };
 
 interface NoteProps {
   readonly params: Promise<{ readonly noteId: string }>;
@@ -30,6 +33,7 @@ export default async function Note({ params }: NoteProps) {
   const nav = await getTranslations('nav');
   return (
     <>
+      <PageTitle>{data.title}</PageTitle>
       <LiveNotes drawnAt={drawnAt} noteId={data.id} />
       <PageHeader
         breadcrumbs={

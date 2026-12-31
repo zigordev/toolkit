@@ -112,6 +112,7 @@ interface Live {
 const live: Live = { changedAt: 0, streams: new Set() };
 const sessions = { refused: false };
 const resetLink = { opens: '' };
+const asked = { notes: 0 };
 let listed = [note];
 
 let api: Server;
@@ -185,13 +186,10 @@ function standInApi(): Server {
     } else if (path === '/api/v1/notes/counts') {
       const open = listed.filter((item) => item.status === 'open').length;
       answer(response, { open, done: listed.length - open });
-    } else if (path === `/api/v1/notes/${note.id}`) {
-      answer(response, note);
-    } else if (path === `/api/v1/notes/${created.id}`) {
-      answer(response, created);
     } else {
-      response.writeHead(404);
-      response.end();
+      asked.notes += 1;
+      const found = [...listed, created].find(({ id }) => path === `/api/v1/notes/${id}`);
+      answer(response, found ?? { title: 'Not found' }, found === undefined ? 404 : 200);
     }
   });
 }
@@ -348,6 +346,64 @@ describe('every page', () => {
   );
 });
 
+function titleOf(locale: (typeof locales)[number], page: string): string {
+  const t = textsIn(locale);
+  return t('app.pageTitle', { page, product: t('app.name') });
+}
+
+async function firstTitles(path: string, signedIn: boolean): Promise<string[]> {
+  const response = await fetch(`${base}${path}`, {
+    headers: signedIn ? { cookie: `${sessionCookie}=stand-in` } : {},
+  });
+  const [head = ''] = (await response.text()).split('</head>');
+  return [...head.matchAll(/<title>([^<]*)<\/title>/g)].map(([, title]) => title ?? '');
+}
+
+describe('the title of a page', () => {
+  it.each(locales)('stands once in the first HTML, and no two are alike, in %s', async (locale) => {
+    const pages = new Map(visits.map((visit) => [new URL(visit.path, base).pathname, visit]));
+    const found = await Promise.all(
+      [...pages].map(async ([page, { path, signedIn }]) => ({
+        page,
+        titles: await firstTitles(addressIn(locale, path), signedIn),
+      }))
+    );
+
+    const name = textsIn(locale)('app.name');
+    const says = ({ titles }: (typeof found)[number]) => titles.join(' + ');
+    expect(
+      found.filter(({ titles }) => titles.length !== 1 || !titles[0]?.replace(name, '').trim())
+    ).toEqual([]);
+    expect(found.filter((one) => !says(one).includes(name))).toEqual([]);
+    expect(
+      found.filter((one) => found.some((other) => other !== one && says(other) === says(one)))
+    ).toEqual([]);
+  });
+
+  it('follows each move by a link, and a screen reader hears it', async () => {
+    const context = await watchedContext({ locale: 'en' });
+    await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+    const page = await context.newPage();
+    const t = textsIn('en');
+    const heard = page.locator('#__next-route-announcer__');
+    try {
+      await page.goto(`${base}/account`, { waitUntil: 'networkidle' });
+      expect(await heard.textContent()).toBe('');
+
+      await page.getByRole('link', { name: t('nav.notes') }).click();
+      await heard.getByText(titleOf('en', t('notes.title')), { exact: true }).waitFor();
+      expect(await page.title()).toBe(titleOf('en', t('notes.title')));
+
+      await page.getByRole('link', { name: note.title }).click();
+      await heard.getByText(titleOf('en', note.title), { exact: true }).waitFor();
+      expect(await page.title()).toBe(titleOf('en', note.title));
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
 describe('the front page', () => {
   it.each(locales)('sends someone who is signed in to their notes in %s', async (locale) => {
     const context = await watchedContext({ locale });
@@ -390,8 +446,14 @@ describe('the pages for a visitor', () => {
   });
 });
 
+const retried = [
+  { path: '/sign-in', opens: '/account', heading: textsIn('en')('account.title') },
+  { path: '/account', opens: '/account', heading: textsIn('en')('account.title') },
+  { path: `/notes/${note.id}`, opens: `/notes/${note.id}`, heading: note.title },
+];
+
 describe('a page that could not load', () => {
-  it.each(['/sign-in', '/account'])('says so at %s, and loads on a new try', async (path) => {
+  it.each(retried)('says so at $path, and loads on a new try', async ({ path, opens, heading }) => {
     const context = await watchedContext({ locale: 'en' });
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
     const page = await context.newPage();
@@ -402,14 +464,16 @@ describe('a page that could not load', () => {
 
       expect(response?.status()).toBe(500);
       await page.getByRole('heading', { level: 1, name: t('failure.title') }).waitFor();
+      expect(await page.title()).toBe(titleOf('en', t('failure.title')));
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.map((violation) => violation.id)).toEqual([]);
 
       sessions.refused = false;
       await page.getByRole('button', { name: t('failure.retry') }).click();
 
-      await page.getByRole('heading', { level: 1, name: t('account.title') }).waitFor();
-      expect(page.url()).toBe(`${base}/account`);
+      await page.getByRole('heading', { level: 1, name: heading }).waitFor();
+      expect(page.url()).toBe(`${base}${opens}`);
+      expect(await page.title()).toBe(titleOf('en', heading));
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
       sessions.refused = false;
@@ -892,6 +956,23 @@ describe('the notes', () => {
 });
 
 describe('the notes list', () => {
+  it('reads no note before somebody opens it', async () => {
+    const context = await watchedContext({ locale: 'en' });
+    await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+    const page = await context.newPage();
+    asked.notes = 0;
+    try {
+      await page.goto(`${base}/notes`, { waitUntil: 'networkidle' });
+      expect(asked.notes).toBe(0);
+
+      await page.getByRole('link', { name: note.title }).click();
+      await page.getByRole('heading', { level: 1, name: note.title }).waitFor();
+      expect(asked.notes).toBeGreaterThan(0);
+    } finally {
+      await context.close();
+    }
+  });
+
   it('counts the notes in tiles, filters them through links, and opens a note from its card', async () => {
     const context = await watchedContext({ locale: 'en', colorScheme: 'light' });
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
@@ -1065,29 +1146,60 @@ function changeTheNote(): void {
   live.changedAt = Date.now();
 }
 
+async function watchTitles(page: Page): Promise<void> {
+  await expect.poll(() => live.streams.size, { timeout: 10_000 }).toBe(1);
+  await page.evaluate(() => {
+    window.titles = [document.title];
+    new MutationObserver(() => {
+      if (document.title !== window.titles.at(-1)) {
+        window.titles.push(document.title);
+      }
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+}
+
+function tellOpenPages(type: string): void {
+  const change = { channel: 'notes:u1', changes: [{ type, id: note.id }] };
+  for (const stream of live.streams) {
+    stream.write(`event: change\ndata: ${JSON.stringify(change)}\n\n`);
+  }
+}
+
 describe('live updates', () => {
   it('refresh the notes page when the API says a note changed, through the proxy, and keep its title', async () => {
     await asLiveVisitor('live-change', async (page) => {
       await page.goto(`${base}/notes`, { waitUntil: 'domcontentloaded' });
-      await expect.poll(() => live.streams.size, { timeout: 10_000 }).toBe(1);
-      await page.evaluate(() => {
-        window.titles = [document.title];
-        new MutationObserver(() => {
-          if (document.title !== window.titles.at(-1)) {
-            window.titles.push(document.title);
-          }
-        }).observe(document, { childList: true, subtree: true, characterData: true });
-      });
+      await watchTitles(page);
 
       changeTheNote();
-      const change = { channel: 'notes:u1', changes: [{ type: 'note.updated', id: note.id }] };
-      for (const stream of live.streams) {
-        stream.write(`event: change\ndata: ${JSON.stringify(change)}\n\n`);
-      }
+      tellOpenPages('note.updated');
 
       await page.getByText('Buy oat milk').waitFor({ timeout: 10_000 });
       await page.waitForTimeout(500);
-      expect(await page.evaluate(() => window.titles)).toEqual([textsIn('en')('app.name')]);
+      expect(await page.evaluate(() => window.titles)).toEqual([
+        titleOf('en', textsIn('en')('notes.title')),
+      ]);
+    });
+  });
+
+  it('give an open note its new title, and a deleted one that of a missing page', async () => {
+    await asLiveVisitor('live-note', async (page) => {
+      const heading = page.getByRole('heading', { level: 1 });
+      const missing = textsIn('en')('notFound.title');
+      await page.goto(`${base}/notes/${note.id}`, { waitUntil: 'domcontentloaded' });
+      await watchTitles(page);
+
+      changeTheNote();
+      tellOpenPages('note.updated');
+      await heading.getByText('Buy oat milk').waitFor({ timeout: 10_000 });
+
+      listed = [];
+      tellOpenPages('note.deleted');
+      await heading.getByText(missing).waitFor({ timeout: 10_000 });
+
+      expect(await page.evaluate(() => window.titles)).toEqual(
+        [note.title, 'Buy oat milk', missing].map((title) => titleOf('en', title))
+      );
     });
   });
 
@@ -1124,6 +1236,27 @@ describe('live updates', () => {
 });
 
 describe('browser monitoring', () => {
+  it('never sends the words of a note, which stand in its title', async () => {
+    const context = await watchedContext({ locale: 'en' });
+    await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+    const posts: string[] = [];
+    await context.route(`${base}/rum`, async (route) => {
+      posts.push(route.request().postData() ?? '');
+      await route.fulfill({ status: 204 });
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${base}/notes/${note.id}`, { waitUntil: 'networkidle' });
+      expect(await page.title()).toBe(titleOf('en', note.title));
+      await expect.poll(() => posts.length, { timeout: 10_000 }).toBeGreaterThan(0);
+
+      expect(posts.join('\n')).toContain(note.id);
+      expect(posts.join('\n')).not.toContain(note.title);
+    } finally {
+      await context.close();
+    }
+  });
+
   it("sends Faro's telemetry to the app's own address, naming the app, without the query", async () => {
     const context = await watchedContext();
     const posts: string[] = [];

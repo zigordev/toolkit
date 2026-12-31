@@ -13,17 +13,24 @@ import {
   Tile,
   Tiles,
 } from '@zigordev/ui';
+import type { Metadata } from 'next';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { requireUser } from '../../../../lib/auth.ts';
 import { Link } from '../../../../lib/link.ts';
 import { getLogger } from '../../../../lib/logger.ts';
 import { hrefOf, type NotesSearch, queryOf, viewOf } from '../../../../lib/notes.ts';
 import { notesApi } from '../../../../lib/notes-api.ts';
+import { pageMetadata } from '../../page-metadata.ts';
 import styles from '../layout.module.css';
 import { LiveNotes } from './live-notes.client.tsx';
 import notes from './notes.module.css';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('notes');
+  return pageMetadata(t('title'));
+}
 
 interface NotesProps {
   readonly searchParams: Promise<NotesSearch>;

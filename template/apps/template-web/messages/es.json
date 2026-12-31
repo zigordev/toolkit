@@ -1,6 +1,7 @@
 {
   "app": {
     "name": "Template",
+    "pageTitle": "{page} — {product}",
     "home": "Template, la página de inicio",
     "skipToContent": "Saltar al contenido",
     "madeBy": "Hecho por <link>zigordev</link>"

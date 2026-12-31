@@ -252,6 +252,13 @@ describe('one note', () => {
     );
   });
 
+  it('names the note in the title, in the words that somebody typed', async () => {
+    const title = "Save $$ on {milk} & <b>eggs</b>, it's $& cheap";
+    answerNotes = (_url, response) => json(response, 200, { ...note, title });
+
+    expect(render(await one(note.id))).toContain(`<title>${asHtml(title)} — Template</title>`);
+  });
+
   it("answers 404 for a note that is missing or someone else's, and for an id that is not one", async () => {
     answerNotes = (_url, response) => json(response, 404, { title: 'Not found' });
     await expect(one(note.id)).rejects.toMatchObject({ digest: expect.stringContaining('404') });
