@@ -10,6 +10,7 @@ import { LayerStack } from '../layer-stack/layer-stack.tsx';
 import { OpenLayer } from '../open-layer/open-layer.tsx';
 import { PageHeader } from '../page/page.tsx';
 import { PageSection } from '../page/page-section.tsx';
+import { Pager } from '../pager/pager.tsx';
 import { Tile, Tiles } from '../tile/tile.tsx';
 import { Timeline, TimelineItem } from '../timeline/timeline.tsx';
 
@@ -191,6 +192,36 @@ export const Printed: Story = {
     });
 
     await expect(getComputedStyle(one(canvasElement, '.ds-button')).display).not.toBe('none');
+  },
+};
+
+export const PrintedPager: Story = {
+  render: () => (
+    <Pager
+      label="Volumes"
+      title={<h2>Volume 3</h2>}
+      detail="8 notes, 1842 to 1843"
+      previous={{ label: 'Volume 2', href: '#volume-2' }}
+      next={{ label: 'Volume 4', href: '#volume-4' }}
+    />
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const middle = (element: Element) => {
+      const { left, width } = element.getBoundingClientRect();
+      return left + width / 2;
+    };
+    const pager = one(canvasElement, '.ds-pager');
+    const text = one(canvasElement, '.ds-pager__text');
+    await whilePrinting(async () => {
+      for (const side of pager.querySelectorAll('.ds-pager__side')) {
+        await expect(getComputedStyle(side).display).toBe('none');
+      }
+      await expect(canvas.getByRole('heading', { name: 'Volume 3' })).toBeVisible();
+      await expect(text.clientWidth).toBeGreaterThan(pager.clientWidth / 2);
+      await expect(middle(text)).toBeCloseTo(middle(pager), 0);
+    });
+    await expect(canvas.getByRole('link', { name: 'Volume 2' })).toBeVisible();
+    await expect(middle(text)).toBeCloseTo(middle(pager), 0);
   },
 };
 
