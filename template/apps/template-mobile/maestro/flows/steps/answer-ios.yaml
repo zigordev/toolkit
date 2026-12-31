@@ -1,0 +1,12 @@
+appId: com.zigordev.template
+---
+- repeat:
+    times: 3
+    while:
+      visible: ${QUESTION}
+    commands:
+      - tapOn: ${ANSWER}
+      - extendedWaitUntil:
+          notVisible: ${QUESTION}
+          timeout: 60000
+          optional: true
