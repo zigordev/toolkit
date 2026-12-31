@@ -178,6 +178,15 @@ stopOnSignals(await serve(app, { port: 3000, host: '0.0.0.0', logger }));
 
 The package needs `fastify`, `zod` and `@zigordev/otel` beside it, at the versions the app itself uses.
 
+Until `@fastify/static` asks for `glob` 15, a repo also needs this line under `overrides` in its `pnpm-workspace.yaml`. Swagger UI brings `glob` 14 through `@fastify/static`, with two known flaws that no 14.x fixes, and the Dependencies job fails a pull request that adds it. [The overrides in force](../../docs/handbook/dependency-updates.md#the-overrides-in-force) names the flaws:
+
+```yaml
+overrides:
+  "@fastify/static>glob": 15.0.20
+```
+
+The docs page serves the same files with it, because `@fastify/static` calls `glob` only with `wildcard: false`, and Swagger UI keeps the default. `glob` 15 is a new major version, first released on 2026-11-30.
+
 ### The contract
 
 The OpenAPI document is the contract between an API and every caller. An app commits it as `openapi.json` beside itself, written by `openapiDocument(app)`, and a test fails while the file and the code differ. The callers' typed client is generated from that file, in the same pull request as the change. The template shows all three: `apps/template-api/src/openapi.ts` writes the file, `src/openapi.test.ts` holds it to the code, and `packages/template-api-client` is the client. [Its README](../../template/README.md) says how to write both again.
