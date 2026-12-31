@@ -126,6 +126,12 @@ describe.each([
     );
   });
 
+  it('tells its API its own name, which its emails take their colours and their logo from', () => {
+    expect(text('apps/my-shop-api/src/product.ts')).toBe(
+      "export const product = { name: 'my-shop', displayName: 'My shop' } as const;\n"
+    );
+  });
+
   it('listens on its own port on the laptop, wherever the port stands', () => {
     expect(text('compose.local.yaml')).toContain('- 127.0.0.1:5437:5432');
     expect(
