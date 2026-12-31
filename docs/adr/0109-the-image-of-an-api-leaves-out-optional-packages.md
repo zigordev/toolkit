@@ -1,6 +1,6 @@
 # 0109. The image of an API leaves out optional packages
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-31
 - Supersedes: none
 
