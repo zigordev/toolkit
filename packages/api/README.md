@@ -35,13 +35,14 @@ Without this package, every service would write those parts again, and each copy
 
 1. The logger is the one from `@zigordev/otel`, and Fastify writes no line per request.
 2. Zod validates every request and serializes every answer. An answer loses any field that its schema does not list, so a column added to a table never leaks by accident.
-3. The API accepts JSON only. A body in plain text gets 415.
-4. One error handler and one not-found handler write every error as an RFC 9457 problem, with the media type `application/problem+json`.
-5. Every request is named by its route pattern, such as `/api/v1/notes/:noteId`, for the traces and the duration metric. A raw path never becomes a label.
-6. Each client may make 300 calls a minute, unless the app sets `rateLimit`. A client over the limit gets 429. The health route is never limited.
-7. Every route needs a signed-in caller unless it says `config: { public: true }`. The check runs after the rate limit and before the body is read, so failed attempts count, and a large body from a stranger is never parsed. A route that matches nothing answers 404 to everyone.
-8. The OpenAPI 3.1 document is at `/api/v1/openapi.json`, and Swagger UI shows it at `/api/v1/docs`. Both are public.
-9. `GET /health` answers at the root, outside any prefix.
+3. A text that holds a zero byte, the character U+0000, makes its field invalid. PostgreSQL stores no such character, so without this check the query would fail, and the route would answer 500 to a broken request.
+4. The API accepts JSON only. A body in plain text gets 415.
+5. One error handler and one not-found handler write every error as an RFC 9457 problem, with the media type `application/problem+json`.
+6. Every request is named by its route pattern, such as `/api/v1/notes/:noteId`, for the traces and the duration metric. A raw path never becomes a label.
+7. Each client may make 300 calls a minute, unless the app sets `rateLimit`. A client over the limit gets 429. The health route is never limited.
+8. Every route needs a signed-in caller unless it says `config: { public: true }`. The check runs after the rate limit and before the body is read, so failed attempts count, and a large body from a stranger is never parsed. A route that matches nothing answers 404 to everyone.
+9. The OpenAPI 3.1 document is at `/api/v1/openapi.json`, and Swagger UI shows it at `/api/v1/docs`. Both are public.
+10. `GET /health` answers at the root, outside any prefix.
 
 ### The error format
 
@@ -85,6 +86,16 @@ Without this package, every service would write those parts again, and each copy
 
 A feature adds its own codes, named `area.what`, such as `note.not_found`.
 
+Each entry of `params.errors` has a code too. Most come from Zod, such as `too_small`. This package adds three:
+
+| Code               | When                                                                           |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `unrecognized_key` | The object is strict, and its schema does not list this field                  |
+| `zero_byte`        | A text holds the character U+0000. The first 20 fields that hold one are named |
+| `invalid_cursor`   | The list did not give out this cursor for this sort order                      |
+
+Zero bytes are looked for once Zod accepts a body, a query or a path, in the values that the route is about to get. A route needs no line of its own for it. Nothing is looked for in a part that has no schema, since nobody can tell whether the route reads it. When a route does read one, and PostgreSQL refuses the zero byte in it, the error handler gives the same 400. The sign-in routes of [`@zigordev/auth`](../auth/README.md) read their requests themselves, so none of this covers them.
+
 ### The rate limit
 
 `@fastify/rate-limit` counts each client's calls in memory, in a window of one minute. The owner chose it on 2026-11-23: every API limits its clients itself, and nothing is limited at Cloudflare's edge.
@@ -114,7 +125,7 @@ app.post(
 
 A list takes its filters as `?field=value`, its order as `sort=field` or `sort=-field`, and pages with `limit` (20 unless asked, 100 at most) and `cursor`. An unknown filter or sort field is a 400, because the query object is strict. The answer is `{ "items": [...], "nextCursor": "..." }`, with no `nextCursor` on the last page.
 
-A cursor is an opaque text that holds the sort values of the last item, and the sort order it belongs to. A cursor used with another order is refused with a 400.
+A cursor is an opaque text that holds the sort values of the last item, and the sort order it belongs to. A cursor used with another order is refused with a 400, and so is one made by hand whose values the sorted columns cannot hold.
 
 ### The stop
 
@@ -127,6 +138,9 @@ Each app has its own database and its own role on the product's PostgreSQL, as t
 - `addDatabase(app, { url, schema })` opens the pool, gives the app `app.db`, and returns the same database typed by the schema. It adds `db` to the health route as a required part, so the route answers 503 while the database is down. The stop closes the pool. Columns are written in camelCase in TypeScript and in snake_case in SQL.
 - `migrateDatabase` is what the migrate job runs before the app starts. With `adminUrl`, the superuser's address, it first makes the role and the database that `url` names, or sets the role's password to the one in `url`, so a password changed in Parameter Store reaches the database with the next deploy. Then it connects as the app's role and applies the migrations that Drizzle has not applied yet. It writes `migration.started`, `migration.finished` with how many it applied, and `migration.failed` when one fails, and never the password.
 - A list pages by keyset: the next page starts after the sort value and the id of the last item, which the cursor holds. `afterCursor` gives that condition and `keysetOrder` the matching order. Store timestamps with a precision of 3, milliseconds, so that a cursor holds them exactly.
+- `afterCursor` holds each value of the cursor against the type of its column, and throws the 400 `invalid_cursor` when the column cannot hold it, such as `x` for a time. The query is then never sent. Put each value into the cursor as PostgreSQL or `toISOString()` writes it: another form, such as `Dec 31 2026`, is refused too.
+- `afterCursor` knows texts, uuids, timestamps, dates, whole and decimal numbers, booleans and enums. For a column of any other type it checks only for a zero byte, so a list that sorts by one needs its type added to `src/column-values.ts` first.
+- Such a cursor, and a zero byte that came with the request, are the only two cases that turn into a 400. When PostgreSQL refuses any other value, or a zero byte that the service made itself, the service is at fault. The answer stays a 500 with its `request.failed` line, so that the alerts see it.
 
 ## How to use it
 
