@@ -31,7 +31,10 @@ describe('the front page', () => {
       asHtml(t('front.findTitle')),
       asHtml(t('front.liveTitle')),
     ]);
-    expect(await generateMetadata()).toEqual({ description: t('front.description') });
+    expect(await generateMetadata()).toEqual({
+      title: `${t('app.name')} — ${t('front.title')}`,
+      description: t('front.description'),
+    });
   });
 
   it('shows the notes in a picture, dated from today, that assistive technology reads as one', async () => {
@@ -58,7 +61,10 @@ describe('the front page', () => {
     expect(html).toContain(`<h1 class="ds-hero__title">${asHtml(t('front.title'))}</h1>`);
     expect(html).toContain(`<div class="ds-card__label">30 dic 2026</div>`);
     expect(linksIn(html)).toEqual(['/es/sign-up', '/es/sign-in']);
-    expect(await generateMetadata()).toEqual({ description: t('front.description') });
+    expect(await generateMetadata()).toEqual({
+      title: `${t('app.name')} — ${t('front.title')}`,
+      description: t('front.description'),
+    });
   });
 
   it('sends someone who is signed in to their notes, in their language', async () => {

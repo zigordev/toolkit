@@ -1,12 +1,19 @@
+import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { redirect } from '../../../../i18n/navigation.ts';
 import { getNextAuth } from '../../../../lib/auth.ts';
 import { Link } from '../../../../lib/link.ts';
 import { type AddressValue, localPath, withNext } from '../../../../lib/paths.ts';
+import { pageMetadata } from '../../page-metadata.ts';
 import { Frame } from '../frame.tsx';
 import { SignInForm } from './sign-in-form.client.tsx';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('signIn');
+  return pageMetadata(t('title'));
+}
 
 interface SignInProps {
   readonly searchParams: Promise<{ readonly next?: AddressValue }>;
