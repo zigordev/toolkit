@@ -91,15 +91,6 @@ allowBuilds:
   ssh2: false
 ```
 
-Until Testcontainers stops bringing `archiver`, a repo also needs this line under `overrides`. Testcontainers 12.2.2 brings `glob` 10.5.0 through `archiver-utils`, with a known flaw, [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4), and the Dependencies job fails on it. [Record 0033](../../docs/adr/0033-a-flawed-dependency-of-a-dependency-is-replaced-by-an-override.md) says how such a flaw is handled:
-
-```yaml
-overrides:
-  archiver-utils>glob: 14.0.6
-```
-
-The line goes when a release of Testcontainers drops `archiver`, which [testcontainers-node#1652](https://github.com/testcontainers/testcontainers-node/pull/1652) does. `glob` 14 is a new major version, first released on 2026-10-27, so the one-month rule would have kept the line out until 2026-11-27. The owner allowed it on 2026-11-23 as an exception, in their words "Merge it now". The risk is low: Testcontainers uses `glob` only to copy files into a container, which these helpers never do, and every test passes with it.
-
 An app keeps its database tests in a second Vitest project, `vitest.db.config.ts` beside its `vitest.config.ts`:
 
 ```ts
