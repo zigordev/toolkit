@@ -33,6 +33,7 @@ describe.each(modes)('createRamp in %s mode', (mode) => {
     expect(contrast(ramp.on, step(ramp, 9))).toBeGreaterThanOrEqual(targets.onSolid);
     expect(contrast(ramp.on, step(ramp, 10))).toBeGreaterThanOrEqual(targets.onSolid);
     expect(weakest(ramp, 11)).toBeGreaterThanOrEqual(targets.text);
+    expect(contrast(step(ramp, 11), step(ramp, 4))).toBeGreaterThanOrEqual(targets.text);
     expect(weakest(ramp, 12)).toBeGreaterThanOrEqual(targets.strong);
   });
 
@@ -62,12 +63,6 @@ describe('createRamp', () => {
       expect(createRamp(accents.lavender.seed, mode, { inkHue: 215 }).on.l).toBeLessThan(0.3);
       expect(createRamp(accents.mint.seed, mode, { inkHue: 168 }).on.l).toBeLessThan(0.3);
     }
-  });
-
-  it('keeps its text readable on its own soft fills when asked, as a soft button needs', () => {
-    const ramp = createRamp(accents.lavender.seed, 'light', { inkHue: 215, readableOnSoft: true });
-    expect(contrast(step(ramp, 11), step(ramp, 3))).toBeGreaterThanOrEqual(targets.text);
-    expect(contrast(step(ramp, 11), step(ramp, 4))).toBeGreaterThanOrEqual(targets.text);
   });
 
   it('meets the text target against extra backgrounds it is given', () => {

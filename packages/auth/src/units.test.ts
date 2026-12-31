@@ -68,6 +68,8 @@ describe('method names', () => {
     expect(methodOf({ path: '/callback/:id', params: { id: 'evil' } })).toBe('other');
     expect(methodOf({ path: '/sign-in/social', body: { provider: 'google' } })).toBe('google');
     expect(methodOf({ path: '/sign-in/social', body: null })).toBe('other');
+    expect(methodOf({ path: '/app-sign-in/finish', body: { provider: 'google' } })).toBe('google');
+    expect(methodOf({ path: '/app-sign-in/finish', body: { provider: 'evil' } })).toBe('other');
     expect(methodOf({ path: '/update-user' })).toBe('other');
     expect(methodOf({})).toBe('other');
     expect(methodOf(null)).toBe('other');

@@ -20,6 +20,9 @@ const applyTheme: Decorator = (Story, { globals }) => {
 };
 
 const preview: Preview = {
+  beforeAll: async () => {
+    await Promise.all([...document.fonts].map((font) => font.load()));
+  },
   decorators: [applyTheme],
   globalTypes: {
     mode: {

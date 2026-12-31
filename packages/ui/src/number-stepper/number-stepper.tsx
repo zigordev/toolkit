@@ -5,6 +5,7 @@ import type { Ref } from 'react';
 import { Icon } from '../icon/icon.tsx';
 import { classNames } from '../internal/class-names.ts';
 import { useInTheBrowser } from '../internal/use-in-the-browser.ts';
+import { useSelectOnFocus } from './use-select-on-focus.ts';
 
 export type NumberStepperSize = 'sm' | 'md';
 
@@ -74,6 +75,7 @@ export function NumberStepper({
   ref,
 }: NumberStepperProps) {
   const live = useInTheBrowser();
+  const selectOnFocus = useSelectOnFocus();
   const shape = format ?? (Number.isInteger(step) ? wholeNumbers : undefined);
 
   if (live) {
@@ -108,6 +110,7 @@ export function NumberStepper({
             aria-label={label}
             aria-roledescription={undefined}
             placeholder={placeholder}
+            {...selectOnFocus}
           />
           <NumberField.Increment {...look(size)} aria-label={incrementLabel}>
             {face('plus')}

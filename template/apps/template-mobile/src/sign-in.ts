@@ -1,17 +1,22 @@
-import type { CodeValues, SignInValues } from '../../template-web/src/lib/forms';
+import type {
+  CodeValues,
+  EmailValues,
+  SignInValues,
+  SignUpValues,
+} from '../../template-web/src/lib/forms';
 import { type Problem, problemOf } from '../../template-web/src/lib/sign-in';
 
 export { localPath } from '../../template-web/src/lib/paths';
-export type { Problem };
+export { type Problem, problemOf };
 
 export type SignInStep = 'signed-in' | 'two-factor' | Problem;
 
-interface Failure {
+export interface Failure {
   readonly code?: string | undefined;
   readonly status?: number | undefined;
 }
 
-interface Answer {
+export interface Answer {
   readonly data: unknown;
   readonly error: Failure | null;
 }
@@ -28,6 +33,15 @@ export interface SignInClient {
     readonly verifyBackupCode: (values: Code) => Promise<Answer>;
   };
   readonly signOut: () => Promise<unknown>;
+}
+
+export interface AccountClient {
+  readonly signUp: {
+    readonly email: (values: SignUpValues & { readonly callbackURL: string }) => Promise<Answer>;
+  };
+  readonly requestPasswordReset: (
+    values: EmailValues & { readonly redirectTo: string }
+  ) => Promise<Answer>;
 }
 
 function asksForCode(data: unknown): boolean {
@@ -63,6 +77,31 @@ export async function verifyCode(
   } catch {
     return 'failed';
   }
+}
+
+async function sent(request: Promise<Answer>): Promise<'sent' | Problem> {
+  try {
+    const { error } = await request;
+    return error === null ? 'sent' : problemOf(error);
+  } catch {
+    return 'failed';
+  }
+}
+
+export function signUp(
+  client: AccountClient,
+  values: SignUpValues,
+  callbackURL: string
+): Promise<'sent' | Problem> {
+  return sent(client.signUp.email({ ...values, callbackURL }));
+}
+
+export function requestPasswordReset(
+  client: AccountClient,
+  values: EmailValues,
+  redirectTo: string
+): Promise<'sent' | Problem> {
+  return sent(client.requestPasswordReset({ ...values, redirectTo }));
 }
 
 export async function signOut(client: SignInClient): Promise<void> {

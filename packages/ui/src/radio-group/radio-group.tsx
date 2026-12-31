@@ -19,18 +19,10 @@ export type RadioGroupProps = GroupProps &
     | { label?: never; 'aria-label'?: never; 'aria-labelledby': string }
   );
 
-type RadioInputProps = Omit<
+export type RadioRowProps = Omit<
   ComponentPropsWithRef<'input'>,
   'type' | 'className' | 'children' | 'title'
->;
-
-export type RadioCardProps = RadioInputProps & {
-  lead?: ReactNode;
-  className?: string;
-  children: ReactNode;
-};
-
-export type RadioRowProps = RadioInputProps & {
+> & {
   title: ReactNode;
   lead?: ReactNode;
   className?: string;
@@ -48,21 +40,6 @@ export function RadioGroup({ label, columns = 1, className, children, ...props }
         {children}
       </div>
     </fieldset>
-  );
-}
-
-export function RadioCard({ lead, className, children, ...props }: RadioCardProps) {
-  return (
-    <label className={classNames('ds-radio-card', className)}>
-      <input {...props} type="radio" className="ds-radio-card__input" />
-      <span className="ds-radio-card__box" />
-      {filled(lead) ? (
-        <span className="ds-radio-card__lead" aria-hidden="true">
-          {lead}
-        </span>
-      ) : null}
-      <span className="ds-radio-card__title">{children}</span>
-    </label>
   );
 }
 

@@ -32,6 +32,7 @@
     "expo-secure-store": "catalog:",
     "expo-splash-screen": "catalog:",
     "expo-status-bar": "catalog:",
+    "expo-web-browser": "catalog:",
     "openapi-react-query": "catalog:",
     "react": "catalog:mobile",
     "react-dom": "catalog:mobile",

@@ -44,6 +44,14 @@ describe('the two-factor form', () => {
     expect(auth.twoFactor.verifyTotp).toHaveBeenCalledWith({ code: '123456', trustDevice: true });
   });
 
+  it('keeps a phone from writing a backup code with a capital or as another word', async () => {
+    await render(<TwoFactorForm next="/notes" />);
+
+    const code = page.getByRole('textbox', { name: t('twoFactor.code') });
+    await expect.element(code).toHaveAttribute('autocapitalize', 'none');
+    await expect.element(code).toHaveAttribute('autocorrect', 'off');
+  });
+
   it('takes anything else as a backup code, and says so when it did not work', async () => {
     auth.twoFactor.verifyBackupCode.mockResolvedValue({
       data: null,

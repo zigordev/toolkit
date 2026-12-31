@@ -25,10 +25,18 @@
     text-decoration: none;
   }
 
-  .ds-field__label-end a:hover {
+  .ds-field__label-end a:active {
     text-decoration-line: underline;
     text-decoration-thickness: var(--ds-font-underline-thickness);
     text-underline-offset: var(--ds-font-underline-offset);
+  }
+
+  @media (hover: hover) {
+    .ds-field__label-end a:hover {
+      text-decoration-line: underline;
+      text-decoration-thickness: var(--ds-font-underline-thickness);
+      text-underline-offset: var(--ds-font-underline-offset);
+    }
   }
 
   .ds-field:has(> .ds-field__label-end) {
@@ -78,8 +86,14 @@
     opacity: 1;
   }
 
-  .ds-field__control:hover {
+  .ds-field__control:active {
     background-color: var(--ds-color-bg-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-field__control:hover {
+      background-color: var(--ds-color-bg-hover);
+    }
   }
 
   .ds-field__control:focus-visible {

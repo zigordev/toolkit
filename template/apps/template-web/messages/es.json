@@ -1,6 +1,7 @@
 {
   "app": {
     "name": "Template",
+    "pageTitle": "{page} — {product}",
     "home": "Template, la página de inicio",
     "skipToContent": "Saltar al contenido",
     "madeBy": "Hecho por <link>zigordev</link>"
@@ -40,12 +41,6 @@
     "pictureTrain": "Reservar el tren a Bilbao",
     "pictureCoffee": "Comprar café",
     "pictureDentist": "Llamar al dentista"
-  },
-  "home": {
-    "title": "Template",
-    "apiDown": "La API no contesta.",
-    "account": "Tu cuenta",
-    "notes": "Tus notas"
   },
   "problems": {
     "wrongCredentials": "El correo o la contraseña no son correctos.",
@@ -132,6 +127,11 @@
     "delete": "Borrar mi cuenta",
     "deleteAsked": "Revisa tu bandeja de entrada: un enlace borra tu cuenta.",
     "deleteFailed": "La petición ha fallado."
+  },
+  "phone": {
+    "pictureBooks": "Devolver los libros",
+    "picturePlants": "Regar las plantas",
+    "signUpSent": "Revisa tu bandeja de entrada: un enlace confirma tu dirección. Después vuelve aquí y entra."
   },
   "push": {
     "title": "Notificaciones",

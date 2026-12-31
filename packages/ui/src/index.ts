@@ -128,15 +128,15 @@ export type { NumberStepperProps, NumberStepperSize } from './number-stepper/num
 export { NumberStepper } from './number-stepper/number-stepper.tsx';
 export type { OpenLayerProps } from './open-layer/open-layer.tsx';
 export { OpenLayer } from './open-layer/open-layer.tsx';
+export type { PageHeaderProps, PageHeaderSize } from './page/page.tsx';
+export { PageHeader } from './page/page.tsx';
 export type {
-  PageHeaderProps,
-  PageHeaderSize,
   PageSectionLayout,
   PageSectionProps,
   PageSectionSize,
   PageSectionVariant,
-} from './page/page.tsx';
-export { PageHeader, PageSection } from './page/page.tsx';
+} from './page/page-section.tsx';
+export { PageSection } from './page/page-section.tsx';
 export type { PageTabsProps } from './page-tabs/page-tabs.tsx';
 export { PageTabs } from './page-tabs/page-tabs.tsx';
 export type {
@@ -158,13 +158,14 @@ export type { ProgressBarProps } from './progress-bar/progress-bar.tsx';
 export { ProgressBar } from './progress-bar/progress-bar.tsx';
 export type { ProseProps } from './prose/prose.tsx';
 export { Prose } from './prose/prose.tsx';
+export type { RadioCardProps } from './radio-group/radio-card.tsx';
+export { RadioCard } from './radio-group/radio-card.tsx';
 export type {
-  RadioCardProps,
   RadioGroupColumns,
   RadioGroupProps,
   RadioRowProps,
 } from './radio-group/radio-group.tsx';
-export { RadioCard, RadioGroup, RadioRow } from './radio-group/radio-group.tsx';
+export { RadioGroup, RadioRow } from './radio-group/radio-group.tsx';
 export type { SearchAnswerProps, SearchSource } from './search-bar/search-answer.tsx';
 export { SearchAnswer } from './search-bar/search-answer.tsx';
 export type {

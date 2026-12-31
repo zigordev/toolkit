@@ -107,7 +107,10 @@ async function expectLegend(group: HTMLElement) {
   await expect(style.color).toBe(tokenColour('--ds-color-fg-default'));
   await expect(style.fontSize).toBe(tokenValue('font-size', '--ds-font-size-sm'));
   await expect(style.fontWeight).toBe(tokenValue('font-weight', '--ds-font-weight-medium'));
+  await expect(getComputedStyle(group).display).toBe('flow-root');
+  await expect(style.cssFloat).toBe('inline-start');
   await expect(box(legend).left).toBe(box(group).left);
+  await expect(box(legend).width).toBe(box(group).width);
   await expect(box(optionsOf(group)).top).toBeCloseTo(box(legend).bottom + 4, 0);
 }
 

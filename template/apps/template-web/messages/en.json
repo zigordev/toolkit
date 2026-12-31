@@ -1,6 +1,7 @@
 {
   "app": {
     "name": "Template",
+    "pageTitle": "{page} — {product}",
     "home": "Template, the start page",
     "skipToContent": "Skip to content",
     "madeBy": "Made by <link>zigordev</link>"
@@ -40,12 +41,6 @@
     "pictureTrain": "Book the train to Bilbao",
     "pictureCoffee": "Buy coffee",
     "pictureDentist": "Call the dentist"
-  },
-  "home": {
-    "title": "Template",
-    "apiDown": "The API does not answer.",
-    "account": "Your account",
-    "notes": "Your notes"
   },
   "problems": {
     "wrongCredentials": "The email or the password is wrong.",
@@ -132,6 +127,11 @@
     "delete": "Delete my account",
     "deleteAsked": "Check your inbox: a link there deletes your account.",
     "deleteFailed": "The request failed."
+  },
+  "phone": {
+    "pictureBooks": "Return the books",
+    "picturePlants": "Water the plants",
+    "signUpSent": "Check your inbox: a link there confirms your address. Then come back here and sign in."
   },
   "push": {
     "title": "Notifications",
