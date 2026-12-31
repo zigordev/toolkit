@@ -36,8 +36,14 @@
     transition: background-color var(--ds-duration-fast) var(--ds-easing-standard);
   }
 
-  .ds-group-switcher__row:hover {
+  .ds-group-switcher__row:active {
     background-color: var(--ds-color-bg-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-group-switcher__row:hover {
+      background-color: var(--ds-color-bg-hover);
+    }
   }
 
   .ds-group-switcher__row[aria-current="true"] {

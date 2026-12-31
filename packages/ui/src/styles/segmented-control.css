@@ -42,8 +42,14 @@
     transition-timing-function: var(--ds-easing-standard);
   }
 
-  .ds-segment:hover {
+  .ds-segment:active {
     color: var(--ds-color-fg-default);
+  }
+
+  @media (hover: hover) {
+    .ds-segment:hover {
+      color: var(--ds-color-fg-default);
+    }
   }
 
   .ds-segment:focus-visible {

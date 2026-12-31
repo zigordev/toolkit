@@ -60,12 +60,22 @@
     }
   }
 
-  :is(a, button, label).ds-list-row:hover {
+  :is(a, button, label).ds-list-row:active {
     background-color: var(--ds-color-bg-hover);
   }
 
-  :is(a, button, label).ds-list-row[aria-current="true"]:hover {
+  :is(a, button, label).ds-list-row[aria-current="true"]:active {
     background-color: var(--ds-color-accent-soft-hover);
+  }
+
+  @media (hover: hover) {
+    :is(a, button, label).ds-list-row:hover {
+      background-color: var(--ds-color-bg-hover);
+    }
+
+    :is(a, button, label).ds-list-row[aria-current="true"]:hover {
+      background-color: var(--ds-color-accent-soft-hover);
+    }
   }
 
   .ds-list-row__position {
@@ -124,8 +134,14 @@
     cursor: not-allowed;
   }
 
-  label.ds-list-row:has(:disabled):hover {
+  label.ds-list-row:has(:disabled):active {
     background-color: transparent;
+  }
+
+  @media (hover: hover) {
+    label.ds-list-row:has(:disabled):hover {
+      background-color: transparent;
+    }
   }
 
   label.ds-list-row:has(:disabled) .ds-list-row__detail {

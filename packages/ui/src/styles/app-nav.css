@@ -84,8 +84,14 @@
     white-space: nowrap;
   }
 
-  .ds-app-nav__link:hover .ds-app-nav__indicator {
+  .ds-app-nav__link:active .ds-app-nav__indicator {
     background-color: var(--ds-color-bg-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-app-nav__link:hover .ds-app-nav__indicator {
+      background-color: var(--ds-color-bg-hover);
+    }
   }
 
   .ds-app-nav__link:is([aria-current="page"], [aria-current="location"]) {

@@ -42,7 +42,7 @@ export type TableCellProps = Omit<ComponentPropsWithRef<'td'>, 'className' | 'sc
 
 export function Table({ caption, layout = 'scroll', className, children, ...props }: TableProps) {
   return (
-    <section
+    <figure
       className={classNames('ds-table', className)}
       data-layout={layout}
       aria-label={caption}
@@ -53,7 +53,7 @@ export function Table({ caption, layout = 'scroll', className, children, ...prop
         <caption className="ds-table__caption">{caption}</caption>
         {children}
       </table>
-    </section>
+    </figure>
   );
 }
 

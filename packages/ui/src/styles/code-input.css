@@ -56,8 +56,14 @@
     outline: none;
   }
 
-  .ds-code-input__control:hover ~ .ds-code-input__box {
+  .ds-code-input__control:active ~ .ds-code-input__box {
     background-color: var(--ds-color-bg-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-code-input__control:hover ~ .ds-code-input__box {
+      background-color: var(--ds-color-bg-hover);
+    }
   }
 
   .ds-code-input__control:focus-visible ~ .ds-code-input__box {

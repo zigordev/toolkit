@@ -79,6 +79,7 @@ Around the patterns:
 - The page's content sits `space-4` from the edges, with `space-2` between the cards of a list and more between groups.
 - Numbers keep the default text colour. A state is said by a pill, never by colouring the number alone.
 - Content has no shadows. A shadow belongs to what floats over the page: a menu, a dialog, a drawer. The one exception is the app picture on a site's first page, because it draws a window.
+- A row, a button or a place takes a soft tint while a mouse is over it, and the same tint while a finger presses it. After a tap the tint goes away. The muted grey reads at 4.5:1 or better on the tint too.
 - A list, a card or a search with nothing to show uses the empty state. It says what is missing and what will show there, and offers the action that adds the first entry.
 - Every token is a role, so each product's colours and both modes come with no extra work. The soft fills and their text colours are built to read at 4.6:1 or better, the generator's rule in [`@zigordev/tokens`](../../packages/tokens/README.md).
 - An email follows the look too: the logo and the product's name above one card, which holds a bold title, a text and at most one solid button, in the product's light colours. [`@zigordev/email`](../../packages/email/README.md) draws it and shows a picture.
