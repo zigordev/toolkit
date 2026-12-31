@@ -521,14 +521,20 @@ Each `Dockerfile` has two stages on the same Node.js image.
 1. **The build stage** installs pnpm at the version that `package.json` pins, installs from the lockfile, compiles the shared packages, and then runs `pnpm deploy --prod`. That command writes one self-contained folder: the app with its production dependencies only.
 2. **The final stage** takes the current Alpine packages, removes npm, copies that folder in, and switches to the user `node`.
 
+The API's `pnpm deploy` has one more option, `--no-optional`. It leaves out the optional packages: those that a library can use and works without. The reason is Better Auth, which sign-in is built on. It can work with Next.js and React, and names both as packages that it uses when they are there. Both apps share one lockfile, and the web app brings Next.js into it, so pnpm ties that Next.js to the API's Better Auth too. Without the option, `pnpm deploy` copies it into the API's image, where nothing loads it. In a product with sign-in, measured on 2026-12-31, the API's image went from 195 MB to 89 MB as stored and sent.
+
+What else the option leaves out, the API does not miss today. The Kafka client counts its checksums in WebAssembly instead of native code, and does not get its own reader for Protobuf, which our events do not use. But a library that brings its native part as an optional package, such as sharp, which resizes pictures, works on the laptop and not in the image. [Record 0109](../docs/adr/0109-the-image-of-an-api-leaves-out-optional-packages.md) says what to do then. The web app's `pnpm deploy` does not have the option, because Next.js brings its compiler as an optional package.
+
+In toolkit, the API's image held no Next.js without the option either, because the packages are linked here and do not come from npm. So the contract test looks for it in the images of every product.
+
 The web app's build stage has one more step. Next.js keeps a few modules outside its bundle, such as the logger, and links to them from `.next/node_modules` by a path relative to where it was built. So the web app is built inside a deployed copy of itself, where those paths are the ones the image has.
 
 Inside that copy the build script runs through Node.js itself, with `node --run build`, and not through pnpm. pnpm installs a folder once more before it runs a script there, and the copy does not carry this repo's settings. In a product, where our own packages come from npm, that second install failed for a day after each of our releases: the copy did not know that `@zigordev/*` is exempt from pnpm's one-day wait. `pnpm deploy` has already installed the copy, under the settings of the repo, so nothing is skipped.
 
 | Image          | Size as stored and sent | Built for |
 | -------------- | ----------------------- | --------- |
-| `template-api` | 79 MB                   | arm64     |
-| `template-web` | 167 MB                  | arm64     |
+| `template-api` | 87 MB                   | arm64     |
+| `template-web` | 206 MB                  | arm64     |
 
 ## How it reaches production
 
