@@ -45,7 +45,9 @@ export function Avatar({
       style={styles.avatar}
       {...(testID === undefined ? {} : { testID })}
     >
-      <Text style={styles.initials}>{initials ?? initialsOf(name)}</Text>
+      <Text allowFontScaling={false} style={styles.initials}>
+        {initials ?? initialsOf(name)}
+      </Text>
       {src ? <Image source={{ uri: src }} style={styles.photo} /> : null}
     </View>
   );

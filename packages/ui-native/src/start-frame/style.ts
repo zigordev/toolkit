@@ -47,7 +47,7 @@ export function startFrameStyles(tokens: NativeTokens, look: StartFrameLook): St
       alignItems: 'center',
       justifyContent: 'center',
       maxWidth: '100%',
-      height: headerHeight(look.os),
+      minHeight: headerHeight(look.os),
       marginBottom: 'auto',
       paddingHorizontal: side,
     },

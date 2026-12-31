@@ -3,7 +3,7 @@ import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTokens } from '../theme.native.tsx';
 import { written, writtenHeading } from '../written.native.tsx';
-import { balanced } from '../written.ts';
+import { balanced, frontTitle } from '../written.ts';
 import { startFrameStyles } from './style.ts';
 
 export interface StartFrameProps {
@@ -32,7 +32,7 @@ export function StartFrame({ title, logo, media, description, actions, testID }:
       </View>
       <View style={styles.text}>
         <View style={styles.words}>
-          {writtenHeading(title, styles.title, balanced)}
+          {writtenHeading(title, styles.title, frontTitle)}
           {description ? written(description, styles.description, balanced) : null}
         </View>
         {actions ? <View style={styles.actions}>{actions}</View> : null}
