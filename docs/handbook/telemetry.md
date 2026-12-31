@@ -80,7 +80,7 @@ An app has one name, `<product>-<part>`, such as `template-api`. Its folder, its
 | An event is named `area.what_happened`      | Dashboards and alerts search for the name, so it never changes its meaning                                            | The code that writes it. `service.started` and `service.stopping` come ready                                                                                                                                                                                             |
 | A level means the same in every app         | `error`: a person should look. `warn`: handled. `info`: life and business events                                      | The code that writes it                                                                                                                                                                                                                                                  |
 | A metric's labels hold few, fixed values    | A route pattern makes one series. A raw path, an id or an email makes one per visitor                                 | `nameRoute` gives the pattern. A request that matches no route gets no name                                                                                                                                                                                              |
-| Nothing identifies a visitor                | Telemetry is kept for weeks, and read by people who never needed the visitor's data                                   | `@zigordev/otel` strips the address, the user agent and the query string, and writes a failed database query's values as `[redacted]`. Promises 4 and 5 of the contract test                                                                                             |
+| Nothing identifies a visitor                | Telemetry is kept for weeks, and read by people who never needed the visitor's data                                   | `@zigordev/otel` strips the address, the user agent and the query string, and writes the token in a link for a new password as `:token` and a failed database query's values as `[redacted]`. Promises 4 and 5 of the contract test                                      |
 | A probe leaves no trace                     | A health check every ten seconds would bury the real requests                                                         | `@zigordev/otel` skips `/health`, `/favicon.ico` and `/_next/static/`                                                                                                                                                                                                    |
 | Background work starts no trace             | A timer that polls would fill the store                                                                               | A query or an outgoing call gets a span only inside another span                                                                                                                                                                                                         |
 | A monthly budget is a gauge of its own      | One rule warns the owner before any budget runs out, with no rule per product                                         | A gauge named `<product>.<area>.budget_spent`, with no unit, from 0 when nothing is spent to 1 once the budget is spent, and the attribute `budget` that names it, as the CV's `cv.ask.budget_spent`. Platform's alert "A budget is nearly spent" reads every such gauge |
@@ -142,17 +142,19 @@ Later steps added the alert rules of the pieces they watch, such as an app that 
 
 ## How to use it, with one worked example
 
-The worked example follows one request of the product template through all three kinds. Start the shared services and the template first, as [The laptop platform](the-laptop-platform.md) says. Then open `http://template.localhost` once, and `http://grafana.localhost`.
+The worked example follows one request of the product template through all three kinds. Start the shared services and the template first, as [The laptop platform](the-laptop-platform.md) says. Then open `http://template.localhost/api/v1/hello` once, and `http://grafana.localhost`.
 
-| In Grafana                         | Ask                                                                                                           | What shows                                                                                                    |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Explore, with Tempo                | `{ resource.service.name = "template-web" && name = "GET /" }`                                                | The page as a trace. Open it: the page in `template-web`, its call, and `GET /api/v1/hello` in `template-api` |
-| Explore, with Loki                 | `{service_name="template-api"} \| json \| event="greeting.sent"`                                              | The API's line for that greeting, with a link named Trace that opens the same trace                           |
-| Explore, with Prometheus           | `sum by (http_route) (increase(http_server_request_duration_seconds_count{service_name="template-api"}[1h]))` | How many requests each route of the API answered in the last hour                                             |
-| Explore, with Prometheus           | `template_greetings_total`                                                                                    | The API's own counter of greetings                                                                            |
-| Dashboards, folder `zigordev`, App | Pick `template-api` at the top                                                                                | The same numbers as panels, and the events below them                                                         |
+| In Grafana                         | Ask                                                                                                           | What shows                                                                          |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Explore, with Tempo                | `{ resource.service.name = "template-api" && name = "GET /api/v1/hello" }`                                    | The request as a trace                                                              |
+| Explore, with Loki                 | `{service_name="template-api"} \| json \| event="greeting.sent"`                                              | The API's line for that greeting, with a link named Trace that opens the same trace |
+| Explore, with Prometheus           | `sum by (http_route) (increase(http_server_request_duration_seconds_count{service_name="template-api"}[1h]))` | How many requests each route of the API answered in the last hour                   |
+| Explore, with Prometheus           | `template_greetings_total`                                                                                    | The API's own counter of greetings                                                  |
+| Dashboards, folder `zigordev`, App | Pick `template-api` at the top                                                                                | The same numbers as panels, and the events below them                               |
 
 Metrics arrive once a minute, so a number shows up to a minute after its request.
+
+A page that asks the API shows both apps in one trace. Sign in, open `http://template.localhost/notes`, and ask Tempo for `{ resource.service.name = "template-web" && name = "GET /[locale]/notes" } && { resource.service.name = "template-api" }`. The trace holds the page in `template-web`, its calls, and the API's routes with their database queries in `template-api`. The second half of the query leaves out the traces of a page that the browser only fetched ahead, which ask the API nothing.
 
 In code, the template's API writes that line and counts that greeting in two lines of its route:
 
@@ -173,15 +175,15 @@ A new event follows the same pattern: pick a name of the form `area.what_happene
 
 ## How to check that it works, and what to do when it does not
 
-| Try this                                                     | What must happen                                                        |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| Open `http://template.localhost`, then search Tempo as above | One trace holds spans of both apps                                      |
-| Open the API's line of that request in Loki                  | The line has a `traceId`, and its link opens the same trace             |
-| Open `http://template.localhost/health` a few times          | No trace appears for it                                                 |
-| Open `http://template.localhost/?email=ada@example.com`      | The page's span has the path `/`, and no span or line holds the email   |
-| In the App dashboard, pick `template-web`                    | Its version reads `local`, and its requests show within a minute        |
-| Run `pnpm check:contract` in the folder `template`           | Promises 4 and 5 say `kept` for both apps                               |
-| `docker logs template-template-web-1`                        | Every line is JSON, the lines that Next.js prints as it starts included |
+| Try this                                                                    | What must happen                                                        |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Sign in, open `http://template.localhost/notes`, then search Tempo as above | One trace holds spans of both apps                                      |
+| Open the API's line of that request in Loki                                 | The line has a `traceId`, and its link opens the same trace             |
+| Open `http://template.localhost/health` a few times                         | No trace appears for it                                                 |
+| Open `http://template.localhost/?email=ada@example.com`                     | The page's span has the path `/`, and no span or line holds the email   |
+| In the App dashboard, pick `template-web`                                   | Its version reads `local`, and its requests show within a minute        |
+| Run `pnpm check:contract` in the folder `template`                          | Promises 4 and 5 say `kept` for both apps                               |
+| `docker logs template-template-web-1`                                       | Every line is JSON, the lines that Next.js prints as it starts included |
 
 | What you see                                                      | What it means                                                       | What to do                                                                                                     |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |

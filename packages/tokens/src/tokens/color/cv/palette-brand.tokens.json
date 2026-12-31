@@ -338,9 +338,9 @@
             "$type": "color",
             "$value": {
               "colorSpace": "oklch",
-              "components": [0.535, 0.0108, 264],
+              "components": [0.52, 0.0108, 264],
               "alpha": 1,
-              "hex": "#6a6d74"
+              "hex": "#66696f"
             }
           },
           "12": {
@@ -457,9 +457,9 @@
             "$type": "color",
             "$value": {
               "colorSpace": "oklch",
-              "components": [0.6475, 0.0086, 264],
+              "components": [0.6725, 0.0086, 264],
               "alpha": 1,
-              "hex": "#8c8e94"
+              "hex": "#93969b"
             }
           },
           "12": {

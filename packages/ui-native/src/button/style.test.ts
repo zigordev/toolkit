@@ -98,6 +98,10 @@ describe('buttonStyles', () => {
     }
   );
 
+  it('keeps words that need a second line inside the button, and centres them', () => {
+    expect(buttonStyles(light, base).label).toMatchObject({ flexShrink: 1, textAlign: 'center' });
+  });
+
   it('keeps the look of the button while its touch grows', () => {
     const small = buttonStyles(light, { ...base, size: 'sm' });
 

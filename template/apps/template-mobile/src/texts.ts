@@ -1,17 +1,23 @@
-import { noteLength } from './forms';
+import { noteLength, passwordLength } from './forms';
+import type { GoogleProblem } from './google';
 import type { Problem } from './sign-in';
 
 type TextKey =
   | 'fields.required'
   | 'fields.email'
   | 'fields.invalid'
+  | 'fields.tooShort'
   | 'fields.tooLong'
   | 'problems.wrongCredentials'
   | 'problems.notVerified'
   | 'problems.wrongCode'
-  | 'problems.tooMany';
+  | 'problems.tooMany'
+  | 'signIn.failed'
+  | 'signIn.googleFailed';
 
-export type Translate = (key: TextKey, values?: { readonly max: number }) => string;
+type Limit = { readonly min: number } | { readonly max: number };
+
+export type Translate = (key: TextKey, values?: Limit) => string;
 
 export function fieldText(t: Translate, problem: string | undefined): string | undefined {
   switch (problem) {
@@ -21,6 +27,10 @@ export function fieldText(t: Translate, problem: string | undefined): string | u
       return t('fields.required');
     case 'email':
       return t('fields.email');
+    case 'password-too-short':
+      return t('fields.tooShort', { min: passwordLength.shortest });
+    case 'password-too-long':
+      return t('fields.tooLong', { max: passwordLength.longest });
     case 'title-too-long':
       return t('fields.tooLong', { max: noteLength.title });
     case 'body-too-long':
@@ -43,4 +53,10 @@ export function problemText(t: Translate, problem: Problem, failed: string): str
     case 'failed':
       return failed;
   }
+}
+
+export function googleText(t: Translate, problem: GoogleProblem): string {
+  return problem === 'unavailable'
+    ? t('signIn.googleFailed')
+    : problemText(t, problem, t('signIn.failed'));
 }

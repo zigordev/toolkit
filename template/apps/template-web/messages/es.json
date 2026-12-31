@@ -1,8 +1,10 @@
 {
   "app": {
     "name": "Template",
+    "pageTitle": "{page} — {product}",
     "home": "Template, la página de inicio",
-    "skipToContent": "Saltar al contenido"
+    "skipToContent": "Saltar al contenido",
+    "madeBy": "Hecho por <link>zigordev</link>"
   },
   "language": {
     "label": "Idioma",
@@ -11,7 +13,6 @@
   },
   "nav": {
     "label": "Principal",
-    "home": "Inicio",
     "notes": "Notas",
     "account": "Cuenta",
     "breadcrumbs": "Ruta de navegación"
@@ -24,11 +25,22 @@
     "dark": "Oscuro",
     "settings": "Ajustes de la cuenta"
   },
-  "home": {
-    "title": "Template",
-    "apiDown": "La API no contesta.",
-    "account": "Tu cuenta",
-    "notes": "Tus notas"
+  "front": {
+    "label": "Para todo lo que no puedes olvidar",
+    "title": "Apúntalo y encuéntralo.",
+    "description": "Todas tus notas en una lista. Búscalas, márcalas como hechas y ve cada cambio al momento en todos tus dispositivos.",
+    "signUp": "Crear una cuenta",
+    "signIn": "Entrar",
+    "writeTitle": "Apúntalo",
+    "writeText": "Basta con un título. Añade los detalles cuando los tengas.",
+    "findTitle": "Encuéntralo",
+    "findText": "Busca en los títulos o muestra solo lo que sigue abierto.",
+    "liveTitle": "Igual en todas partes",
+    "liveText": "Un cambio en el móvil se ve al momento en el ordenador.",
+    "pictureLabel": "Una lista de notas, como ejemplo",
+    "pictureTrain": "Reservar el tren a Bilbao",
+    "pictureCoffee": "Comprar café",
+    "pictureDentist": "Llamar al dentista"
   },
   "problems": {
     "wrongCredentials": "El correo o la contraseña no son correctos.",
@@ -38,19 +50,23 @@
   },
   "signIn": {
     "title": "Entrar",
+    "heading": "Entra en {product}",
     "email": "Correo",
     "password": "Contraseña",
+    "forgot": "¿Has olvidado tu contraseña?",
     "submit": "Entrar",
     "google": "Continuar con Google",
     "passkey": "Entrar con una llave de acceso",
+    "or": "o",
     "failed": "No se ha podido entrar. Vuelve a intentarlo.",
     "googleFailed": "Entrar con Google no está disponible.",
     "passkeyFailed": "La llave de acceso no te ha dejado entrar.",
     "noAccount": "¿Aún no tienes cuenta?",
-    "signUp": "Crear una cuenta"
+    "signUp": "Crea una"
   },
   "signUp": {
     "title": "Crear una cuenta",
+    "or": "o",
     "name": "Nombre",
     "email": "Correo",
     "password": "Contraseña",
@@ -58,8 +74,29 @@
     "sent": "Revisa tu bandeja de entrada: un enlace confirma tu dirección y te deja dentro.",
     "failed": "No se ha podido crear la cuenta.",
     "haveAccount": "¿Ya tienes cuenta?",
-    "signIn": "Entrar",
+    "signIn": "Entra",
     "passwordHint": "De {min} a {max} caracteres."
+  },
+  "forgotPassword": {
+    "title": "¿Has olvidado tu contraseña?",
+    "about": "Escribe la dirección de correo de tu cuenta. Allí llegará un enlace para elegir una contraseña nueva.",
+    "email": "Correo",
+    "submit": "Enviar el enlace",
+    "sent": "Si esa dirección tiene cuenta, el enlace ya va de camino. Funciona durante una hora.",
+    "failed": "No se ha podido enviar el enlace.",
+    "remembered": "¿Te has acordado?",
+    "signIn": "Entra"
+  },
+  "resetPassword": {
+    "title": "Elige una contraseña nueva",
+    "password": "Contraseña nueva",
+    "passwordHint": "De {min} a {max} caracteres.",
+    "submit": "Guardar la contraseña",
+    "changed": "Tu contraseña ha cambiado, y tu sesión se ha cerrado en todos los dispositivos.",
+    "signIn": "Entrar",
+    "failed": "No se ha podido guardar la contraseña.",
+    "oldLink": "Este enlace no funciona. Cada enlace sirve una sola vez, durante una hora.",
+    "newLink": "Pedir otro enlace"
   },
   "twoFactor": {
     "title": "Tu código de autenticación",
@@ -90,6 +127,11 @@
     "delete": "Borrar mi cuenta",
     "deleteAsked": "Revisa tu bandeja de entrada: un enlace borra tu cuenta.",
     "deleteFailed": "La petición ha fallado."
+  },
+  "phone": {
+    "pictureBooks": "Devolver los libros",
+    "picturePlants": "Regar las plantas",
+    "signUpSent": "Revisa tu bandeja de entrada: un enlace confirma tu dirección. Después vuelve aquí y entra."
   },
   "push": {
     "title": "Notificaciones",

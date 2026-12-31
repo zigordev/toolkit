@@ -42,6 +42,7 @@
   }
 
   .ds-checkbox-group {
+    display: flow-root;
     min-inline-size: 0;
     margin: 0;
     padding: 0;
@@ -49,6 +50,8 @@
   }
 
   .ds-checkbox-group__label {
+    float: inline-start;
+    inline-size: 100%;
     margin-block-end: var(--ds-space-1);
     padding: 0;
     color: var(--ds-color-fg-default);
@@ -58,6 +61,7 @@
   }
 
   .ds-checkbox-group__options {
+    clear: both;
     display: grid;
     gap: var(--ds-space-4);
     min-inline-size: 0;

@@ -4,13 +4,15 @@ import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
 const floor = 90;
+const tests = ['src/**/*.client.test.tsx'];
 
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   plugins: [react()],
+  optimizeDeps: { entries: tests },
   test: {
     name: 'template-web:browser',
-    include: ['src/**/*.client.test.tsx'],
+    include: tests,
     setupFiles: ['./vitest.browser.setup.ts'],
     browser: {
       enabled: true,

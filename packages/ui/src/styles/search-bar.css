@@ -143,16 +143,29 @@
     background-color: var(--ds-color-accent-soft);
   }
 
-  .ds-search-bar__item[data-ask]:is([data-highlighted], :hover) {
+  .ds-search-bar__item[data-ask]:active,
+  .ds-search-bar__item[data-ask][data-highlighted] {
     background-color: var(--ds-color-accent-soft-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-search-bar__item[data-ask]:hover {
+      background-color: var(--ds-color-accent-soft-hover);
+    }
   }
 
   .ds-search-bar__item[data-ask] .ds-command-palette__item-icon {
     color: var(--ds-color-accent-text);
   }
 
-  .ds-search-bar__item:not([data-highlighted], [data-ask]):hover {
+  .ds-search-bar__item:not([data-highlighted], [data-ask]):active {
     background-color: var(--ds-color-bg-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-search-bar__item:not([data-highlighted], [data-ask]):hover {
+      background-color: var(--ds-color-bg-hover);
+    }
   }
 
   .ds-search-bar__text {

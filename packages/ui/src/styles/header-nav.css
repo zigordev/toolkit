@@ -42,9 +42,16 @@
     transition-timing-function: var(--ds-easing-standard);
   }
 
-  .ds-header-nav__link:hover {
+  .ds-header-nav__link:active {
     background-color: var(--ds-color-bg-hover);
     color: var(--ds-color-fg-default);
+  }
+
+  @media (hover: hover) {
+    .ds-header-nav__link:hover {
+      background-color: var(--ds-color-bg-hover);
+      color: var(--ds-color-fg-default);
+    }
   }
 
   .ds-header-nav__link:focus-visible {
@@ -57,8 +64,14 @@
     font-weight: var(--ds-font-weight-semibold);
   }
 
-  .ds-header-nav__link:is([aria-current="page"], [aria-current="location"]):hover {
+  .ds-header-nav__link:is([aria-current="page"], [aria-current="location"]):active {
     background-color: var(--ds-color-accent-soft-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-header-nav__link:is([aria-current="page"], [aria-current="location"]):hover {
+      background-color: var(--ds-color-accent-soft-hover);
+    }
   }
 
   @media (pointer: coarse) {
@@ -253,8 +266,14 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  .ds-menu-sheet__link:hover {
+  .ds-menu-sheet__link:active {
     background-color: var(--ds-color-bg-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-menu-sheet__link:hover {
+      background-color: var(--ds-color-bg-hover);
+    }
   }
 
   .ds-menu-sheet__link:focus-visible {

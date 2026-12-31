@@ -38,7 +38,7 @@ Without this package, every service would write those parts again, and each copy
 3. The API accepts JSON only. A body in plain text gets 415.
 4. One error handler and one not-found handler write every error as an RFC 9457 problem, with the media type `application/problem+json`.
 5. Every request is named by its route pattern, such as `/api/v1/notes/:noteId`, for the traces and the duration metric. A raw path never becomes a label.
-6. Each client may make 300 calls a minute, unless the app sets `rateLimit`. A client over the limit gets 429. The health route is never limited.
+6. Each client may make 3,000 calls a minute, unless the app sets `rateLimit`. A client over the limit gets 429. The health route is never limited.
 7. Every route needs a signed-in caller unless it says `config: { public: true }`. The check runs after the rate limit and before the body is read, so failed attempts count, and a large body from a stranger is never parsed. A route that matches nothing answers 404 to everyone.
 8. The OpenAPI 3.1 document is at `/api/v1/openapi.json`, and Swagger UI shows it at `/api/v1/docs`. Both are public.
 9. `GET /health` answers at the root, outside any prefix.
@@ -89,12 +89,16 @@ A feature adds its own codes, named `area.what`, such as `note.not_found`.
 
 `@fastify/rate-limit` counts each client's calls in memory, in a window of one minute. The owner chose it on 2026-11-23: every API limits its clients itself, and nothing is limited at Cloudflare's edge.
 
+The limit is 3,000 calls a minute, because everybody in an office or behind one home router has the same address, and one page makes several calls. [Record 0111](../../docs/adr/0111-one-address-may-make-3000-calls-a-minute.md) holds the measurements behind it.
+
 A client is counted under one address, found in this order:
 
 1. **`CF-Connecting-IP`**, when the request has it. In production the only way into the host is the Cloudflare Tunnel, and no port is open, so this header can only come from Cloudflare, which sets it to the visitor's address. A visitor cannot forge it.
-2. **The address the proxy forwards.** On the laptop the header is absent, and the request comes through Traefik. Fastify trusts exactly one hop: the address that Traefik puts last in `X-Forwarded-For`, and only when the request reaches the app from a private address, which is where the containers of the platform live. An address that a client put in front of it is ignored, and so is the header of a request that does not come from a container.
+2. **The address the proxy forwards.** On the laptop the header is absent, and the request comes through Traefik. Fastify trusts exactly one hop: the address that Traefik puts last in `X-Forwarded-For`, and only when the request reaches the app from a private address, which is where the containers of the platform live. An address that a client put in front of it is ignored, and so is the header of a request that does not come from a container. In production this is nobody's own address: Traefik writes the tunnel's there, the same for every visitor.
 
 IPv6 addresses of one network of 64 count as one client, because one visitor holds a whole such network. A service that calls another one inside the host is counted under its container's address.
+
+A web app's server is the exception, because it asks the API on behalf of one visitor, for the page it is making. It passes on that visitor's `CF-Connecting-IP` and `X-Forwarded-For`, beside their cookie, so the call counts for them, as one from their browser does. [`@zigordev/auth`](../auth/README.md) sends the three with the call that asks who is signed in, and its `visitorHeaders()` gives them to a product's own calls. A call that leaves the addresses out counts for the web app's container, so together with the calls of every other visitor.
 
 A route that must stay rare for each person, such as one that sends them a message, adds a limit of its own with `limitEachCaller`. It runs as the route's `preHandler`, after the sign-in check, and counts each signed-in caller by its id, or a caller with no sign-in by its address. The limit for each address stays in force on the route too, so a stranger who fails to sign in still uses up that one. Its counts are kept apart from every other limit's, in memory like them.
 
@@ -177,6 +181,15 @@ stopOnSignals(await serve(app, { port: 3000, host: '0.0.0.0', logger }));
 ```
 
 The package needs `fastify`, `zod` and `@zigordev/otel` beside it, at the versions the app itself uses.
+
+Until `@fastify/static` asks for `glob` 15, a repo also needs this line under `overrides` in its `pnpm-workspace.yaml`. Swagger UI brings `glob` 14 through `@fastify/static`, with two known flaws that no 14.x fixes, and the Dependencies job fails a pull request that adds it. [The overrides in force](../../docs/handbook/dependency-updates.md#the-overrides-in-force) names the flaws:
+
+```yaml
+overrides:
+  "@fastify/static>glob": 15.0.20
+```
+
+The docs page serves the same files with it, because `@fastify/static` calls `glob` only with `wildcard: false`, and Swagger UI keeps the default. `glob` 15 is a new major version, first released on 2026-11-30.
 
 ### The contract
 

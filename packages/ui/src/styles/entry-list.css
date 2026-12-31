@@ -61,10 +61,18 @@
     content: "";
   }
 
-  .ds-entry__title a:hover {
+  .ds-entry__title a:active {
     text-decoration-line: underline;
     text-decoration-thickness: var(--ds-font-underline-thickness);
     text-underline-offset: var(--ds-font-underline-offset);
+  }
+
+  @media (hover: hover) {
+    .ds-entry__title a:hover {
+      text-decoration-line: underline;
+      text-decoration-thickness: var(--ds-font-underline-thickness);
+      text-underline-offset: var(--ds-font-underline-offset);
+    }
   }
 
   .ds-entry__title a:focus-visible {

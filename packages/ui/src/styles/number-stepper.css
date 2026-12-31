@@ -74,8 +74,14 @@
     color: var(--ds-color-fg-disabled);
   }
 
-  .ds-number-stepper__input:read-write:hover {
+  .ds-number-stepper__input:read-write:active {
     background-color: var(--ds-color-bg-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-number-stepper__input:read-write:hover {
+      background-color: var(--ds-color-bg-hover);
+    }
   }
 
   .ds-number-stepper[data-size="sm"] .ds-number-stepper__input {

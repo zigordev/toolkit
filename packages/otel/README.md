@@ -90,13 +90,14 @@ Every span and every metric says who sent it, and nothing more. The start names 
 - **Background work starts no trace.** A query or an outgoing request gets a span only inside another span, so a timer that polls does not fill the store. A background task that is worth a trace starts its own span.
 - **Every trace is kept.** Nothing is sampled, so `OTEL_TRACES_SAMPLER` is not read.
 - **Nothing identifies a visitor.** Before a span leaves the service, it loses the visitor's address, the user agent and the query string. A web address keeps only what comes before its `?`.
+- **No link's token reaches a trace.** The link for a new password carries its token in the path, so a span writes that part as `:token`. Every other link of `@zigordev/auth` carries its token in the query, which a span loses anyway.
 - **A failed query's values stay out of the logs.** Drizzle puts the values of a failed query in its error, after `params:`, and they are often a person's data: a name, an address, a message, a session token. A log line keeps the query and writes the values as `[redacted]`, in the line's `message`, in `error` and in `err`. When the stack holds more than the message, the line leaves the stack out. `@zigordev/auth` writes its errors through `errorFields`, so its lines keep the same rule.
 - **Nothing names the machine or its user.** The facts that go with every span and metric name no host, user, command or path.
 - **Starting twice does nothing.** The second call returns the first one's handle.
 - **A stop never fails over telemetry.** `shutdownTelemetry()` sends what the service still holds. When the agent cannot be reached, it waits until the send gives up, says so in a line at the level `warn`, and returns as usual.
 - **Every line is a JSON line.** What a library prints with `console`, what OpenTelemetry says about itself and what Node.js warns of all become lines of the same shape as the service's own.
 
-The attributes a span loses are `client.address`, `client.port`, `network.peer.address`, `network.peer.port`, `url.query` and `user_agent.original`, and their older names. `url.full`, `http.url` and `http.target` are cut at the query.
+The attributes a span loses are `client.address`, `client.port`, `network.peer.address`, `network.peer.port`, `url.query` and `user_agent.original`, and their older names. `url.full`, `url.path`, `http.url` and `http.target` are cut at the query, and written without the token of a link for a new password.
 
 ### Logs
 

@@ -15,26 +15,32 @@ function read(path: string): unknown {
   return JSON.parse(readFileSync(new URL(path, tokens), 'utf8'));
 }
 
-function aliases(document: unknown, path: string[] = [], found: Record<string, string> = {}) {
+type Value = string | { components: [number, number, number] };
+
+function values(document: unknown, path: string[] = [], found: Record<string, Value> = {}) {
   if (typeof document !== 'object' || document === null) return found;
   const node = document as Record<string, unknown>;
-  if (typeof node.$value === 'string') {
-    found[path.join('.')] = node.$value;
+  if (node.$value !== undefined) {
+    found[path.join('.')] = node.$value as Value;
     return found;
   }
   for (const [key, value] of Object.entries(node)) {
-    if (!key.startsWith('$')) aliases(value, [...path, key], found);
+    if (!key.startsWith('$')) values(value, [...path, key], found);
   }
   return found;
 }
 
-const roles = aliases(read('base/roles.tokens.json'));
+const roles = values(read('base/roles.tokens.json'));
 
 function roleColours(palette: Palette, mode: Mode): (role: string) => Oklch {
   const generated = paletteRamps(palettes[palette]);
-  const all = { ...roles, ...aliases(read(`mode/${mode}.tokens.json`)) };
+  const all = { ...roles, ...values(read(`mode/${mode}.tokens.json`)) };
   const resolve = (name: string): Oklch => {
     const target = all[`color.${name}`] ?? '';
+    if (typeof target === 'object') {
+      const [l, c, h] = target.components;
+      return { l, c, h };
+    }
     const scale = /^\{color\.scale\.([a-z]+)\.(\d+|on)\}$/.exec(target);
     if (scale) {
       const ramp = generated[scale[1] as keyof typeof generated][mode];
@@ -57,6 +63,10 @@ const pairs: [string, string, number][] = [
   ['fg.default', 'bg.hover', text],
   ['fg.muted', 'bg.page', text],
   ['fg.muted', 'bg.raised', text],
+  ['fg.muted', 'bg.sunken', text],
+  ['fg.muted', 'bg.hover', text],
+  ['fg.muted', 'accent.soft', text],
+  ['fg.muted', 'accent.soft-hover', text],
   ['fg.inverse', 'bg.inverse', text],
   ['accent.on', 'accent.solid', text],
   ['accent.on', 'accent.solid-hover', text],
@@ -88,6 +98,10 @@ const pairs: [string, string, number][] = [
   ['accent.line', 'bg.raised', graphic],
   ['focus.ring', 'bg.page', graphic],
   ['focus.ring', 'bg.raised', graphic],
+  ['google.fg', 'google.bg', text],
+  ['google.fg', 'google.bg-hover', text],
+  ['google.border', 'bg.page', graphic],
+  ['google.border', 'bg.raised', graphic],
 ];
 
 const everyPalette: Palette[] = ['default', ...products];

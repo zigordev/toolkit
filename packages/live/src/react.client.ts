@@ -18,6 +18,7 @@ export interface LiveRetry {
 export interface UseLiveUpdatesOptions {
   readonly onChange: (message: ChangeMessage) => void;
   readonly onResync?: () => void;
+  readonly drawnAt?: number;
   readonly url?: string;
   readonly enabled?: boolean;
   readonly retry?: LiveRetry;
@@ -43,6 +44,10 @@ export function useLiveUpdates(options: UseLiveUpdatesOptions): LiveState {
   const resync = useEffectEvent(() => {
     options.onResync?.();
   });
+  const firstAddress = useEffectEvent(() => {
+    const { drawnAt } = options;
+    return drawnAt === undefined ? url : `${url}${url.includes('?') ? '&' : '?'}drawnAt=${drawnAt}`;
+  });
 
   useEffect(() => {
     if (!enabled) {
@@ -53,20 +58,19 @@ export function useLiveUpdates(options: UseLiveUpdatesOptions): LiveState {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let attempt = 0;
     let openedAt: number | undefined;
-    let openedBefore = false;
+    let behind = false;
     let stopped = false;
 
     const connect = (): void => {
       setState('connecting');
-      const next = new EventSource(url);
+      const next = new EventSource(behind ? url : firstAddress());
       source = next;
       next.addEventListener('open', () => {
         openedAt = Date.now();
         setState('open');
-        if (openedBefore) {
+        if (behind) {
           resync();
         }
-        openedBefore = true;
       });
       next.addEventListener(changeEvent, (event) => {
         const message = parseChangeMessage(String(event.data));
@@ -86,6 +90,7 @@ export function useLiveUpdates(options: UseLiveUpdatesOptions): LiveState {
           attempt = 0;
         }
         openedAt = undefined;
+        behind = true;
         setState('connecting');
         timer = setTimeout(connect, nextDelay({ firstMs, maxMs }, attempt, Math.random()));
         attempt += 1;

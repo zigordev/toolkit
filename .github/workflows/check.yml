@@ -164,10 +164,10 @@ jobs:
       - name: Ask whether the changes reach the mobile app
         id: affected
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
           MOBILE_APP: ${{ inputs.mobile-app }}
         run: |
-          pnpm exec zigordev affected --base "$BASE" "$MOBILE_APP" .github/workflows/ci.yml .github/workflows/check.yml > "$RUNNER_TEMP/affected.txt"
+          main=$(git rev-parse --verify 'HEAD^1')
+          pnpm exec zigordev affected --base "$main" "$MOBILE_APP" .github/workflows/ci.yml .github/workflows/check.yml > "$RUNNER_TEMP/affected.txt"
           cat "$RUNNER_TEMP/affected.txt"
           tail -n 1 "$RUNNER_TEMP/affected.txt" >> "$GITHUB_OUTPUT"
 

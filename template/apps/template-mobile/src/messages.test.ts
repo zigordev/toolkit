@@ -3,8 +3,8 @@ import { messages } from './messages';
 
 describe('the messages', () => {
   it('are the web app’s texts, in both languages, with the same keys', () => {
-    expect(messages.en.home.apiDown).toBe('The API does not answer.');
-    expect(messages.es.home.apiDown).toBe('La API no contesta.');
+    expect(messages.en.signIn.title).toBe('Sign in');
+    expect(messages.es.signIn.title).toBe('Entrar');
     expect(Object.keys(messages.es).sort()).toEqual(Object.keys(messages.en).sort());
   });
 });

@@ -38,12 +38,12 @@ The mobile apps' native components cannot read CSS variables, so the same values
 
 The source is a set of JSON files in the format of the W3C's design tokens group, under `src/tokens`:
 
-| Folder            | What it holds                                                                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `base`            | The tokens that do not change with the product or the mode: type, spacing, corners, motion, layout, control sizes and the colour roles           |
-| `color/<product>` | The colour ramps of one product, `default` for the template: its background, its accent and the four states, each with a light and a dark half   |
-| `color/scale-*`   | Which half of each ramp a mode reads                                                                                                             |
-| `mode`            | The surfaces and the elevation of each mode, the accent's lines and sides in a drawing, and the colour of another company's logo: black or white |
+| Folder            | What it holds                                                                                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base`            | The tokens that do not change with the product or the mode: type, spacing, corners, motion, layout, control sizes and the colour roles                                                   |
+| `color/<product>` | The colour ramps of one product, `default` for the template: its background, its accent and the four states, each with a light and a dark half                                           |
+| `color/scale-*`   | Which half of each ramp a mode reads                                                                                                                                                     |
+| `mode`            | The surfaces and the elevation of each mode, the accent's lines and sides in a drawing, the colour of another company's logo, black or white, and the colours of Google's sign-in button |
 
 `resolver.json` says which files form the base, which belong to each product and which to each mode. Terrazzo builds them into `dist/tokens.css`:
 
@@ -57,14 +57,14 @@ Only the tokens that a product or a mode owns are written again, so a radius or 
 
 The colour files under `color/` are generated, never written by hand. Each product has two seeds in `src/palette/seeds.ts`, a background and an accent, as colours in OKLCH, a colour space whose lightness looks even across hues. `pnpm --dir packages/tokens run generate` builds twelve steps per ramp from each seed and writes the files:
 
-| Steps  | Job                              | Placed by                                                                                                                                     |
-| ------ | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 to 3 | Page, raised and sunken surfaces | A fixed lightness curve                                                                                                                       |
-| 4 to 7 | Hover, pressed and border tints  | A fixed lightness curve                                                                                                                       |
-| 8      | Strong border                    | 3.1:1 against the surfaces                                                                                                                    |
-| 9, 10  | Solid fill and its hover         | 4.6:1 with their label, white or near-black                                                                                                   |
-| 11     | Text                             | 4.6:1 against the surfaces, and for the accent and the states also against their own soft fills, so a soft button stays readable when hovered |
-| 12     | Strong text                      | 7.5:1 against the surfaces                                                                                                                    |
+| Steps  | Job                              | Placed by                                                                                                                                              |
+| ------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 to 3 | Page, raised and sunken surfaces | A fixed lightness curve                                                                                                                                |
+| 4 to 7 | Hover, pressed and border tints  | A fixed lightness curve                                                                                                                                |
+| 8      | Strong border                    | 3.1:1 against the surfaces                                                                                                                             |
+| 9, 10  | Solid fill and its hover         | 4.6:1 with their label, white or near-black                                                                                                            |
+| 11     | Text                             | 4.6:1 against the surfaces and against step 4 of its own ramp, so muted text stays readable on a row under the pointer, and a soft button when hovered |
+| 12     | Strong text                      | 7.5:1 against the surfaces                                                                                                                             |
 
 A drawing takes two more roles of the accent, and each mode points them at a step of its own:
 
@@ -74,6 +74,8 @@ A drawing takes two more roles of the accent, and each mode points them at a ste
 So contrast holds by construction. Where an accent sits close to a status colour, that status colour moves for that product: gpool's success is a leaf green, and trading-bot's danger leans toward crimson. The generator does its colour maths itself, with no library, and makes November's colours exactly.
 
 In the dark, steps 1 to 7 of the backgrounds sit on a lighter curve than those of the accents and the states. A soft fill of an accent or a state shows there because of its colour. The CV's graphite starts lower on that curve than the other three, so its pages are closer to black.
+
+Google decides the colours of its sign-in button, so they are the same in every product and follow the mode only: `--ds-color-google-bg`, `--ds-color-google-border` and `--ds-color-google-fg`. A test holds the three to the exact values of [Google's page](https://developers.google.com/identity/branding-guidelines). `--ds-color-google-bg-hover` is the fill under the mouse: the 8% veil that Google's own button tool lays over it, as one flat colour.
 
 ## How to use it
 
@@ -96,7 +98,7 @@ import { themeAttributes } from '@zigordev/tokens';
 <html lang="en" {...{ [themeAttributes.mode]: 'system', [themeAttributes.product]: 'gpool' }}>
 ```
 
-A new product's colours start in toolkit: add its name to `products` in `src/index.ts`, its seeds to `src/palette/seeds.ts`, its context to `src/tokens/resolver.json`, then run `pnpm --dir packages/tokens run generate`. Until a release carries them, the product wears the default ones.
+A new product's colours start in toolkit: add its name to `products` in `src/index.ts`, its seeds to `src/palette/seeds.ts`, its context to `src/tokens/resolver.json`, then run `pnpm --dir packages/tokens run generate`, and `pnpm --dir packages/email run generate` for its emails. Until a release carries them, the product wears the default ones.
 
 ### In a React Native app
 

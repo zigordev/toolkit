@@ -1,7 +1,18 @@
-import { describe, expect, it, vi } from 'vitest';
-import { localPath, type SignInClient, signInWithPassword, signOut, verifyCode } from './sign-in';
+import { createRequire } from 'node:module';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  type AccountClient,
+  localPath,
+  requestPasswordReset,
+  type SignInClient,
+  signInWithPassword,
+  signOut,
+  signUp,
+  verifyCode,
+} from './sign-in';
 import { RequestTimeoutError } from './timeout';
 
+const expo = createRequire(createRequire(import.meta.url).resolve('expo/package.json'));
 const values = { email: 'ada@example.com', password: 'correct horse battery staple' };
 const signedIn = { data: { token: 'session', user: { id: 'ada' } }, error: null };
 
@@ -15,8 +26,12 @@ function clientWith(answer: () => Promise<{ data: unknown; error: unknown }>) {
   return { client, call, backup: client.twoFactor.verifyBackupCode };
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('signInWithPassword', () => {
-  it('signs in with the email and the password', async () => {
+  it('signs in with the email and the password alone, as a page to open next would open a browser', async () => {
     const { client, call } = clientWith(async () => signedIn);
 
     expect(await signInWithPassword(client, values)).toBe('signed-in');
@@ -89,6 +104,60 @@ describe('verifyCode', () => {
   });
 });
 
+describe('signUp', () => {
+  const person = { name: 'Ada', ...values };
+
+  function accountWith(answer: () => Promise<{ data: unknown; error: unknown }>) {
+    const call = vi.fn(answer);
+    return { client: { signUp: { email: call } } as unknown as AccountClient, call };
+  }
+
+  it('asks for the account, with the web page that the link in the email opens', async () => {
+    const { client, call } = accountWith(async () => ({ data: { token: null }, error: null }));
+
+    expect(await signUp(client, person, '/es/notes')).toBe('sent');
+    expect(call).toHaveBeenCalledWith({ ...person, callbackURL: '/es/notes' });
+  });
+
+  it('names what went wrong, and fails plainly when the API gives no answer in time', async () => {
+    const tooMany = accountWith(async () => ({ data: null, error: { status: 429 } }));
+    const silent = accountWith(async () => {
+      throw new RequestTimeoutError(10_000);
+    });
+
+    expect(await signUp(tooMany.client, person, '/notes')).toBe('too-many');
+    expect(await signUp(silent.client, person, '/notes')).toBe('failed');
+  });
+});
+
+describe('requestPasswordReset', () => {
+  function accountWith(answer: () => Promise<{ data: unknown; error: unknown }>) {
+    const call = vi.fn(answer);
+    return { client: { requestPasswordReset: call } as unknown as AccountClient, call };
+  }
+
+  it('asks for the email, with the web page where a new password is chosen', async () => {
+    const { client, call } = accountWith(async () => ({ data: { status: true }, error: null }));
+
+    expect(await requestPasswordReset(client, { email: values.email }, '/reset-password')).toBe(
+      'sent'
+    );
+    expect(call).toHaveBeenCalledWith({ email: values.email, redirectTo: '/reset-password' });
+  });
+
+  it('names what went wrong, and fails plainly when the API gives no answer in time', async () => {
+    const tooMany = accountWith(async () => ({ data: null, error: { status: 429 } }));
+    const silent = accountWith(async () => {
+      throw new RequestTimeoutError(10_000);
+    });
+
+    expect(await requestPasswordReset(tooMany.client, { email: values.email }, '/')).toBe(
+      'too-many'
+    );
+    expect(await requestPasswordReset(silent.client, { email: values.email }, '/')).toBe('failed');
+  });
+});
+
 describe('signOut', () => {
   it('asks the API to end the session', async () => {
     const { client, call } = clientWith(async () => ({ data: { success: true }, error: null }));
@@ -111,7 +180,17 @@ describe('localPath', () => {
   it('goes back to the screen that asked for sign-in, with the web app’s rule', () => {
     expect(localPath('/notes')).toBe('/notes');
     expect(localPath(undefined)).toBe('/account');
-    expect(localPath('//elsewhere.example')).toBe('/account');
-    expect(localPath('https://elsewhere.example')).toBe('/account');
+    expect(localPath('//elsewhere.example')).toBe('/');
+    expect(localPath('https://elsewhere.example')).toBe('/');
+  });
+
+  it('reads an address with the parser that Expo gives the phone, which agrees with a browser', () => {
+    vi.stubGlobal('URL', expo('whatwg-url-minimum').URL);
+
+    expect(localPath('/notes?status=open#top')).toBe('/notes?status=open#top');
+    expect(localPath('/\\elsewhere.example')).toBe('/');
+    expect(localPath('/\t/elsewhere.example')).toBe('/');
+    expect(localPath('/.//elsewhere.example')).toBe('/');
+    expect(localPath(['/notes', '/account'])).toBe('/');
   });
 });

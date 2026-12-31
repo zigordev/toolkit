@@ -57,9 +57,9 @@ Eleven files in four formats, each with its platform's rules, drift apart when t
 
 **Where the apps show it.** The template's two apps show every file, and a product made from it keeps the same wiring:
 
-- The web app's top bar shows the tab icon before the product's name. The shared-link picture needs a full address, so the web app reads its own from `APP_URL`, such as `https://gpool.zigordev.com`, and does not start without it. Its proxy leaves the logo files out, and its image copies `public/`, which holds the email header.
+- The web app shows the tab icon before the product's name, in its top bar and on its front page, and larger above the title of the pages around sign-in. The shared-link picture needs a full address, so the web app reads its own from `APP_URL`, such as `https://gpool.zigordev.com`, and does not start without it. Its proxy leaves the logo files out, and its image copies `public/`, which holds the email header.
 - The phone app's `app.config.cjs` reads `assets/logo/colours.json` and hands the files and the tile colour to Expo: the icon, Android's adaptive and themed layers, the notification icon and its colour, and the splash, through `expo-splash-screen`.
-- The emails do not show the header yet. Their layout in `@zigordev/email` gets it in a later pull request.
+- The emails show the logo at 48 pixels above the message, with the product's name beside it, through [`@zigordev/email`](../../packages/email/README.md). The picture comes from the product's own address when somebody opens the email, also years later, so `/logo/email.png` never moves. A mail app that blocks pictures shows the name alone.
 
 **Where it runs.** The command runs on the laptop, when the shape or the colours change. The files it makes are committed, so the pipeline and the builds need no sharp. It loads sharp and `@zigordev/tokens` from the product's own `node_modules`, never from a copy elsewhere, so the product lists both among its dev dependencies.
 
@@ -101,6 +101,7 @@ Commit the shape, `logo/made.json` and the files together.
 | Add a `<text>` element to the shape, and run the command               | It refuses, and names the element                             |
 | Run the command in a repo without sharp in its dev dependencies        | It says which package the folder lacks, and ends with code 1  |
 | Change a file it made by hand, and run `pnpm exec zigordev check logo` | It names the file, and ends with code 1                       |
+| Sign up on the laptop, and open the email at `http://mail.localhost`   | It shows the logo and the product's name above the message    |
 | Read the head of a page of the web app                                 | It names the three icons, and a picture on the app's address  |
 | Build the phone app and start it                                       | The splash and the home screen show the shape on its tile     |
 

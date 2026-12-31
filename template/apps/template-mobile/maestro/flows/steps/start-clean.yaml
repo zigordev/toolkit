@@ -4,20 +4,18 @@ appId: com.zigordev.template
     clearState: true
     permissions:
       notifications: allow
-- tapOn:
-    id: account
 - extendedWaitUntil:
     visible:
-      id: sign-out|email
+      id: start-sign-in|account
     timeout: 20000
 - runFlow:
     when:
       visible:
-        id: sign-out
+        id: account
     commands:
       - tapOn:
+          id: account
+      - tapOn:
           id: sign-out
-- stopApp
-- launchApp:
-    permissions:
-      notifications: allow
+      - assertVisible:
+          id: start-sign-in

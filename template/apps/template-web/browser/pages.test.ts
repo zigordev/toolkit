@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { lookup } from 'node:dns/promises';
 import { existsSync } from 'node:fs';
-import { createServer, type Server, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { createRequire } from 'node:module';
 import {
   type AddressInfo,
@@ -9,6 +9,7 @@ import {
   type Server as TcpServer,
 } from 'node:net';
 import { join } from 'node:path';
+import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import {
@@ -16,6 +17,8 @@ import {
   type BrowserContext,
   type BrowserContextOptions,
   chromium,
+  type Locator,
+  type Page,
 } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { textsIn } from '../test/texts.ts';
@@ -31,6 +34,8 @@ declare global {
 const folder = fileURLToPath(new URL('..', import.meta.url));
 const next = createRequire(import.meta.url).resolve('next/dist/bin/next');
 const sessionCookie = 'template.session_token';
+const signedInNow = `${sessionCookie}=stand-in; Path=/; HttpOnly`;
+const withSecondStep = 'grace@example.com';
 
 const session = {
   user: {
@@ -78,6 +83,9 @@ const visits: readonly Visit[] = [
   { path: '/sign-in', signedIn: false, status: 200 },
   { path: '/sign-up', signedIn: false, status: 200 },
   { path: '/two-factor', signedIn: false, status: 200 },
+  { path: '/forgot-password', signedIn: false, status: 200 },
+  { path: '/reset-password?token=stand-in', signedIn: false, status: 200 },
+  { path: '/reset-password?error=INVALID_TOKEN', signedIn: false, status: 200 },
   { path: '/account', signedIn: true, status: 200 },
   { path: '/notes', signedIn: true, status: 200 },
   { path: '/notes/new', signedIn: true, status: 200 },
@@ -95,7 +103,16 @@ function addressIn(locale: (typeof locales)[number], path: string): string {
 }
 const schemes = ['light', 'dark'] as const;
 
-const live = { holdOpen: false, streams: new Set<ServerResponse>() };
+interface Live {
+  visitor?: string;
+  changedAt: number;
+  readonly streams: Set<ServerResponse>;
+}
+
+const live: Live = { changedAt: 0, streams: new Set() };
+const sessions = { refused: false };
+const resetLink = { opens: '' };
+const asked = { notes: 0 };
 let listed = [note];
 
 let api: Server;
@@ -109,14 +126,37 @@ function answer(response: ServerResponse, body: unknown, status = 200): void {
   response.end(JSON.stringify(body));
 }
 
+async function signIn(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  const { email, callbackURL: url } = JSON.parse(await text(request));
+  if (email === withSecondStep) {
+    answer(response, { twoFactorRedirect: true, twoFactorMethods: ['totp'] });
+    return;
+  }
+  response.setHeader('set-cookie', signedInNow);
+  answer(response, { redirect: url !== undefined, url, token: 'stand-in', user: session.user });
+}
+
+async function sendResetLink(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  const { redirectTo } = JSON.parse(await text(request));
+  resetLink.opens = redirectTo;
+  answer(response, { status: true, message: 'The same for every address' });
+}
+
 function standInApi(): Server {
   return createServer((request, response) => {
-    const path = new URL(request.url ?? '/', 'http://stand-in').pathname;
+    const { pathname: path, searchParams } = new URL(request.url ?? '/', 'http://stand-in');
     const signedIn = (request.headers.cookie ?? '').includes(`${sessionCookie}=`);
-    if (path === '/api/v1/hello') {
-      answer(response, { message: 'Hello from the stand-in' });
-    } else if (path === '/api/auth/get-session') {
-      answer(response, signedIn ? session : null);
+    if (path === '/api/auth/get-session') {
+      answer(response, signedIn ? session : null, sessions.refused ? 500 : 200);
+    } else if (path === '/api/auth/sign-in/email' && request.method === 'POST') {
+      void signIn(request, response);
+    } else if (path === '/api/auth/two-factor/verify-totp' && request.method === 'POST') {
+      response.setHeader('set-cookie', signedInNow);
+      answer(response, { token: 'stand-in', user: session.user });
+    } else if (path === '/api/auth/request-password-reset' && request.method === 'POST') {
+      void sendResetLink(request, response);
+    } else if (path === '/api/auth/reset-password' && request.method === 'POST') {
+      answer(response, { status: true });
     } else if (path === '/api/auth/sign-out' && request.method === 'POST') {
       response.setHeader('set-cookie', `${sessionCookie}=; Path=/; Max-Age=0; HttpOnly`);
       answer(response, { success: true });
@@ -130,24 +170,26 @@ function standInApi(): Server {
         'cache-control': 'no-cache, no-transform',
       });
       response.write(': ready\n\n');
-      if (live.holdOpen && (request.headers.cookie ?? '').includes(`${sessionCookie}=live-check`)) {
-        live.streams.add(response);
-        response.on('close', () => live.streams.delete(response));
-      } else {
+      const cookies = (request.headers.cookie ?? '').split('; ');
+      if (live.visitor === undefined || !cookies.includes(`${sessionCookie}=${live.visitor}`)) {
         response.end();
+        return;
+      }
+      live.streams.add(response);
+      response.on('close', () => live.streams.delete(response));
+      const drawnAt = searchParams.get('drawnAt');
+      if (drawnAt !== null && Number(drawnAt) <= live.changedAt) {
+        response.write('event: resync\ndata: {}\n\n');
       }
     } else if (path === '/api/v1/notes') {
       answer(response, { items: listed });
     } else if (path === '/api/v1/notes/counts') {
       const open = listed.filter((item) => item.status === 'open').length;
       answer(response, { open, done: listed.length - open });
-    } else if (path === `/api/v1/notes/${note.id}`) {
-      answer(response, note);
-    } else if (path === `/api/v1/notes/${created.id}`) {
-      answer(response, created);
     } else {
-      response.writeHead(404);
-      response.end();
+      asked.notes += 1;
+      const found = [...listed, created].find(({ id }) => path === `/api/v1/notes/${id}`);
+      answer(response, found ?? { title: 'Not found' }, found === undefined ? 404 : 200);
     }
   });
 }
@@ -251,9 +293,9 @@ const cases = visits.flatMap((visit) =>
 );
 
 describe('every page', () => {
-  it.each(cases)(
+  it.concurrent.for(cases)(
     '$path in $locale and $scheme has no axe finding and breaks no rule of the policy',
-    async ({ path, signedIn, status, locale, scheme }) => {
+    async ({ path, signedIn, status, locale, scheme }, { expect }) => {
       const context = await watchedContext({ locale, colorScheme: scheme });
       if (signedIn) {
         await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
@@ -276,11 +318,12 @@ describe('every page', () => {
         expect(response?.status()).toBe(status);
         expect(page.url()).toBe(`${base}${addressIn(locale, path)}`);
         if (status === 200) {
+          const { pathname } = new URL(path, base);
           expect(response?.headers().link).toContain(
-            `<${base}${addressIn('es', path)}>; rel="alternate"; hreflang="es"`
+            `<${base}${addressIn('es', pathname)}>; rel="alternate"; hreflang="es"`
           );
           expect(response?.headers().link).toContain(
-            `<${base}${path}>; rel="alternate"; hreflang="x-default"`
+            `<${base}${pathname}>; rel="alternate"; hreflang="x-default"`
           );
         }
         expect(response?.headers()['content-security-policy']).toMatch(
@@ -296,6 +339,293 @@ describe('every page', () => {
         ).toEqual([]);
         expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
         expect(errors).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  );
+});
+
+function titleOf(locale: (typeof locales)[number], page: string): string {
+  const t = textsIn(locale);
+  return t('app.pageTitle', { page, product: t('app.name') });
+}
+
+async function firstTitles(path: string, signedIn: boolean): Promise<string[]> {
+  const response = await fetch(`${base}${path}`, {
+    headers: signedIn ? { cookie: `${sessionCookie}=stand-in` } : {},
+  });
+  const [head = ''] = (await response.text()).split('</head>');
+  return [...head.matchAll(/<title>([^<]*)<\/title>/g)].map(([, title]) => title ?? '');
+}
+
+describe('the title of a page', () => {
+  it.each(locales)('stands once in the first HTML, and no two are alike, in %s', async (locale) => {
+    const pages = new Map(visits.map((visit) => [new URL(visit.path, base).pathname, visit]));
+    const found = await Promise.all(
+      [...pages].map(async ([page, { path, signedIn }]) => ({
+        page,
+        titles: await firstTitles(addressIn(locale, path), signedIn),
+      }))
+    );
+
+    const name = textsIn(locale)('app.name');
+    const says = ({ titles }: (typeof found)[number]) => titles.join(' + ');
+    expect(
+      found.filter(({ titles }) => titles.length !== 1 || !titles[0]?.replace(name, '').trim())
+    ).toEqual([]);
+    expect(found.filter((one) => !says(one).includes(name))).toEqual([]);
+    expect(
+      found.filter((one) => found.some((other) => other !== one && says(other) === says(one)))
+    ).toEqual([]);
+  });
+
+  it('follows each move by a link, and a screen reader hears it', async () => {
+    const context = await watchedContext({ locale: 'en' });
+    await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+    const page = await context.newPage();
+    const t = textsIn('en');
+    const heard = page.locator('#__next-route-announcer__');
+    try {
+      await page.goto(`${base}/account`, { waitUntil: 'networkidle' });
+      expect(await heard.textContent()).toBe('');
+
+      await page.getByRole('link', { name: t('nav.notes') }).click();
+      await heard.getByText(titleOf('en', t('notes.title')), { exact: true }).waitFor();
+      expect(await page.title()).toBe(titleOf('en', t('notes.title')));
+
+      await page.getByRole('link', { name: note.title }).click();
+      await heard.getByText(titleOf('en', note.title), { exact: true }).waitFor();
+      expect(await page.title()).toBe(titleOf('en', note.title));
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe('the front page', () => {
+  it.each(locales)('sends someone who is signed in to their notes in %s', async (locale) => {
+    const context = await watchedContext({ locale });
+    await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+    const page = await context.newPage();
+    try {
+      await page.goto(`${base}${addressIn(locale, '/')}`, { waitUntil: 'networkidle' });
+
+      expect(page.url()).toBe(`${base}${addressIn(locale, '/notes')}`);
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+const visitorPages = visits
+  .filter(({ signedIn, status }) => !signedIn && status === 200)
+  .flatMap(({ path }) => locales.map((locale) => ({ path, locale })));
+
+describe('the pages for a visitor', () => {
+  it.concurrent.for(visitorPages)(
+    'fit the narrowest phone: $path in $locale',
+    async ({ path, locale }, { expect }) => {
+      const context = await watchedContext({ locale, viewport: { width: 320, height: 640 } });
+      const page = await context.newPage();
+      try {
+        await page.goto(`${base}${addressIn(locale, path)}`, { waitUntil: 'networkidle' });
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+        const tooWide = await page.evaluate(() =>
+          [document.documentElement, ...document.querySelectorAll('.ds-button')]
+            .filter((element) => element.scrollWidth > element.clientWidth)
+            .map((element) =>
+              element === document.documentElement ? 'the page' : element.textContent
+            )
+        );
+        expect(tooWide).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  );
+});
+
+const retried = [
+  { path: '/sign-in', opens: '/account', heading: textsIn('en')('account.title') },
+  { path: '/account', opens: '/account', heading: textsIn('en')('account.title') },
+  { path: `/notes/${note.id}`, opens: `/notes/${note.id}`, heading: note.title },
+];
+
+describe('a page that could not load', () => {
+  it.each(retried)('says so at $path, and loads on a new try', async ({ path, opens, heading }) => {
+    const context = await watchedContext({ locale: 'en' });
+    await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+    const page = await context.newPage();
+    const t = textsIn('en');
+    sessions.refused = true;
+    try {
+      const response = await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+
+      expect(response?.status()).toBe(500);
+      await page.getByRole('heading', { level: 1, name: t('failure.title') }).waitFor();
+      expect(await page.title()).toBe(titleOf('en', t('failure.title')));
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations.map((violation) => violation.id)).toEqual([]);
+
+      sessions.refused = false;
+      await page.getByRole('button', { name: t('failure.retry') }).click();
+
+      await page.getByRole('heading', { level: 1, name: heading }).waitFor();
+      expect(page.url()).toBe(`${base}${opens}`);
+      expect(await page.title()).toBe(titleOf('en', heading));
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      sessions.refused = false;
+      await context.close();
+    }
+  });
+});
+
+async function holdScripts(page: Page): Promise<() => void> {
+  const arrival = Promise.withResolvers<void>();
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    await arrival.promise;
+    await route.continue();
+  });
+  return arrival.resolve;
+}
+
+function fieldsOf(form: Locator): Promise<(string | boolean)[]> {
+  return form
+    .locator('input, textarea')
+    .evaluateAll((fields: HTMLInputElement[]) =>
+      fields.map(({ type, checked, value }) => (type === 'checkbox' ? checked : value))
+    );
+}
+
+const early = { email: 'early@example.com', text: 'typed before the page was ready' } as const;
+
+const earlyForms = [
+  {
+    path: '/sign-in?next=/notes',
+    signedIn: false,
+    button: 'signIn.submit',
+    asks: '/api/auth/sign-in/email',
+    sends: { email: early.email, password: early.text },
+    says: 'signIn.failed',
+  },
+  {
+    path: '/sign-up?next=/notes',
+    signedIn: false,
+    button: 'signUp.submit',
+    asks: '/api/auth/sign-up/email',
+    sends: { name: early.text, email: early.email, password: early.text },
+    says: 'signUp.failed',
+  },
+  {
+    path: '/two-factor?next=/notes',
+    signedIn: false,
+    button: 'twoFactor.submit',
+    asks: '/api/auth/two-factor/verify-backup-code',
+    sends: { code: early.text, trustDevice: true },
+    says: 'twoFactor.failed',
+  },
+  {
+    path: '/forgot-password?next=/notes',
+    signedIn: false,
+    button: 'forgotPassword.submit',
+    asks: '/api/auth/request-password-reset',
+    sends: { email: early.email },
+    says: 'forgotPassword.failed',
+  },
+  {
+    path: '/reset-password?token=stand-in&next=/notes',
+    signedIn: false,
+    button: 'resetPassword.submit',
+    asks: '/api/auth/reset-password',
+    sends: { newPassword: early.text, token: 'stand-in' },
+    says: 'resetPassword.failed',
+  },
+  {
+    path: '/account',
+    signedIn: true,
+    button: 'account.addPasskey',
+    asks: '/api/auth/passkey/generate-register-options',
+    sends: { name: early.text },
+    says: 'account.passkeyFailed',
+  },
+  {
+    path: '/account',
+    signedIn: true,
+    button: 'account.turnOn',
+    asks: '/api/auth/two-factor/enable',
+    sends: { password: early.text },
+    says: 'account.turnOnFailed',
+  },
+  {
+    path: '/notes/new',
+    signedIn: true,
+    button: 'notes.save',
+    asks: '/api/v1/notes',
+    sends: { title: early.text, body: early.text, status: 'open' },
+    says: 'notes.saveFailed',
+  },
+  {
+    path: `/notes/${note.id}`,
+    signedIn: true,
+    button: 'notes.save',
+    asks: `/api/v1/notes/${note.id}`,
+    sends: { title: early.text, body: early.text, status: 'done' },
+    says: 'notes.saveFailed',
+  },
+] as const;
+
+describe('a form sent before the scripts of its page have arrived', () => {
+  it.each(earlyForms.flatMap((form) => locales.map((locale) => ({ ...form, locale }))))(
+    'waits for them, goes once with what was typed, and keeps it, at $path in $locale with $button',
+    async ({ path, signedIn, button, asks, sends, says, locale }) => {
+      const context = await watchedContext({ locale });
+      if (signedIn) {
+        await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+      }
+      const page = await context.newPage();
+      const letScriptsIn = await holdScripts(page);
+      const sent: unknown[] = [];
+      await page.route(
+        ({ pathname }) => pathname === asks,
+        async (route) => {
+          const request = route.request();
+          const { searchParams } = new URL(request.url());
+          sent.push(request.postDataJSON() ?? Object.fromEntries(searchParams));
+          await route.fulfill({ status: 500, json: {} });
+        }
+      );
+      const t = textsIn(locale);
+      const address = `${base}${addressIn(locale, path)}`;
+      try {
+        await page.goto(address, { waitUntil: 'commit' });
+        const send = page.getByRole('button', { name: t(button), exact: true });
+        await send.waitFor();
+        const form = page.locator('form').filter({ has: send });
+        for (const field of await form.locator('input:not([type="checkbox"]), textarea').all()) {
+          const type = await field.getAttribute('type');
+          await field.fill(type === 'email' ? early.email : early.text);
+        }
+        for (const box of await form.getByRole('checkbox').all()) {
+          await box.check();
+        }
+        const typed = await fieldsOf(form);
+        await send.click();
+        await send.click();
+        expect(page.url()).toBe(address);
+        expect(sent).toEqual([]);
+
+        letScriptsIn();
+        await page.getByRole('alert').getByText(t(says)).waitFor({ timeout: 10_000 });
+
+        expect(sent).toEqual([expect.objectContaining(sends)]);
+        expect(await fieldsOf(form)).toEqual(typed);
+        expect(page.url()).toBe(address);
+        expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
       } finally {
         await context.close();
       }
@@ -367,6 +697,116 @@ describe('the logo', () => {
           `${href} 200 ${type}`
         );
       }
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+const arrivals = [
+  { search: '', opens: '/account' },
+  { search: '?next=/notes?status=open', opens: '/notes?status=open' },
+  { search: '?next=/\\evil.example', opens: '/notes' },
+  { search: '?next=/notes&next=/account', opens: '/notes' },
+].flatMap((arrival) => locales.map((locale) => ({ ...arrival, locale })));
+
+async function sendSignIn(page: Page, locale: (typeof locales)[number], email: string) {
+  const t = textsIn(locale);
+  await page.getByRole('textbox', { name: t('signIn.email') }).fill(email);
+  await page.getByLabel(t('signIn.password')).fill('correct horse battery staple');
+  await page.getByRole('button', { name: t('signIn.submit'), exact: true }).click();
+}
+
+describe('signing in', () => {
+  it.each(arrivals)(
+    'at /sign-in$search in $locale opens $opens',
+    async ({ search, opens, locale }) => {
+      const context = await watchedContext({ locale });
+      const page = await context.newPage();
+      try {
+        const address = `${base}${addressIn(locale, '/sign-in')}${search}`;
+        const response = await page.goto(address, { waitUntil: 'networkidle' });
+        expect(response?.status()).toBe(200);
+
+        await sendSignIn(page, locale, session.user.email);
+
+        await page.waitForURL(`${base}${addressIn(locale, opens)}`, { timeout: 10_000 });
+        expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  );
+
+  it.each(locales)('keeps a press made before the scripts arrive, in %s', async (locale) => {
+    const context = await watchedContext({ locale });
+    const page = await context.newPage();
+    const letScriptsIn = await holdScripts(page);
+    try {
+      await page.goto(`${base}${addressIn(locale, '/sign-in')}?next=/notes`, {
+        waitUntil: 'commit',
+      });
+      await sendSignIn(page, locale, session.user.email);
+      letScriptsIn();
+
+      await page.waitForURL(`${base}${addressIn(locale, '/notes')}`, { timeout: 10_000 });
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  it.each(locales)('keeps the page through the second step in %s', async (locale) => {
+    const context = await watchedContext({ locale });
+    const page = await context.newPage();
+    const search = `?next=${encodeURIComponent('/notes?status=open')}`;
+    try {
+      await page.goto(`${base}${addressIn(locale, '/sign-in')}${search}`, {
+        waitUntil: 'networkidle',
+      });
+
+      await sendSignIn(page, locale, withSecondStep);
+      await page.waitForURL(`${base}${addressIn(locale, '/two-factor')}${search}`);
+      const t = textsIn(locale);
+      await page.getByRole('textbox', { name: t('twoFactor.code') }).fill('123456');
+      await page.getByRole('button', { name: t('twoFactor.submit') }).click();
+
+      await page.waitForURL(`${base}${addressIn(locale, '/notes')}?status=open`);
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe('a forgotten password', () => {
+  it.each(locales)('is replaced through the link, on the way to a page, in %s', async (locale) => {
+    const context = await watchedContext({ locale });
+    const page = await context.newPage();
+    const t = textsIn(locale);
+    const search = `?next=${encodeURIComponent('/notes?status=open')}`;
+    try {
+      await page.goto(`${base}${addressIn(locale, '/sign-in')}${search}`, {
+        waitUntil: 'networkidle',
+      });
+
+      await page.getByRole('link', { name: t('signIn.forgot') }).click();
+      await page.waitForURL(`${base}${addressIn(locale, '/forgot-password')}${search}`);
+      await page.getByRole('textbox', { name: t('forgotPassword.email') }).fill(session.user.email);
+      await page.getByRole('button', { name: t('forgotPassword.submit') }).click();
+      await page.getByText(t('forgotPassword.sent')).waitFor();
+      expect(resetLink.opens).toBe(`${addressIn(locale, '/reset-password')}${search}`);
+
+      await page.goto(`${base}${resetLink.opens}&token=stand-in`, { waitUntil: 'networkidle' });
+      await page.getByLabel(t('resetPassword.password')).fill('a brand new passphrase');
+      await page.getByRole('button', { name: t('resetPassword.submit') }).click();
+      await page.getByText(t('resetPassword.changed')).waitFor();
+      await page.getByRole('link', { name: t('resetPassword.signIn') }).click();
+      await page.waitForURL(`${base}${addressIn(locale, '/sign-in')}${search}`);
+
+      await sendSignIn(page, locale, session.user.email);
+      await page.waitForURL(`${base}${addressIn(locale, '/notes')}?status=open`);
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
       await context.close();
@@ -519,6 +959,23 @@ describe('the notes', () => {
 });
 
 describe('the notes list', () => {
+  it('reads no note before somebody opens it', async () => {
+    const context = await watchedContext({ locale: 'en' });
+    await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+    const page = await context.newPage();
+    asked.notes = 0;
+    try {
+      await page.goto(`${base}/notes`, { waitUntil: 'networkidle' });
+      expect(asked.notes).toBe(0);
+
+      await page.getByRole('link', { name: note.title }).click();
+      await page.getByRole('heading', { level: 1, name: note.title }).waitFor();
+      expect(asked.notes).toBeGreaterThan(0);
+    } finally {
+      await context.close();
+    }
+  });
+
   it('counts the notes in tiles, filters them through links, and opens a note from its card', async () => {
     const context = await watchedContext({ locale: 'en', colorScheme: 'light' });
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
@@ -667,50 +1124,142 @@ describe('the language in the address', () => {
   });
 });
 
+async function asLiveVisitor(visitor: string, visit: (page: Page) => Promise<void>): Promise<void> {
+  live.visitor = visitor;
+  const context = await watchedContext({ locale: 'en' });
+  await context.addCookies([{ name: sessionCookie, value: visitor, url: base }]);
+  const page = await context.newPage();
+  try {
+    await visit(page);
+    expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+  } finally {
+    delete live.visitor;
+    live.changedAt = 0;
+    listed = [note];
+    for (const stream of live.streams) {
+      stream.end();
+    }
+    live.streams.clear();
+    await context.close();
+  }
+}
+
+function changeTheNote(): void {
+  listed = [{ ...note, title: 'Buy oat milk' }];
+  live.changedAt = Date.now();
+}
+
+async function watchTitles(page: Page): Promise<void> {
+  await expect.poll(() => live.streams.size, { timeout: 10_000 }).toBe(1);
+  await page.evaluate(() => {
+    window.titles = [document.title];
+    new MutationObserver(() => {
+      if (document.title !== window.titles.at(-1)) {
+        window.titles.push(document.title);
+      }
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+}
+
+function tellOpenPages(type: string): void {
+  const change = { channel: 'notes:u1', changes: [{ type, id: note.id }] };
+  for (const stream of live.streams) {
+    stream.write(`event: change\ndata: ${JSON.stringify(change)}\n\n`);
+  }
+}
+
 describe('live updates', () => {
   it('refresh the notes page when the API says a note changed, through the proxy, and keep its title', async () => {
-    live.holdOpen = true;
-    const context = await watchedContext({ locale: 'en' });
-    await context.addCookies([{ name: sessionCookie, value: 'live-check', url: base }]);
-    const page = await context.newPage();
-    try {
+    await asLiveVisitor('live-change', async (page) => {
       await page.goto(`${base}/notes`, { waitUntil: 'domcontentloaded' });
-      const deadline = Date.now() + 10_000;
-      while (live.streams.size === 0 && Date.now() < deadline) {
-        await page.waitForTimeout(50);
-      }
-      expect(live.streams.size).toBe(1);
-      await page.evaluate(() => {
-        window.titles = [document.title];
-        new MutationObserver(() => {
-          if (document.title !== window.titles.at(-1)) {
-            window.titles.push(document.title);
-          }
-        }).observe(document, { childList: true, subtree: true, characterData: true });
-      });
+      await watchTitles(page);
 
-      listed = [{ ...note, title: 'Buy oat milk' }];
-      const change = { channel: 'notes:u1', changes: [{ type: 'note.updated', id: note.id }] };
-      for (const stream of live.streams) {
-        stream.write(`event: change\ndata: ${JSON.stringify(change)}\n\n`);
-      }
+      changeTheNote();
+      tellOpenPages('note.updated');
 
       await page.getByText('Buy oat milk').waitFor({ timeout: 10_000 });
       await page.waitForTimeout(500);
-      expect(await page.evaluate(() => window.titles)).toEqual([textsIn('en')('app.name')]);
-      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
-    } finally {
-      live.holdOpen = false;
-      listed = [note];
-      for (const stream of live.streams) {
-        stream.end();
-      }
-      await context.close();
-    }
+      expect(await page.evaluate(() => window.titles)).toEqual([
+        titleOf('en', textsIn('en')('notes.title')),
+      ]);
+    });
+  });
+
+  it('give an open note its new title, and a deleted one that of a missing page', async () => {
+    await asLiveVisitor('live-note', async (page) => {
+      const heading = page.getByRole('heading', { level: 1 });
+      const missing = textsIn('en')('notFound.title');
+      await page.goto(`${base}/notes/${note.id}`, { waitUntil: 'domcontentloaded' });
+      await watchTitles(page);
+
+      changeTheNote();
+      tellOpenPages('note.updated');
+      await heading.getByText('Buy oat milk').waitFor({ timeout: 10_000 });
+
+      listed = [];
+      tellOpenPages('note.deleted');
+      await heading.getByText(missing).waitFor({ timeout: 10_000 });
+
+      expect(await page.evaluate(() => window.titles)).toEqual(
+        [note.title, 'Buy oat milk', missing].map((title) => titleOf('en', title))
+      );
+    });
+  });
+
+  it('catch up with a change that came after the page was drawn and before its stream opened', async () => {
+    await asLiveVisitor('live-late', async (page) => {
+      const late = Promise.withResolvers<void>();
+      await page.route(/\/api\/v1\/live(\?|$)/, async (route) => {
+        await late.promise;
+        await route.continue();
+      });
+      await page.goto(`${base}/notes`, { waitUntil: 'domcontentloaded' });
+      await page.locator('.ds-card').getByText(note.title).waitFor();
+
+      changeTheNote();
+      late.resolve();
+
+      await page.getByText('Buy oat milk').waitFor({ timeout: 10_000 });
+    });
+  });
+
+  it('catch up when the browser goes back to a page that was drawn before a change', async () => {
+    await asLiveVisitor('live-back', async (page) => {
+      await page.goto(`${base}/notes`, { waitUntil: 'networkidle' });
+      await page.getByRole('link', { name: note.title }).click();
+      await page.getByRole('heading', { level: 1, name: note.title }).waitFor();
+
+      changeTheNote();
+      await page.goBack();
+
+      await page.waitForURL(`${base}/notes`);
+      await page.getByText('Buy oat milk').waitFor({ timeout: 10_000 });
+    });
   });
 });
 
 describe('browser monitoring', () => {
+  it('never sends the words of a note, which stand in its title', async () => {
+    const context = await watchedContext({ locale: 'en' });
+    await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
+    const posts: string[] = [];
+    await context.route(`${base}/rum`, async (route) => {
+      posts.push(route.request().postData() ?? '');
+      await route.fulfill({ status: 204 });
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${base}/notes/${note.id}`, { waitUntil: 'networkidle' });
+      expect(await page.title()).toBe(titleOf('en', note.title));
+      await expect.poll(() => posts.length, { timeout: 10_000 }).toBeGreaterThan(0);
+
+      expect(posts.join('\n')).toContain(note.id);
+      expect(posts.join('\n')).not.toContain(note.title);
+    } finally {
+      await context.close();
+    }
+  });
+
   it("sends Faro's telemetry to the app's own address, naming the app, without the query", async () => {
     const context = await watchedContext();
     const posts: string[] = [];

@@ -134,7 +134,7 @@ It starts the shared services, or finds them running, pushes the dashboards and 
 
 | Open                                     | What you see                                                                                |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `http://template.localhost`              | The page, which reads "Hello from template-api"                                             |
+| `http://template.localhost`              | The front page, which says what the template does                                           |
 | `http://template.localhost/api/v1/hello` | The API's own answer, at the same address                                                   |
 | `http://template.localhost/health`       | The web app's health, with the API as one of its parts                                      |
 | `http://grafana.localhost`               | In Dashboards, folder `zigordev`, the dashboard App lists `template-api` and `template-web` |
@@ -183,15 +183,15 @@ labels:
 
 ## How to check that it works, and what to do when it does not
 
-| Try this                                                                | What must happen                                                                  |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Run `pnpm local:up` in the folder `template`                            | It ends with every container healthy, the five shared ones and the template's two |
-| Open `http://template.localhost`                                        | The page reads "Hello from template-api"                                          |
-| Stop the API's container, and load the page again                       | The page still renders, and says that the API does not answer                     |
-| Open `http://nothing.localhost`                                         | The ingress answers 404, because no container asked for that address              |
-| In Grafana's Explore, pick Loki and run `{service_name="template-api"}` | The API's log lines show, each one as JSON                                        |
-| Run `pnpm check:contract` in the folder `template`                      | Both apps keep promises 1 to 7, and the compose files keep promise 7              |
-| Run `pnpm local:down` in the folder `template`                          | The two containers are gone, and `http://grafana.localhost` still opens           |
+| Try this                                                                | What must happen                                                                                                            |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Run `pnpm local:up` in the folder `template`                            | It ends with every container healthy, the five shared ones and the template's two                                           |
+| Open `http://template.localhost`                                        | The front page shows, with a picture of the app                                                                             |
+| Stop the API's container, and load the page again                       | The front page still shows, because it asks the API nothing. `http://template.localhost/api/v1/hello` answers with an error |
+| Open `http://nothing.localhost`                                         | The ingress answers 404, because no container asked for that address                                                        |
+| In Grafana's Explore, pick Loki and run `{service_name="template-api"}` | The API's log lines show, each one as JSON                                                                                  |
+| Run `pnpm check:contract` in the folder `template`                      | Both apps keep promises 1 to 7, and the compose files keep promise 7                                                        |
+| Run `pnpm local:down` in the folder `template`                          | The two containers are gone, and `http://grafana.localhost` still opens                                                     |
 
 | What you see                                                          | What it means                                                                                                                  | What to do                                                                                                 |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |

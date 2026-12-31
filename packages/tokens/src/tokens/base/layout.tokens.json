@@ -2,7 +2,8 @@
   "size": {
     "container": {
       "$type": "dimension",
-      "$description": "The widest a page's content grows, centred with gutters.",
+      "$description": "The widest a page's content grows, centred with gutters. The smallest holds one form, such as sign-in.",
+      "xs": { "$value": { "value": 25, "unit": "rem" } },
       "sm": { "$value": { "value": 40, "unit": "rem" } },
       "md": { "$value": { "value": 48, "unit": "rem" } },
       "lg": { "$value": { "value": 64, "unit": "rem" } },

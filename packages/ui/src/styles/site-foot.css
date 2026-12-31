@@ -1,0 +1,50 @@
+@layer ds.components {
+  .ds-site-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-2) var(--ds-space-6);
+    inline-size: calc(100% - 2 * var(--ds-space-4));
+    max-inline-size: var(--ds-size-container-lg);
+    margin-inline: auto;
+    padding-block: var(--ds-space-6);
+    border-block-start: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);
+    color: var(--ds-color-fg-muted);
+    font-size: var(--ds-font-size-sm);
+    line-height: var(--ds-font-line-height-snug);
+  }
+
+  .ds-site-foot__start,
+  .ds-site-foot__end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-2) var(--ds-space-4);
+    min-inline-size: 0;
+  }
+
+  .ds-site-foot__start {
+    column-gap: var(--ds-space-2);
+  }
+
+  .ds-site-foot a {
+    color: var(--ds-color-fg-default);
+    font-weight: var(--ds-font-weight-semibold);
+    text-decoration: none;
+  }
+
+  .ds-site-foot a:active {
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--ds-font-underline-thickness);
+    text-underline-offset: var(--ds-font-underline-offset);
+  }
+
+  @media (hover: hover) {
+    .ds-site-foot a:hover {
+      text-decoration-line: underline;
+      text-decoration-thickness: var(--ds-font-underline-thickness);
+      text-underline-offset: var(--ds-font-underline-offset);
+    }
+  }
+}

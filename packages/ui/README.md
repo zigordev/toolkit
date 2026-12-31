@@ -1,6 +1,6 @@
 # @zigordev/ui
 
-The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs and page tabs, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the page headers and section titles, the tiles, the description lists, the activity lists, the timelines, the entry lists, the flow maps, the layer stacks and their opened layers, the tables, the empty states, the cards, the pills, the progress bars and meters, the avatars, the segmented control, the hero for a site's first page, the prose of a long text and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
+The design system's components, and the one stylesheet that dresses them: the app shell and its navigation, the side navigation with its drawer, breadcrumbs, page tabs and the pager, the command palette, the account menu, the language selector, the links in the top bar with their menu sheet, the Button, the form fields with the select, the number stepper, the switches and the chips, the alert, the toasts, the page headers and section titles, the tiles, the description lists, the activity lists, the timelines, the entry lists, the flow maps, the layer stacks and their opened layers, the tables, the empty states, the cards, the pills, the movement marks, the progress bars and meters, the avatars, the segmented control, the hero for a site's first page with its points, its picture of the app and its foot, the frame of the sign-in pages with Google's button and the divider, the prose of a long text and the icons today, and each component a product needs later. Every component has stories, which are its browser tests.
 
 ## What it is
 
@@ -8,16 +8,18 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Button`            | A button in four variants (`solid`, `soft`, `outline`, `ghost`), three tones (`accent`, `neutral`, `danger`) and three sizes, with icons, an icon-only form and a loading state                                                                                                                                                                                                                                                      |
 | `LinkButton`        | A link that looks like the Button, for a move to another page. Its `render` prop hands it to a router's own link                                                                                                                                                                                                                                                                                                                     |
-| `TextField`         | A labelled one-line input, of any text type, with an optional description and an error                                                                                                                                                                                                                                                                                                                                               |
+| `GoogleButton`      | The button that signs a person in with their Google account, drawn as Google's rules ask: its mark and its colours, in dark and in light. It takes the words and all that the Button takes, except its look                                                                                                                                                                                                                          |
+| `TextField`         | A labelled one-line input, of any text type, with an optional description and an error. `labelEnd` puts a link or a word at the end of the label's line, such as Forgot your password?                                                                                                                                                                                                                                               |
 | `TextArea`          | The same field with a text area, for text of several lines                                                                                                                                                                                                                                                                                                                                                                           |
 | `CodeInput`         | A labelled field for a one-time code, such as the six digits from a sign-in email: one input drawn as six boxes, with an optional description and an error                                                                                                                                                                                                                                                                           |
+| `Divider`           | A word between two lines, such as "or" between two ways to sign in                                                                                                                                                                                                                                                                                                                                                                   |
 | `Select`            | A labelled field that opens a list of choices, each with an optional icon or picture before it, with an optional description and an error                                                                                                                                                                                                                                                                                            |
 | `SelectOption`      | The type of one choice of `Select`: its value, its label, an optional `lead` shown before the label, and whether it is disabled                                                                                                                                                                                                                                                                                                      |
 | `NumberStepper`     | A number between a minus and a plus button, for a small count such as goals, points or a share, which a person can also type                                                                                                                                                                                                                                                                                                         |
 | `Checkbox`          | A labelled checkbox, with an optional description                                                                                                                                                                                                                                                                                                                                                                                    |
 | `CheckboxGroup`     | A labelled set of checkboxes that answer one question, in one column or two, with an optional description and error                                                                                                                                                                                                                                                                                                                  |
 | `RadioGroup`        | One choice out of a few, all in view, under one label: a `fieldset` of radio buttons, drawn as cards or as rows                                                                                                                                                                                                                                                                                                                      |
-| `RadioCard`         | One choice of a `RadioGroup` drawn as a card, such as a kind of home: an optional icon, the bold title, and the browser's own radio button at its end                                                                                                                                                                                                                                                                                |
+| `RadioCard`         | One choice of a `RadioGroup` drawn as a card, such as a kind of home: an optional icon, the bold title, an optional muted line under it, and the browser's own radio button at its end                                                                                                                                                                                                                                               |
 | `RadioRow`          | One choice of a `RadioGroup` drawn as a row of a `List`, such as a person: the browser's own radio button at its start, an optional avatar, and the title                                                                                                                                                                                                                                                                            |
 | `Switch`            | An on and off control for a setting that takes effect at once: the browser's own checkbox, drawn as a switch. It takes its name from `aria-labelledby` or `aria-label`                                                                                                                                                                                                                                                               |
 | `SwitchRow`         | A row of a `List` with a switch at its end, such as Push notifications: its title names the switch, an optional detail describes it, and a tap anywhere on the row turns it on or off                                                                                                                                                                                                                                                |
@@ -28,7 +30,7 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `ToastProvider`     | The place for toasts, around the whole app: short messages after an action, such as Note saved, at the bottom of the screen. They close by themselves, and some hold one button, such as Undo                                                                                                                                                                                                                                        |
 | `useToast`          | Shows a toast from any part of the page with `show`, and closes one with `close`. `ToastOptions` is what one toast says and does                                                                                                                                                                                                                                                                                                     |
 | `PageHeader`        | The top of a page: its title as the page's one `h1`, with an optional small muted label above it, a muted description under it, breadcrumbs over both, and an end for a pill or a few buttons. `status` puts a pill beside the title, and `size="lg"` makes the title larger, for a site's inner page                                                                                                                                |
-| `PageSection`       | A part of a page under its own `h2`: as bold as a card's title, or with `variant="label"` a small muted label over a group of cards, with an optional end such as a count. With `size="lg"`, a larger title, for a site's inner page. With `layout="aside"`, a rule above it and, from 840 px, its title in a column beside the content                                                                                              |
+| `PageSection`       | A part of a page under its own `h2`, which names it: as bold as a card's title, or with `variant="label"` a small muted label over a group of cards, with an optional end such as a count. With `size="lg"`, a larger title, for a site's inner page. With `layout="aside"`, a rule above it and, from 840 px, its title in a column beside the content                                                                              |
 | `Tiles`             | A few key numbers side by side, in equal columns from 600 px wide. On a phone, one above the other, or as its `layout` says: two to a row, or all in one row                                                                                                                                                                                                                                                                         |
 | `Tile`              | One key number: a small muted label over the number in bold, such as Points and 117                                                                                                                                                                                                                                                                                                                                                  |
 | `DescriptionList`   | Short facts in rows, each a small muted label at the start and its value at the end, such as a round's deadline. `layout="columns"` sets a few facts side by side from 840 px, such as a project's role and dates                                                                                                                                                                                                                    |
@@ -54,6 +56,10 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `Card`              | One thing of a list on a raised surface: a muted label, then a row with the bold title at the start and a pill or one small button at the end, and any content below. A link in the title opens from anywhere on the card                                                                                                                                                                                                            |
 | `Pill`              | A state in a small rounded label, in six tones (`accent`, `neutral`, `info`, `success`, `warning`, `danger`)                                                                                                                                                                                                                                                                                                                         |
 | `Hero`              | The top of a site's first page: a muted label, a statement in display type as the page's one `h1`, a muted line, an optional search bar, the call to action, and an optional picture beside them on a computer                                                                                                                                                                                                                       |
+| `Points`            | The few things a site's first page says about the product, two to four `Point`s: one above the other on a phone, and side by side from 600 px wide                                                                                                                                                                                                                                                                                   |
+| `Point`             | One of them: an icon on a soft square, a title as an `h2`, and a sentence                                                                                                                                                                                                                                                                                                                                                            |
+| `AppPicture`        | A picture of the app for a site's first page, drawn with the app's own components: a small window with a bar and a page. Assistive technology reads it as one picture                                                                                                                                                                                                                                                                |
+| `SignInFrame`       | The frame of the sign-in pages: the product's logo, the title as the page's one `h1`, one card for what the page asks, and a line under it, in the middle of the page                                                                                                                                                                                                                                                                |
 | `Prose`             | A long text for reading, such as a project's story: section titles, paragraphs, lists and underlined links, at most 42 rem wide                                                                                                                                                                                                                                                                                                      |
 | `ProgressBar`       | How far a job has run, such as a backtest or a download: the browser's own `progress`, drawn as a bar that fills with the product's accent                                                                                                                                                                                                                                                                                           |
 | `Meter`             | An amount out of a known whole, such as a person's points this week or a household goal: the browser's own `meter`, drawn as the same bar, with an optional mark at a `target`, such as their share                                                                                                                                                                                                                                  |
@@ -64,26 +70,30 @@ The design system's components, and the one stylesheet that dresses them: the ap
 | `Avatar`            | A person's initials or photo in a circle, in one colour for everyone: the product's soft accent. In three sizes, and square for a group such as a team                                                                                                                                                                                                                                                                               |
 | `AvatarGroup`       | Two or more avatars that overlap, such as a pair, which assistive technology reads as one picture with one name                                                                                                                                                                                                                                                                                                                      |
 | `Badge`             | A count, such as 3 picks missing, or a dot for something new, on a main place or on an icon button                                                                                                                                                                                                                                                                                                                                   |
-| `AppShell`          | The frame of every page: a skip link first, the top bar, the app's main places and one `main`                                                                                                                                                                                                                                                                                                                                        |
-| `TopBar`            | The bar at the top of a page: the product's name at the start, the main links in its `nav` slot, and actions such as the language selector and the account menu at the end. In `AppShell`, it stays at the top of the screen while the page scrolls                                                                                                                                                                                  |
+| `Movement`          | How far someone moved in a ranking: an arrow up or down with the number of places, or a dash for no change, with the words that assistive technology reads for it                                                                                                                                                                                                                                                                    |
+| `AppShell`          | The frame of every page: a skip link first, the top bar, the app's main places, one `main` and, on a site's page, a foot                                                                                                                                                                                                                                                                                                             |
+| `TopBar`            | The bar at the top of a page: the product's name at the start, the main links in its `nav` slot, and actions such as the language selector and the account menu at the end. In `AppShell`, it stays at the top of the screen while the page scrolls. `line={false}` leaves out the line under it, and `width="page"` keeps it as wide as a site's page                                                                               |
+| `SiteFoot`          | The foot of a site's page: the product's logo and name at the start, and a few words or links at the end                                                                                                                                                                                                                                                                                                                             |
 | `HeaderNav`         | The main links of a site with a few pages, in the middle of the top bar from 600 px wide, or from 900 px with `switchAt={900}`. With its menu, they fold into a menu button below that width and when they do not fit, which opens the menu sheet. `inView` marks the part of the page in view. Without `menuLabel`, there is no menu, for a site whose floating `AppNav` holds the links                                            |
 | `AppNav`            | The app's main places: a bar at the bottom of a phone, and a rail beside the content from 600 px wide. With `rail={false}`, only the phone's bar, beside a `SideNav`. With `floating`, a site's bar, fixed at the bottom and at most 440 px wide, below `switchAt`, 600 or 900 px. With `action`, a button as the floating bar's last item, such as Search. It marks the current place, and with `inView` the part of a page in view |
 | `SkipLink`          | A link to the main content, hidden until a keyboard reaches it. `AppShell` puts one first                                                                                                                                                                                                                                                                                                                                            |
 | `Place`             | The type of one main place: an address, a label, an icon name and an optional `badge`                                                                                                                                                                                                                                                                                                                                                |
-| `PlaceBadge`        | The type of a place's badge: an optional `count`, a dot without one, and the words that assistive technology reads for it                                                                                                                                                                                                                                                                                                            |
+| `PlaceBadge`        | The type of the badge of a place or of the account menu: an optional `count`, a dot without one, and the words that assistive technology reads for it                                                                                                                                                                                                                                                                                |
 | `SideNav`           | The side navigation of a tool with many sections: the app's places in groups, as a rail from 600 px wide, and from 840 px as a sidebar that closes to the rail and remembers the choice                                                                                                                                                                                                                                              |
 | `NavDrawer`         | The menu button for the top bar of a phone, and the drawer it opens, with the same groups as `SideNav`                                                                                                                                                                                                                                                                                                                               |
 | `PlaceGroup`        | The type of a group of places, under an optional label                                                                                                                                                                                                                                                                                                                                                                               |
 | `sideNavCookie`     | The name of the cookie that keeps the person's choice for `SideNav`. `sideNavOpen` reads its value on the server                                                                                                                                                                                                                                                                                                                     |
 | `Breadcrumbs`       | The way back from a deep page: the pages above it, as links, and its own name. On a phone, only the page above it                                                                                                                                                                                                                                                                                                                    |
 | `PageTabs`          | The sections of one page, as links with their own addresses. It marks the current one                                                                                                                                                                                                                                                                                                                                                |
+| `Pager`             | A title between two arrows, for pages of one kind that follow each other, such as a competition's rounds. Each arrow leads to the page beside this one, and stays in its place, greyed, when there is none                                                                                                                                                                                                                           |
+| `PagerSide`         | The type of one side of `Pager`: the name of the page behind it, with an `href`, or with a router's link or a button through `render`. `PagerLinkSide` is the first kind, and `PagerRenderSide` the second                                                                                                                                                                                                                           |
 | `PageLink`          | The type of a link with an address and a label, for `Breadcrumbs` and `PageTabs`. `Place` adds an icon to it                                                                                                                                                                                                                                                                                                                         |
 | `CommandPalette`    | A search for the app's places and actions, opened with Ctrl+K or ⌘K or from its button in the top bar                                                                                                                                                                                                                                                                                                                                |
 | `SearchBar`         | A site's search in a field, big on a front page or small. From 900 px, the results drop down under it. Below, the field is a button that opens the search on the whole screen. The app finds and marks the results, and an optional first row asks                                                                                                                                                                                   |
 | `SearchResult`      | The type of one result of `SearchBar`: an id, a label, a second line, an icon and a `lang`                                                                                                                                                                                                                                                                                                                                           |
 | `SearchAnswer`      | An answer in place of the search's results: the question, who answered, the text or a waiting text, the sources as links, a note and a button for a new question                                                                                                                                                                                                                                                                     |
 | `SearchMatch`       | A result's text with the words found marked, whatever their case and accents. `foldForSearch` folds a text the same way, for the app's own matching                                                                                                                                                                                                                                                                                  |
-| `AccountMenu`       | The person's menu in the top bar: a button with their initials, which opens their name, their choices such as light or dark, links such as their settings, and sign out                                                                                                                                                                                                                                                              |
+| `AccountMenu`       | The person's menu in the top bar: a button with their initials and an optional count of what waits for them, which opens their name, their choices such as light or dark, links such as their settings, and sign out                                                                                                                                                                                                                 |
 | `MenuChoice`        | The type of one choice in `AccountMenu`, such as light or dark: its label, the value chosen, the options and what runs on a change. `MenuOption` is one option                                                                                                                                                                                                                                                                       |
 | `LanguageSelector`  | The language of the page, in the top bar: a button with the current language, which opens the app's languages, each named in its own language. With an address for each, each language is a link to the same page in that language                                                                                                                                                                                                   |
 | `LanguageOption`    | The type of one language of `LanguageSelector`: its value, such as `es`, its name in its own language, such as Español, and `href`, the same page in that language, when the language is in the address                                                                                                                                                                                                                              |
@@ -118,6 +128,24 @@ The stylesheet is plain CSS in `src/styles`, in five cascade layers, so a later 
 
 Lightning CSS bundles the files into `dist/ui.css` and lowers it for the browsers the platform supports: Chrome and Edge 111, Firefox 113, and Safari 16.4. A component's CSS uses tokens only: no raw length, duration or colour, and no colour ramp, only roles. A test reads every file and fails on a value that breaks this. System colours are allowed only for Windows' forced colours.
 
+What a mouse shows while it is over a part, such as the tint of a row, a finger shows while it presses. A touch screen keeps `:hover` after a tap, until the next tap somewhere else, so a place would stay grey after a person has left it. Each look for `:hover` therefore sits inside `@media (hover: hover)`, which a touch screen does not match, beside a rule that gives `:active` the same look:
+
+```css
+.ds-chip:enabled:active {
+  background-color: var(--ds-color-bg-hover);
+}
+
+@media (hover: hover) {
+  .ds-chip:enabled:hover {
+    background-color: var(--ds-color-bg-hover);
+  }
+}
+```
+
+The same test fails on a `:hover` outside that media query, and on one without its `:active`. A part that is greyed out answers neither.
+
+The labels of `RadioGroup`, `CheckboxGroup` and `ChipGroup` are the `legend` of a `fieldset`, and they float across the whole row. Safari on iOS 26.0 counts the height of a legend twice when the group is an item of a flex column, and leaves an empty line under the group. A legend that floats is laid out as any other box, and still names the group. The group is a `flow-root`, because without it Safari keeps the height of the plain legend when it lays the page out once before the styles arrive.
+
 The last layer holds the utility classes, which an app puts on its own markup. Being last, a utility wins over any component's look.
 
 | Class                | What it does                                                                                                                                                                     |
@@ -142,6 +170,7 @@ A printed page, or a PDF made by printing it, keeps what a reader needs on paper
 - It takes the light colours, whatever mode the page is in, because the tokens print in light, and the browser's own controls follow.
 - The skip link, the top bar, the bottom bar, the side navigation, the drawers and sheets, the command palette, the language selector, the toasts and every button are left out.
 - Cards, tiles, disclosures and tables lose their fill and their border, so they print as plain text.
+- A pager leaves out its arrows and keeps its title and its line, in the middle.
 - A flow map leaves out its buttons and prints the steps of every flow. The flow that the map shows comes first, right under it. The map keeps its colours, because its numbers would vanish without them, and its arrows stand whole.
 - An opened layer leaves out its buttons and its drawing, and prints every flow with its steps, in the order of the buttons. Its small plates, where they show, keep their colour.
 - A card, a tile, a disclosure, an entry of a timeline or of an entry list, a row of facts, a flow map, a layer stack or one step of a flow never splits across two pages, and a heading stays with what follows it.
@@ -150,18 +179,21 @@ The print styles sit in `print.css`, in the layer `ds.utilities`, so they win ov
 
 ### The app shell and the navigation
 
-Every app frames its pages the same way, as [record 0060](../../docs/adr/0060-every-app-navigates-from-one-list-of-places.md) says. `AppShell` lays out four parts:
+Every app frames its pages the same way, as [record 0060](../../docs/adr/0060-every-app-navigates-from-one-list-of-places.md) says. `AppShell` lays out five parts:
 
-| Part        | Below 600 px wide, a phone                             | From 600 px                                         |
-| ----------- | ------------------------------------------------------ | --------------------------------------------------- |
-| Skip link   | First on the page, shown on the first press of Tab     | The same                                            |
-| Top bar     | At the top, with the product's name and its actions    | At the top of the content, right of the rail        |
-| Main places | A bar at the bottom of the screen, which stays in view | A rail beside the content, the height of the screen |
-| `main`      | Between the two                                        | Beside the rail                                     |
+| Part        | Below 600 px wide, a phone                                            | From 600 px                                         |
+| ----------- | --------------------------------------------------------------------- | --------------------------------------------------- |
+| Skip link   | First on the page, shown on the first press of Tab                    | The same                                            |
+| Top bar     | At the top, with the product's name and its actions                   | At the top of the content, right of the rail        |
+| Main places | A bar at the bottom of the screen, which stays in view                | A rail beside the content, the height of the screen |
+| `main`      | Between the two                                                       | Beside the rail                                     |
+| Foot        | Under the content, above the bar with the places. Most apps have none | Under the content, beside the rail                  |
 
 The top bar stays at the top of the screen while the page scrolls, as [record 0099](../../docs/adr/0099-the-top-bar-stays-at-the-top-of-the-screen.md) says, in the page's colour and above the content. So the product's name, its links and its actions are in reach from any point of a long page. The page keeps a scroll padding at its top: the height of a bar on one line that holds a 48 px control, plus 16 px. A link to a part of the page lands below the bar, and so does a control that gets the focus, so the bar never hides what the keyboard reaches, as WCAG 2.2 asks in success criterion 2.4.11. While a control in the bar itself has the focus, the padding goes, because a browser would otherwise scroll the page with every letter typed in a search bar there. A link in the bar to a part of the page keeps it. On a screen lower than 480 px, such as a phone turned sideways, the bar scrolls away with the page and leaves the room to the content. The skip link shows above the bar, and print leaves the bar out.
 
 The width is Material Design's line between compact and medium windows. `AppNav` takes the app's places, the address of the page shown, and an optional `renderLink`, which hands each place to a router's own link, as `LinkButton`'s `render` does. A place is current on its own address and on every address under it, so Notes is current on `/notes/42`, and the start page only on `/`. The current place says `aria-current="page"` and wears the accent's soft fill. Each place shows its icon and its label, so a tap target is never an icon alone, and a label too long for its slot ends in an ellipsis while its full text stays readable to assistive technology.
+
+A page without the app's places, such as a site's first page or the sign-in page, takes a quieter bar. `line={false}` leaves out the line under it. `width="page"` keeps the bar as wide as a site's page, 64 rem, in the middle of the screen. The product's name at its start then begins where the text of the page begins, and a last link at its end, such as Sign in, ends where the page ends. `foot` takes a [`SiteFoot`](#the-rest-of-a-sites-first-page), which stays at the bottom of the screen when the page is short.
 
 The links are plain links, so the navigation works before any script loads. `AppShell`, `TopBar`, `SkipLink` and `Breadcrumbs` hold no state, and a server component can render them. `AppNav` runs in the browser too, so it can follow the address. When two places match the address, the longer one is current, so on `/notes/shared/7` a place at `/notes/shared` wins over one at `/notes`. A place can carry a count or a dot, which [the badge](#the-badge) describes.
 
@@ -268,6 +300,8 @@ The menu sheet is Base UI's drawer, from the top and as big as the screen. It sh
 
 It is Base UI's menu: the arrow keys, Home and End move, Enter or a click chooses, Escape closes, and the focus goes back to the button. The open menu sits beside its button in the page, so it stays inside the top bar's landmark, where assistive technology expects it. A row is 40 px high, and the button and every row are 48 px on a touch screen. Until it opens, the menu renders its button alone, which a server can render.
 
+`badge` puts a count on the initials, for something that waits for this person, such as results that nobody has entered yet. It is the `badge` of a main place: a `count`, or none for a dot, and a `label`, the words. Above nine it shows 9+, because the avatar is small, and a count of 0 or less shows nothing. The words follow the button's name, as in "Your account, Ada Lovelace, 12 results missing", and the open menu takes the same name. They can say the exact number above nine too, because the stylesheet draws the count, as it draws the initials.
+
 ### The language selector
 
 `LanguageSelector` lets anyone, signed in or not, choose the language of the page, as [record 0078](../../docs/adr/0078-every-app-chooses-its-language-from-one-selector-in-the-top-bar.md) says. Every app puts it in its top bar, before the account menu.
@@ -351,9 +385,12 @@ Its focus ring follows the tokens, its spinner slows to a third of its speed whe
 | Prop          | What it does                                                                                                       |
 | ------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `label`       | The visible name of the control. Every field has one                                                               |
+| `labelEnd`    | An optional link or word at the end of the label's line                                                            |
 | `description` | A hint under the control, which assistive technology reads with it                                                 |
 | `error`       | A message under the control. While it is set, the control says `aria-invalid` and its border takes the danger role |
 | `ref`         | Reaches the input or the text area itself, so React Hook Form's `register` works on it                             |
+
+`labelEnd` holds one short link or word, such as Forgot your password? beside Password. It comes after the input in the page's order, so the Tab key goes from the email straight to the password, and to the link after it. When the two do not fit on one line, the link wraps and the label stays whole.
 
 Every other prop goes to the input or the text area: `name`, `type`, `autoComplete`, `required`, `disabled`, `rows` and the rest.
 
@@ -369,7 +406,7 @@ Every other prop goes to the input or the text area: `name`, `type`, `autoComple
 
 `RadioGroup` asks for one choice out of a few, all in view, such as the kind of a new home or the person who takes a hand-over. A long list of choices is a `Select`, and a setting that is on or off is a `Switch` or a `Checkbox`. The group is a `fieldset`, named by its `label`, which is its legend, or by `aria-label` or `aria-labelledby` when the page shows the name elsewhere. Each choice is the browser's own radio button inside a `label`, coloured with the accent role, for the same reason as the checkbox: it needs no script, works in a plain form, and a server component can render it. Tab enters the group at the chosen choice, and the arrow keys move to the next one and choose it. Give every choice of a group the same `name`, and put `disabled` on the group to grey out every choice.
 
-`RadioCard` draws a choice as a card on the raised surface: an optional `lead` such as an icon, the bold title, and the radio button at the end. A card is at least 48 px high, enough for a finger, and a tap anywhere on it chooses it. The chosen card takes the accent's soft fill, its strong border and its text colour, and its radio button fills, so the choice never rests on colour alone. The focus ring goes around the whole card. `columns={2}` sets the cards in two equal columns, as a phone shows short choices such as the kinds of home, and the default is one column. A long title wraps onto more lines, and the cards of a line grow together.
+`RadioCard` draws a choice as a card on the raised surface: an optional `lead` such as an icon, the bold title, and the radio button at the end. An optional `detail` adds a small muted line under the title, such as what the choice means. The title alone names the radio button and the detail describes it, so assistive technology reads the title first. A card is at least 48 px high, enough for a finger, and a tap anywhere on it chooses it. The chosen card takes the accent's soft fill, its strong border and its text colour, and its radio button fills, so the choice never rests on colour alone. The focus ring goes around the whole card. `columns={2}` sets the cards in two equal columns, as a phone shows short choices such as the kinds of home, and the default is one column. A long title wraps onto more lines, and the cards of a line grow together.
 
 `RadioRow` draws a choice as a row of a `List`, such as a person: the radio button at the start, an optional `lead` such as their avatar, and the `title`. The row is a `label`, so a tap anywhere on it chooses it, and it greys out with its radio button. Put the list in a `Card` inside the group, so the group names the rows and the list reaches the card's edges. Every other prop of both goes to the input: `name`, `value`, `checked` or `defaultChecked`, `onChange`, `required`, `disabled` and the rest, and `ref` reaches the input, so React Hook Form's `register` works on it. In forced colours, the cards take the system's colours, and the highlight colour when chosen.
 
@@ -469,16 +506,18 @@ An action chip is a button, a `type="button"` unless it is told otherwise, and h
 
 ### The content of a page
 
-Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Eighteen components draw it. A server component can render each, because none of them holds state, except three that run in the browser too: `FlowMap` and `OpenLayer`, which remember the chosen flow, and `LayerStack`, whose page remembers the chosen layer.
+Inside the navigation, every product's pages follow one look, as [record 0068](../../docs/adr/0068-every-product-follows-one-look-for-its-main-content.md) says. The handbook's page [The product look](../../docs/handbook/the-product-look.md) shows it in pictures. Twenty components draw it. A server component can render each. None of them holds state, except three that run in the browser too: `FlowMap` and `OpenLayer`, which remember the chosen flow, and `LayerStack`, whose page remembers the chosen layer. `PageSection` runs in the browser as well, because it makes the id that ties its title to it.
 
 | Component                               | What it draws                                                                                                                                                                                                                                                                                                    |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PageHeader` and `PageSection`          | The top of a page, with its title in bold and an optional muted label, description, status, breadcrumbs and end, larger on a site's inner page, and the parts of the page under their own headings                                                                                                               |
+| `Pager`                                 | One of many pages of the same kind, such as a round of a competition: its title in bold over a muted line, in the middle, with an arrow to the page before at the start and one to the page after at the end                                                                                                     |
 | `Tiles` and `Tile`                      | A few key numbers, each a small muted label over a bold number with figures of one width. Side by side in equal columns from 600 px wide. On a phone, one above the other, or as `layout` says. `Tiles` is a description list, so assistive technology reads each label with its number                          |
 | `Card`                                  | One thing of a list, on a surface a step above the page with a hairline border: a muted label, then a row with the bold title at the start and a pill or one small button at its end. Other content goes below the row                                                                                           |
 | `Pill`                                  | A state, in words, in a small rounded label: the accent's soft fill by default, and `neutral`, `info`, `success`, `warning` or `danger` for the rest. Its text stays on one line and ends in an ellipsis when it runs out of room                                                                                |
 | `SegmentedControl` and `Segment`        | Two or more options side by side on a sunken track, the chosen one raised with a hairline ring                                                                                                                                                                                                                   |
 | `List` and `ListRow`                    | Rows of one kind inside a card, with a hairline between them. A row holds an optional place number and lead, the title in semibold with an optional muted detail under it, an optional bold value, and an end such as a pill or a small button                                                                   |
+| `Movement`                              | How far someone moved in a ranking, such as since the last round: a green arrow up or a red arrow down with the number of places, or a muted dash for no change                                                                                                                                                  |
 | `DescriptionList` and `DescriptionItem` | Short facts, such as a round's official close or a run's open position. Each is a row with its label, small and muted, at the start and its value at the end, and a hairline between rows. In columns, a few facts sit side by side on a wide screen, split by hairlines                                         |
 | `Disclosure`                            | A card that opens and closes: a row with the title in semibold, an optional muted end, such as a count, and a chevron that turns when it opens                                                                                                                                                                   |
 | `Prose`                                 | A long text for reading, such as a project's story on the CV: large type at most 42 rem wide, bold section titles, lists with muted markers, and links underlined in the text's colour                                                                                                                           |
@@ -496,11 +535,15 @@ Every page starts with a `PageHeader`. Its `title` is the page's one `h1`, bold 
 
 A `status` sits beside the title, such as a pill that says a project is live, and moves under the title when the two do not fit. `size="lg"` is for a site's inner page, such as a project's: the title is 30 px on a phone and 36 px from 600 px wide, balanced over its lines, the label is 15 px, and the description is 17 px and no wider than the reading width.
 
-A `PageSection` is a part of the page under its own `h2`. Its title is as bold and as large as a card's title, with a little more room under it, for a list or a table. With `variant="label"` the title is small, muted and semibold instead, for a group of cards that carry their own bold titles, so the titles do not compete. The `end` holds a count or a pill, small and muted. The section sets only the space inside it: the space between sections is the page's own. A card's title can be a section's heading too: put an `h2` in it, and the heading keeps the title's look.
+A `PageSection` is a part of the page under its own `h2`. Its title also names the section for assistive technology, which lists the named parts of a page, so a person can jump to one. A section whose title says too little takes its name from `aria-label` or `aria-labelledby` instead. Two sections of one page need two different names. The title is as bold and as large as a card's title, with a little more room under it, for a list or a table. With `variant="label"` the title is small, muted and semibold instead, for a group of cards that carry their own bold titles, so the titles do not compete. The `end` holds a count or a pill, small and muted. The section sets only the space inside it: the space between sections is the page's own. A card's title can be a section's heading too: put an `h2` in it, and the heading keeps the title's look.
 
 `size="lg"` is for the parts of a site's inner page, whose own title is larger too: the section's title is 24 px, balanced over its lines, with 20 px under it.
 
 With `layout="aside"`, a section reads as a chapter of a long page, such as the CV's Experience or Contact. A hairline rule runs above it, and it has room of its own above and below, 40 px, and 48 px from 840 px. Up to 840 px the title sits above the content, as in a stacked section. From 840 px the title, with its `end` under it, sits in a column 12 rem wide at the start, and the content fills the rest beside it. The content sits in a `div` of its own, `ds-page-section__body`, so any number of children stays in the second column. Use it with `variant="label"`, so the column holds a quiet label and the content carries the bold titles.
+
+A `Pager` steps through pages of one kind that follow each other, such as the rounds of a competition, the matchdays of a league or the weeks of a year. `title` says which one is open, in the look of a section's title. It can be that section's heading too: put an `h2` in it. `detail` is a muted line under it, such as the number of matches and their dates. `previous` and `next` are the pages beside it. Each has a `label`, the name of that page, such as Group matchday 1, because an arrow says nothing to assistive technology. With `href` a side is a link, and with `render` it is a router's link, or a `button` on a page that changes without a new address.
+
+Leave out the side with nothing behind it. Its arrow stays in its place, greyed, so the other one never moves while a person steps through. It is only drawn: nothing can press it, the keyboard passes it by, and assistive technology skips it. The pager is a navigation landmark, named by its `label`, such as Rounds. An arrow is 40 px, and 48 px on a touch screen. A long title wraps between the two, also on a phone 320 px wide. Like a `ListRow`, the pager clones the element it is given, so it needs no script in the browser.
 
 None of them casts a shadow, because a shadow belongs to what floats over the page, such as a menu or a dialog. A number keeps the default text colour, and a pill beside it says the state, so the state never rests on colour alone.
 
@@ -522,7 +565,9 @@ In a card, a `List` reaches the card's edges, and the start of each row lines up
 | A link           | `href`                                            | An `a` that opens from anywhere on the row                 |
 | Through `render` | A router's link, or a `button` that opens a sheet | That element, with the row's class and its parts inside    |
 
-A row that is a link or a button holds no other link or button, so actions go on a plain row. A setting that takes effect at once is a `SwitchRow`, a row of the same look with a switch at its end, which [the fields](#the-fields) describe. `current` says `aria-current="true"` and tints the row with the accent's soft fill, for the group open now or the person's own row in standings. Every row is at least 48 px high, enough for a finger. A long title or detail wraps onto more lines, so no word is cut, and a value of 0 still shows. Through `render`, the row clones the element it is given, so it needs no script in the browser.
+A row that is a link or a button holds no other link or button, so actions go on a plain row. A setting that takes effect at once is a `SwitchRow`, a row of the same look with a switch at its end, which [the fields](#the-fields) describe. `current` says `aria-current="true"` and tints the row with the accent's soft fill, for the group open now or the person's own row in standings. Every row is at least 48 px high, enough for a finger. A long title or detail wraps onto more lines, so no word is cut, and a value of 0 still shows. Through `render`, the row clones the element it is given, so it needs no script in the browser. Two things in `lead`, such as a `Movement` and an `Avatar`, stand 12 px apart.
+
+A `Movement` says how far someone moved since the last time, such as a member of a pool since the last round. `by` is the number of places: above 0 it draws an arrow up and the number, below 0 an arrow down and the number, and at 0 a dash. `label` holds the words that assistive technology reads in its place, such as Up 2, in the page's language. The arrow says the direction, so nothing rests on colour, and both colours read at 4.5:1 or better on every surface of a row, also under the pointer. In a `ListRow`, put it first in `lead`, before the avatar. In a `Table`, give it a column of its own, whose header holds its name in a `ds-visually-hidden` span. It is as wide as an arrow and two figures, so what follows it lines up from row to row.
 
 A `DescriptionList` keeps short values, such as a date or a score, on the same line as their labels, at the end of the row. A value too long to sit beside its label moves under it and starts at the same edge, so a sentence reads from its start on a phone and on a computer. `total` marks a last row that adds up the rows above, such as the points of a match, with its label and value in semibold and the default text colour. In a card, the first row starts right under the title and the last row ends at the card's padding. `layout="columns"` is for a few facts about one thing, such as a project's role, dates, stack and code under its header. Below 840 px each fact is a row, with a hairline above the list and under each row: the labels sit in a column at least 80 px wide and as wide as the longest, and the values beside them in medium weight, with the line height of running text. From 840 px the facts sit side by side in equal columns, each label over its value, split by hairlines. A link in a value takes the text's colour and an underline, and an icon in it, such as the arrow of a link that leaves the site, is 16 px and follows the last word, also when the link takes two lines. Put the last word and the icon in a `span` that does not wrap, so that the icon never stands on a line of its own. It is a description list, so assistive technology reads each label with its value. It holds no script, so a server component can render it.
 
@@ -532,7 +577,7 @@ An `ActivityList` shows what happened, newest first, such as Kini's latest resul
 
 A `Table` shows rows of data under column headers, such as a run's orders or a pool's standings. Its `caption` names it. The caption is hidden on screen, because a card's title or the page's heading already says it, and assistive technology reads it as the table's name. Headers are small, muted and semibold. `numeric` on a header and on the cells below it gives figures of one width, aligned at the end. `rowHeader` makes a cell the header of its row, such as a member's name, in semibold. `current` on a row says `aria-current="true"` and tints it with the accent's soft fill, such as the person's own row in standings. A row in `TableFoot` adds up the rows above, in semibold under a stronger line. A link in a cell is semibold, in the text's colour, and underlined under the pointer. On its own, the table sits in a frame with a hairline border and a card's corners. In a card, it reaches the card's edges like a `List`, and its first column lines up with the card's title. In forced colours, the current row takes an outline in the system's highlight colour.
 
-A table has two layouts. `scroll`, the default, keeps each row on one line. When the table is wider than the page, it scrolls sideways inside its frame, and the page itself never does. `stack` lets long text wrap, and below 600 px it turns each row into a block, as the trading bot's runs show on a phone: the row's header on top as its title, then one line for each cell, with its `label`, small and muted, at the start and its value at the end. A value too long for that starts under its label. A cell marked `prose`, such as the reasons in the CV's tables, always does, so short and long sentences line up. In both, the frame is a region named by the caption, and it takes the keyboard's focus, so the arrow keys scroll a table that is wider than the page.
+A table has two layouts. `scroll`, the default, keeps each row on one line. When the table is wider than the page, it scrolls sideways inside its frame, and the page itself never does. `stack` lets long text wrap, and below 600 px it turns each row into a block, as the trading bot's runs show on a phone: the row's header on top as its title, then one line for each cell, with its `label`, small and muted, at the start and its value at the end. A value too long for that starts under its label. A cell marked `prose`, such as the reasons in the CV's tables, always does, so short and long sentences line up. In both, the frame is a `figure` named by the caption, and it takes the keyboard's focus, so the arrow keys scroll a table that is wider than the page. A `figure` is no landmark, so a table can share the title of the `PageSection` around it.
 
 A `ProgressBar` shows how far a job has run, such as a backtest or the download of a year of prices. A `Meter` shows an amount out of a known whole, such as a person's points this week out of 60, or the points a home has toward its goal. Assistive technology reads the first as a progress bar and the second as a meter, so pick by what the number is, not by how it looks. Both take `value` and `max`, which is 100 unless said, and keep the value between 0 and `max`. Each needs a name, from `aria-label`, or from `aria-labelledby` and a heading or title on the page. When the number is not a percentage, such as 30 points, `aria-valuetext` says it in words.
 
@@ -566,6 +611,31 @@ The first element has no space above it and the last none under it, so the prose
 
 The first page of a site, such as the page Kini or Mustache shows to someone who has not signed in, starts with a `Hero`. Its `title` is the page's one `h1`: a statement in display type, bold and tight, that balances its lines. It is 36 px high on a phone and 46 px from 600 px wide, halfway between the two display sizes. From 840 px wide, a hero with no picture beside it has the whole measure for the statement, so it sets the statement at the larger display size, 56 px. A `label` above it, muted, says who the product is for, and a `description` under it, large and muted, says what it does. `search` puts a search bar under the description, at most 40 rem wide, with 32 px above and below it, as on the CV's first page. `actions` hold one solid call to action and, at most, a soft second one, 8 px apart, as in every row of buttons. `align="center"` centres the text, the search bar and the actions from 600 px wide, for a hero that stands alone at the top of a page, as the CV's does. On a phone its text stays at the start, like the rest of the page. `lead` puts something above the label, such as the product's logo. `media` puts a picture beside the text from 840 px wide, such as a sample of the product, and under the text on a narrower screen. The text keeps within the measure, 42 rem, so the statement never runs across a wide screen. The hero holds no state, so a server component can render it.
 
+### The rest of a site's first page
+
+Under the hero, and beside it, a first page has three more parts. The story "A whole front page" of the hero shows them together. None of them holds state, so a server component can render the page.
+
+`Points` says in two to four `Point`s what a person can do with the product. Each has an icon, a title of two to four words, and one sentence. The titles are the `h2`s of the page. On a phone they stand one above the other, each with its icon at the start. From 600 px wide they stand side by side in equal columns, each with its icon on top.
+
+`AppPicture` shows the app before a person has an account, in the hero's `media`. It is not an image file. It is a small window drawn with the app's own components, so it takes the product's colours, follows light and dark, stays sharp, and changes when the components change. `start` holds the logo and the name of a group, `end` an avatar, and `title` the name of the page. Its `label` says what it shows, such as "The matchday of an office pool, as an example". Assistive technology reads that label and nothing inside, and the keyboard and the mouse pass over it, because its buttons do nothing. The names and the numbers in it are made up, so the label says that it is an example.
+
+`SiteFoot` closes the page, in the `foot` of `AppShell`: the logo and the name of the product at the start, and a few words at the end, such as who made it. It is as wide as the page, with a hairline above it.
+
+### The sign-in pages
+
+`SignInFrame` frames each page of the way in: sign in, sign up, the code of the second step, and a new password. They all look the same, so a person knows they are still in the same place. The logo leads back to the start page. The `title` is the page's one `h1`, and an optional `description` says what to do. The card holds what the page asks, 25 rem wide at most, and as wide as the screen allows on a phone. `foot` is one line under the card for the other way, such as "No account yet? Create one". The frame fills the height of `main`, so the card stands in the middle of a tall screen, and the page scrolls on a low one.
+
+The parts of the card come from the page: Google and the passkey first, because they need no typing, then a `Divider`, then the email and the password. In the card, a button's icon is 20 px, as large as Google's mark, so all the ways look equal.
+
+`GoogleButton` starts a sign-in with Google. Google says how such a button looks on [its page for it](https://developers.google.com/identity/branding-guidelines), read on 2026-12-30, and the part keeps those rules:
+
+- **The mark keeps its own four colours**, on Google's white or Google's near black, never on another colour. Its shape is the one that Google's own button tool writes. Google's page also names a newer mark, whose colours run into each other, which comes only as a download.
+- **The colours of the button are Google's**, one set for the light mode and one for the dark. They are tokens, `--ds-color-google-bg` and the three beside it, the same in every product.
+- **The words say Google and what happens:** "Continue with Google", "Sign in with Google" or "Sign up with Google", in the page's language.
+- **It is as easy to see as the other ways to sign in**: the same size, with the same weight on the page.
+
+One rule is not kept: Google asks for its own font, Google Sans, and the button uses the platform's Mona Sans, as every other button does.
+
 ### The avatar
 
 `Avatar` shows a person: the initials of their name, or their photo, in a circle. Every avatar has the same colour, the product's accent text on its soft accent, as on the account menu's button, so nobody picks a colour, as [record 0085](../../docs/adr/0085-every-avatar-has-one-colour-and-nobody-picks-one.md) says. The initials come from the name the way the account menu makes them: the first letters of the first and the last word, so "Ada Lovelace" gives AL and "Ana" gives A. The stylesheet draws them from a data attribute.
@@ -590,16 +660,17 @@ An avatar usually sits beside the person's name, in a row or in a select, so ass
 
 `Badge` marks something new or waiting for the person: a count, such as 3 picks still missing, or a dot with no number, such as a round whose matches are not set. It is a small round label in the danger role's text colour, with the page's colour inside, as Material Design draws its badges in its error colour. A count is 20 px high and grows with its figures, which all have one width. A dot is 8 px across. Above `max`, 99 unless said, a count shows as 99+. A count of 0 or less shows nothing, so the app can pass the number it has.
 
-The badge is only drawn, and assistive technology skips it. Its meaning goes into words, in one of two ways:
+The badge is only drawn, and assistive technology skips it. Its meaning goes into words, in one of three ways:
 
 | Where                                         | How                                                                                                                               | What assistive technology reads                                                                                   |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | A place of `AppNav`, `SideNav` or `NavDrawer` | The place's `badge`: its `count`, or no count for a dot, and its `label`, the words, such as "3 shared with you"                  | The place's label as the link's name, then the words as its description, such as "Notes, link, 3 shared with you" |
 | An icon button                                | A `Badge` after the `Icon` inside the `Button`, and the words in the button's `aria-label`, such as "Account, 2 requests to join" | The button's name, which holds the number the badge shows. For 99+, write "more than 99"                          |
+| The button of `AccountMenu`                   | The menu's `badge`, with the same two parts as a place's                                                                          | The button's name, then the words, such as "Your account, Ada Lovelace, 3 results missing"                        |
 
 A place's name stays its visible label, so speech input finds the link by what it shows, and a test that finds the link by its name still finds it when the count changes. The words sit in the link, hidden, and the link points to them with `aria-describedby`. axe holds a name set with `aria-label` to the text on the screen, in the same order. An icon button shows no other text, so its name holds the badge's number.
 
-In the bottom bar and the rail, the badge sits on the icon's top corner at the end of the line: a count starts at the icon's middle and 4 px above its top, and a dot sits inside the corner. In the sidebar and the drawer, it sits at the end of the row, 12 px from its edge, and a long label ends in an ellipsis before it. On an icon button, a count starts at the icon's middle and 8 px above it. In forced colours, the badge takes the text colour, with the page's colour inside. It holds no state, no script and no inline style, so a server component can render it.
+In the bottom bar and the rail, the badge sits on the icon's top corner at the end of the line: a count starts at the icon's middle and 4 px above its top, and a dot sits inside the corner. In the sidebar and the drawer, it sits at the end of the row, 12 px from its edge, and a long label ends in an ellipsis before it. On an icon button, a count starts at the icon's middle and 8 px above it. On the account menu, a count starts 12 px before the avatar's end and 8 px above it, so the initials stay readable, and a dot sits inside the corner. In forced colours, the badge takes the text colour, with the page's colour inside. It holds no state, no script and no inline style, so a server component can render it.
 
 ### The timeline
 
@@ -705,7 +776,11 @@ Use it for a page of its own, one that a layer of a stack leads to. For a system
 
 Each component has a `*.stories.tsx` beside it. A story is one state of the component, and its `play` function is a test: it clicks, types and checks, as a person would.
 
+A story's own pointer does not reach the browser's `:hover`. `seenWhen` in `.storybook/looks.ts` therefore puts the page's rules into one of three states, `under a mouse`, `under a finger` or `after a tap`, and hands back what the story reads there, such as the colour of a row. `contrast` in the same file gives the ratio between two colours.
+
 Storybook's Vitest addon turns every story into a browser test, which runs in Chromium through Playwright eight times: in the template's colours and in those of gpool, trading-bot and the CV, each in light and in dark. After each story, axe checks the page, and any finding fails the story, contrast included. The run measures coverage of `src` against the floor of 90%.
+
+The fonts are there before the first story, in the tests and in the showroom. `.storybook/preview.tsx` loads every font it imports and waits for them, so a story can measure text at once, with no wait of its own. Without that, a busy machine can draw a story in a stand-in font, whose letters have another size, and the story then fails by a pixel. The story Fonts, under Utilities, fails when a font was not loaded in time.
 
 | Where        | What runs                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
@@ -749,20 +824,26 @@ import {
   DescriptionItem,
   DescriptionList,
   Disclosure,
+  Divider,
   EmptyState,
+  GoogleButton,
   Hero,
   Icon,
   LinkButton,
   List,
+  ListRow,
   Meter,
+  Movement,
   NumberStepper,
   PageHeader,
   PageSection,
+  Pager,
   ProgressBar,
   RadioCard,
   RadioGroup,
   RadioRow,
   Select,
+  SignInFrame,
   SwitchRow,
   Table,
   TableBody,
@@ -792,6 +873,27 @@ import {
     <SwitchRow title="Push notifications" name="push" defaultChecked />
   </List>
 </PageSection>
+<Pager
+  label="Rounds"
+  title={<h2>Group matchday 2</h2>}
+  detail="8 matches, 14 to 18 June"
+  previous={{ label: 'Group matchday 1', href: '/matches/1' }}
+  next={{ label: 'Group matchday 3', href: '/matches/3' }}
+/>
+<List aria-label="Standings">
+  <ListRow
+    href="/members/alex"
+    position={3}
+    lead={
+      <>
+        <Movement by={2} label="Up 2" />
+        <Avatar name="Alex M." />
+      </>
+    }
+    title="Alex M."
+    value={79}
+  />
+</List>
 
 <TextField label="Title" error={errors.title?.message} {...register('title')} />
 <TextArea label="Body" rows={6} {...register('body')} />
@@ -803,7 +905,9 @@ import {
 </CheckboxGroup>
 <RadioGroup label="What kind of home?" columns={2}>
   <RadioCard name="kind" value="couple">Couple</RadioCard>
-  <RadioCard name="kind" value="share" defaultChecked>Flat share</RadioCard>
+  <RadioCard name="kind" value="share" detail="Friends or strangers" defaultChecked>
+    Flat share
+  </RadioCard>
 </RadioGroup>
 <RadioGroup aria-label="To">
   <Card>
@@ -875,6 +979,86 @@ import {
   actions={<LinkButton href="/start" size="lg">Start a team</LinkButton>}
   media={<RoundSample />}
 />
+<SignInFrame
+  logo={<a href="/" aria-label="Notebook, home"><img src="/icon.svg" alt="" width={56} height={56} /></a>}
+  title="Sign in to Notebook"
+  foot={<>No account yet? <a href="/sign-up">Create one</a></>}
+>
+  <GoogleButton onClick={withGoogle}>Continue with Google</GoogleButton>
+  <Divider>or</Divider>
+  <TextField label="Email" type="email" autoComplete="username" {...register('email')} />
+  <TextField
+    label="Password"
+    labelEnd={<a href="/forgot-password">Forgot your password?</a>}
+    type="password"
+    autoComplete="current-password"
+    {...register('password')}
+  />
+  <Button type="submit">Sign in</Button>
+</SignInFrame>
+```
+
+A site's first page puts its parts in the shell, with the quiet bar and the foot:
+
+```tsx
+<AppShell
+  skipLinkLabel={t('skipToContent')}
+  topBar={
+    <TopBar
+      line={false}
+      width="page"
+      start={
+        <LinkButton href="/" variant="ghost" tone="neutral">
+          Gpool
+        </LinkButton>
+      }
+      end={
+        <LinkButton href="/sign-in" variant="ghost" size="sm">
+          Sign in
+        </LinkButton>
+      }
+    />
+  }
+  foot={
+    <SiteFoot
+      start="Gpool"
+      end={
+        <span>
+          Made by <a href={site}>zigordev</a>
+        </span>
+      }
+    />
+  }
+>
+  <Hero
+    title="Your football pool, counted for you."
+    actions={
+      <LinkButton href="/sign-up" size="lg">
+        Start a pool
+      </LinkButton>
+    }
+    media={
+      <AppPicture
+        label="A matchday in an office pool, as an example"
+        start="Office pool"
+        title="Matchday 12"
+      >
+        <Tiles layout="row">
+          <Tile label="Points" value="117" />
+          <Tile label="Position" value="3rd" />
+        </Tiles>
+      </AppPicture>
+    }
+  />
+  <Points>
+    <Point icon="list-checks" title="Pick each match">
+      Choose the scores, up to kick-off.
+    </Point>
+    <Point icon="trophy" title="Follow the standings">
+      The points count themselves.
+    </Point>
+  </Points>
+</AppShell>;
 ```
 
 Put `ToastProvider` once around the whole app, with the name of its region in the page's language. Any part of the page can then show a toast:
@@ -896,6 +1080,18 @@ With Next.js, `LinkButton` hands its look to Next's own link:
 
 ```tsx
 <LinkButton render={<Link href="/notes/new" />}>New note</LinkButton>;
+```
+
+So does each side of a `Pager`. A side is left out where the competition starts or ends:
+
+```tsx
+<Pager
+  label={t('rounds')}
+  title={<h2>{nameOf(round)}</h2>}
+  detail={t('matches', { count: round.matches })}
+  previous={before && { label: nameOf(before), render: <Link href={pathOf(before)} rel="prev" /> }}
+  next={after && { label: nameOf(after), render: <Link href={pathOf(after)} rel="next" /> }}
+/>;
 ```
 
 The root layout frames every page in the shell. `AppNav` follows the address in the browser, so it sits in a small client component of the app:
@@ -1162,7 +1358,7 @@ export function Links({ links }: { links: readonly PageLink[] }) {
 />;
 ```
 
-The account menu runs in the browser, so it sits in a small client component. The app passes its texts and what each choice does:
+The account menu runs in the browser, so it sits in a small client component. The app passes its texts, what each choice does, and the number of things that wait for this person, if any:
 
 ```tsx
 'use client';
@@ -1170,12 +1366,20 @@ The account menu runs in the browser, so it sits in a small client component. Th
 import { AccountMenu } from '@zigordev/ui';
 import Link from 'next/link';
 
-export function Account({ name, email, mode }: { name: string; email: string; mode: string }) {
+interface AccountProps {
+  name: string;
+  email: string;
+  mode: string;
+  missing: number;
+}
+
+export function Account({ name, email, mode, missing }: AccountProps) {
   return (
     <AccountMenu
       label={`Your account, ${name}`}
       name={name}
       detail={email}
+      badge={{ count: missing, label: `${missing} results missing` }}
       choices={[
         {
           label: 'Appearance',

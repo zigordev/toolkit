@@ -11,3 +11,10 @@ export function authNamesOf(scheme: string | readonly string[] | undefined): Aut
   }
   return { scheme: name, cookiePrefix: name, storagePrefix: name };
 }
+
+export function newPasswordType(
+  domains: readonly string[] | undefined
+): 'newPassword' | 'password' {
+  const confirmed = domains?.some((domain) => domain.startsWith('webcredentials:')) ?? false;
+  return confirmed ? 'newPassword' : 'password';
+}

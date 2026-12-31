@@ -276,6 +276,10 @@ function linkOf(request: EmailRequestedEvent): string {
   return link;
 }
 
+async function untilNextToken(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 1_000));
+}
+
 async function signUp(address: string): Promise<Browser> {
   const browser = new Browser();
   const response = await browser.post('/api/auth/sign-up/email', {
@@ -304,8 +308,32 @@ describe('sign-in with email and a password', () => {
     expect(request.data).toMatchObject({
       to: { email: 'ada@example.com', name: 'Ada Lovelace' },
       subject: 'Confirm your email address for Template',
+      html: expect.stringContaining(`src="${appUrl}/logo/email.png"`),
       tags: { template: 'verify-email', locale: 'en' },
     });
+  });
+
+  it('sends the link again to somebody who signs in before that, with the page they came for', async () => {
+    const browser = new Browser();
+    const person = { email: 'early@example.com', password };
+    await browser.post('/api/auth/sign-up/email', { ...person, name: 'Ada Lovelace' });
+    const first = await requestFor('verify-email', person.email);
+    await untilNextToken();
+    const callbackURL = '/es/notes?status=open';
+
+    const response = await browser.post('/api/auth/sign-in/email', { ...person, callbackURL });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+    const second = await eventually('a second link', () =>
+      notifications.requests.find(
+        (request) => request.data.to.email === person.email && request.id !== first.id
+      )
+    );
+    const landing = await browser.get(linkOf(second));
+    expect(landing.statusCode).toBe(302);
+    expect(landing.headers.location).toBe(callbackURL);
+    expect((await browser.get('/api/v1/me')).statusCode).toBe(200);
   });
 
   it('signs in with the password once the address is verified', async () => {
@@ -318,6 +346,23 @@ describe('sign-in with email and a password', () => {
 
     expect(response.statusCode).toBe(200);
     expect((await browser.get('/api/v1/me')).statusCode).toBe(200);
+  });
+
+  it('tells the web app to open the page it named, and refuses one that may lead elsewhere', async () => {
+    const goOnTo = (callbackURL: string) =>
+      new Browser().post('/api/auth/sign-in/email', {
+        email: 'ada@example.com',
+        password,
+        callbackURL,
+      });
+
+    const page = '/es/notes?status=open&q=Pe%C3%B1a#top';
+    expect((await goOnTo(page)).json()).toMatchObject({ redirect: true, url: page });
+    for (const refusedPage of ['//evil.example', '/notes?q=a\\b', '/a%2Fb', '/a%5cb']) {
+      const response = await goOnTo(refusedPage);
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toMatchObject({ code: 'INVALID_CALLBACK_URL' });
+    }
   });
 
   it('answers 401 to nobody and 403 to an API key on the account route', async () => {
@@ -333,17 +378,20 @@ describe('sign-in with email and a password', () => {
     expectProblem(response, { status: 403, code: 'auth.forbidden' });
   });
 
-  it('sets a new password through the reset email', async () => {
+  it('sets a new password through the reset email, which opens the page that the app names', async () => {
     await signUp('grace@example.com');
     const visitor = new Browser();
     await visitor.post('/api/auth/request-password-reset', {
       email: 'grace@example.com',
-      redirectTo: '/reset-password',
+      redirectTo: '/es/reset-password?next=%2Fnotes%3Fstatus%3Dopen',
     });
     const landing = await visitor.get(
       linkOf(await requestFor('reset-password', 'grace@example.com'))
     );
-    const token = new URL(String(landing.headers.location)).searchParams.get('token');
+    const opened = new URL(String(landing.headers.location));
+    expect(opened.pathname).toBe('/es/reset-password');
+    expect(opened.searchParams.get('next')).toBe('/notes?status=open');
+    const token = opened.searchParams.get('token');
 
     const reset = await visitor.post('/api/auth/reset-password', {
       newPassword: 'a brand new passphrase for grace',
@@ -880,6 +928,7 @@ interface Frame {
 
 interface Stream {
   readonly status: number;
+  readonly events: () => string[];
   readonly changes: () => unknown[];
   readonly leave: () => void;
 }
@@ -893,9 +942,13 @@ async function liveAddress(): Promise<string> {
   return `http://127.0.0.1:${port}/api/v1/live`;
 }
 
-async function openStream(headers: Record<string, string>): Promise<Stream> {
+async function openStream(headers: Record<string, string>, drawnAt?: number): Promise<Stream> {
   const controller = new AbortController();
-  const response = await fetch(await liveAddress(), { headers, signal: controller.signal });
+  const query = drawnAt === undefined ? '' : `?drawnAt=${drawnAt}`;
+  const response = await fetch(`${await liveAddress()}${query}`, {
+    headers,
+    signal: controller.signal,
+  });
   const frames: Frame[] = [];
   if (response.ok && response.body !== null) {
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -925,6 +978,7 @@ async function openStream(headers: Record<string, string>): Promise<Stream> {
   }
   return {
     status: response.status,
+    events: () => frames.flatMap((frame) => frame.event ?? []),
     changes: () =>
       frames
         .filter((frame) => frame.event === 'change')
@@ -962,6 +1016,26 @@ describe('live updates of notes', () => {
     expect(johns.changes()).toEqual([]);
     marys.leave();
     johns.leave();
+  });
+
+  it('ask a page drawn before a change to read again, and never one drawn after it', async () => {
+    const joan = await signUp('joan.live@example.com');
+    const open = await openStream(joan.headers());
+    const before = Date.now();
+    await joan.post('/api/v1/notes', { title: 'Plot the course' });
+    await eventually('the change of the first note', () => open.changes()[0]);
+
+    const old = await openStream(joan.headers(), before);
+    const fresh = await openStream(joan.headers(), Date.now());
+    await joan.post('/api/v1/notes', { title: 'Check the course' });
+    await eventually('the change of the second note', () => old.changes()[0]);
+    await eventually('the change of the second note', () => fresh.changes()[0]);
+
+    expect(old.events()).toEqual(['resync', 'change']);
+    expect(fresh.events()).toEqual(['change']);
+    for (const stream of [open, old, fresh]) {
+      stream.leave();
+    }
   });
 
   it('refuse a stream to an API key and to nobody', async () => {

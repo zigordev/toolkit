@@ -38,8 +38,14 @@
     transition: color var(--ds-duration-fast) var(--ds-easing-standard);
   }
 
-  .ds-breadcrumbs__link:hover {
+  .ds-breadcrumbs__link:active {
     color: var(--ds-color-fg-default);
+  }
+
+  @media (hover: hover) {
+    .ds-breadcrumbs__link:hover {
+      color: var(--ds-color-fg-default);
+    }
   }
 
   .ds-breadcrumbs__text {
