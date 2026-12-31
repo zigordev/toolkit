@@ -18,15 +18,18 @@ export type FieldProblem =
 const filled = z.string().trim().min(1, { error: 'required' });
 const email = filled.pipe(z.email({ error: 'email' }));
 const password = z.string().min(1, { error: 'required' });
+const newPassword = password
+  .min(passwordLength.shortest, { error: 'password-too-short' })
+  .max(passwordLength.longest, { error: 'password-too-long' });
 
 export const signInFields = z.object({ email, password });
 export const signUpFields = z.object({
   name: filled,
   email,
-  password: password
-    .min(passwordLength.shortest, { error: 'password-too-short' })
-    .max(passwordLength.longest, { error: 'password-too-long' }),
+  password: newPassword,
 });
+export const emailFields = z.object({ email });
+export const newPasswordFields = z.object({ password: newPassword });
 export const codeFields = z.object({ code: filled, trust: z.boolean() });
 export const passkeyFields = z.object({ name: filled });
 export const passwordFields = z.object({ password });
@@ -39,6 +42,8 @@ export const noteFields = z.object({
 
 export type SignInValues = z.output<typeof signInFields>;
 export type SignUpValues = z.output<typeof signUpFields>;
+export type EmailValues = z.output<typeof emailFields>;
+export type NewPasswordValues = z.output<typeof newPasswordFields>;
 export type CodeValues = z.output<typeof codeFields>;
 export type PasskeyValues = z.output<typeof passkeyFields>;
 export type PasswordValues = z.output<typeof passwordFields>;

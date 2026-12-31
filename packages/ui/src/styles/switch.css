@@ -52,13 +52,24 @@
     outline-offset: var(--ds-focus-offset);
   }
 
-  .ds-switch__input:enabled:hover {
+  .ds-switch__input:enabled:active {
     background-color: var(--ds-color-bg-hover);
   }
 
-  .ds-switch__input:checked:enabled:hover {
+  .ds-switch__input:checked:enabled:active {
     border-color: var(--ds-color-accent-solid-hover);
     background-color: var(--ds-color-accent-solid-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-switch__input:enabled:hover {
+      background-color: var(--ds-color-bg-hover);
+    }
+
+    .ds-switch__input:checked:enabled:hover {
+      border-color: var(--ds-color-accent-solid-hover);
+      background-color: var(--ds-color-accent-solid-hover);
+    }
   }
 
   .ds-switch__input:checked + .ds-switch__thumb {
@@ -98,13 +109,24 @@
       outline-color: Highlight;
     }
 
-    .ds-switch__input:enabled:hover {
+    .ds-switch__input:enabled:active {
       background-color: Canvas;
     }
 
-    .ds-switch__input:checked:enabled:hover {
+    .ds-switch__input:checked:enabled:active {
       border-color: Highlight;
       background-color: Highlight;
+    }
+
+    @media (hover: hover) {
+      .ds-switch__input:enabled:hover {
+        background-color: Canvas;
+      }
+
+      .ds-switch__input:checked:enabled:hover {
+        border-color: Highlight;
+        background-color: Highlight;
+      }
     }
 
     .ds-switch__input:checked + .ds-switch__thumb {

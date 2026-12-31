@@ -34,13 +34,18 @@ export function written(
   return drawn.length === 1 ? drawn[0] : drawn;
 }
 
-export function writtenHeading(title: ReactNode, style: StyleProp<TextStyle>): ReactNode {
+export function writtenHeading(
+  title: ReactNode,
+  style: StyleProp<TextStyle>,
+  text: PartText = {}
+): ReactNode {
+  const heading = { ...text, ...header };
   const lone = loneText(title, isText);
   return lone === undefined ? (
-    <Text {...header} style={style}>
+    <Text {...heading} style={style}>
       {title}
     </Text>
   ) : (
-    cloneElement(lone, ownText(lone.props, style, header))
+    cloneElement(lone, ownText(lone.props, style, heading))
   );
 }

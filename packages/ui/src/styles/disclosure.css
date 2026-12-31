@@ -30,8 +30,14 @@
     display: none;
   }
 
-  .ds-disclosure__summary:hover {
+  .ds-disclosure__summary:active {
     background-color: var(--ds-color-bg-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-disclosure__summary:hover {
+      background-color: var(--ds-color-bg-hover);
+    }
   }
 
   .ds-disclosure__summary:focus-visible {

@@ -1,0 +1,15 @@
+@layer ds.components {
+  .ds-google-button {
+    --_solid: var(--ds-color-google-bg);
+    --_solid-hover: var(--ds-color-google-bg-hover);
+    --_on: var(--ds-color-google-fg);
+
+    gap: calc(var(--ds-space-5) / 2);
+    border-color: var(--ds-color-google-border);
+  }
+
+  .ds-google-button > :is(.ds-button__icon, .ds-button__spinner) {
+    inline-size: var(--ds-size-icon-md);
+    block-size: var(--ds-size-icon-md);
+  }
+}

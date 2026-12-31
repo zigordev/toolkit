@@ -1,5 +1,6 @@
 import type { BetterAuthPlugin } from 'better-auth';
 import { createAuthMiddleware, isAPIError } from 'better-auth/api';
+import { appSignInFinishPath } from './app-sign-in.ts';
 import type { AuthTelemetry } from './telemetry.ts';
 
 export interface EndpointContext {
@@ -29,6 +30,13 @@ const signInPaths = new Set([
   '/passkey/verify-authentication',
   '/two-factor/verify-totp',
   '/two-factor/verify-backup-code',
+  appSignInFinishPath,
+]);
+
+const signInFailurePaths = new Set([
+  '/sign-in/email',
+  '/passkey/verify-authentication',
+  appSignInFinishPath,
 ]);
 
 const secondFactorPaths = new Set(['/two-factor/verify-totp', '/two-factor/verify-backup-code']);
@@ -59,7 +67,7 @@ export function createMethodResolver(knownMethods: readonly string[]) {
     if (path === '/passkey/verify-authentication') {
       return bounded('passkey');
     }
-    if (path === '/sign-in/social') {
+    if (path === '/sign-in/social' || path === appSignInFinishPath) {
       return bounded(field(context?.body, 'provider'));
     }
     return 'other';
@@ -102,10 +110,7 @@ export function authEventHooks(options: AuthEventHooksOptions) {
       telemetry.signedIn(methodOf(ctx), newSession.user.id);
       return;
     }
-    if (
-      (ctx.path === '/sign-in/email' || ctx.path === '/passkey/verify-authentication') &&
-      failed
-    ) {
+    if (signInFailurePaths.has(ctx.path) && failed) {
       telemetry.signInFailed(methodOf(ctx), errorReason(returned));
       return;
     }

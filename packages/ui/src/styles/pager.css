@@ -1,0 +1,42 @@
+@layer ds.components {
+  .ds-pager {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--ds-space-3);
+    min-inline-size: 0;
+    color: var(--ds-color-fg-default);
+  }
+
+  .ds-pager__text {
+    grid-column: 2;
+    min-inline-size: 0;
+    line-height: var(--ds-font-line-height-snug);
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .ds-pager__title {
+    font-size: var(--ds-font-size-lg);
+    font-weight: var(--ds-font-weight-bold);
+  }
+
+  .ds-pager__title > :is(h1, h2, h3, h4, h5, h6) {
+    margin: 0;
+    font: inherit;
+  }
+
+  .ds-pager__detail {
+    margin: 0;
+    color: var(--ds-color-fg-muted);
+    font-size: var(--ds-font-size-sm);
+  }
+
+  @media (pointer: coarse) {
+    .ds-pager .ds-pager__side {
+      min-block-size: var(--ds-size-control-lg);
+      min-inline-size: var(--ds-size-control-lg);
+    }
+  }
+}

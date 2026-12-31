@@ -1,8 +1,10 @@
 {
   "app": {
     "name": "Template",
+    "pageTitle": "{page} — {product}",
     "home": "Template, the start page",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "madeBy": "Made by <link>zigordev</link>"
   },
   "language": {
     "label": "Language",
@@ -11,7 +13,6 @@
   },
   "nav": {
     "label": "Main",
-    "home": "Home",
     "notes": "Notes",
     "account": "Account",
     "breadcrumbs": "Breadcrumb"
@@ -24,11 +25,22 @@
     "dark": "Dark",
     "settings": "Account settings"
   },
-  "home": {
-    "title": "Template",
-    "apiDown": "The API does not answer.",
-    "account": "Your account",
-    "notes": "Your notes"
+  "front": {
+    "label": "For everything you must not forget",
+    "title": "Write it down, find it again.",
+    "description": "All your notes in one list. Search them, tick them off, and see every change at once on each device.",
+    "signUp": "Create an account",
+    "signIn": "Sign in",
+    "writeTitle": "Write it down",
+    "writeText": "A title is enough. Add the details when you have them.",
+    "findTitle": "Find it again",
+    "findText": "Search the titles, or show only what is still open.",
+    "liveTitle": "The same everywhere",
+    "liveText": "A change on your phone shows on your computer at once.",
+    "pictureLabel": "A list of notes, as an example",
+    "pictureTrain": "Book the train to Bilbao",
+    "pictureCoffee": "Buy coffee",
+    "pictureDentist": "Call the dentist"
   },
   "problems": {
     "wrongCredentials": "The email or the password is wrong.",
@@ -38,28 +50,53 @@
   },
   "signIn": {
     "title": "Sign in",
+    "heading": "Sign in to {product}",
     "email": "Email",
     "password": "Password",
+    "forgot": "Forgot your password?",
     "submit": "Sign in",
     "google": "Continue with Google",
     "passkey": "Sign in with a passkey",
+    "or": "or",
     "failed": "Sign-in did not work. Try again.",
     "googleFailed": "Google sign-in is not available.",
     "passkeyFailed": "The passkey did not sign you in.",
     "noAccount": "No account yet?",
-    "signUp": "Sign up"
+    "signUp": "Create one"
   },
   "signUp": {
-    "title": "Sign up",
+    "title": "Create an account",
+    "or": "or",
     "name": "Name",
     "email": "Email",
     "password": "Password",
-    "submit": "Sign up",
+    "submit": "Create the account",
     "sent": "Check your inbox: a link there confirms your address and signs you in.",
     "failed": "The account could not be created.",
     "haveAccount": "Already have an account?",
     "signIn": "Sign in",
     "passwordHint": "From {min} to {max} characters."
+  },
+  "forgotPassword": {
+    "title": "Forgot your password?",
+    "about": "Enter the email address of your account. A link to choose a new password goes there.",
+    "email": "Email",
+    "submit": "Send the link",
+    "sent": "If that address has an account, the link is on its way there. It works for one hour.",
+    "failed": "The link could not be sent.",
+    "remembered": "Remembered it?",
+    "signIn": "Sign in"
+  },
+  "resetPassword": {
+    "title": "Choose a new password",
+    "password": "New password",
+    "passwordHint": "From {min} to {max} characters.",
+    "submit": "Save the password",
+    "changed": "Your password has changed, and you are signed out on every device.",
+    "signIn": "Sign in",
+    "failed": "The password could not be saved.",
+    "oldLink": "This link does not work. Each link works once, for one hour.",
+    "newLink": "Get a new link"
   },
   "twoFactor": {
     "title": "Your authenticator code",
@@ -90,6 +127,11 @@
     "delete": "Delete my account",
     "deleteAsked": "Check your inbox: a link there deletes your account.",
     "deleteFailed": "The request failed."
+  },
+  "phone": {
+    "pictureBooks": "Return the books",
+    "picturePlants": "Water the plants",
+    "signUpSent": "Check your inbox: a link there confirms your address. Then come back here and sign in."
   },
   "push": {
     "title": "Notifications",

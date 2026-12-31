@@ -1,68 +1,44 @@
-import { Alert, Button, PageHeader, useTokens } from '@zigordev/ui-native';
-import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button, StartFrame } from '@zigordev/ui-native';
+import { Redirect, router } from 'expo-router';
 import { useTranslations } from 'use-intl';
-import { api } from '../src/api-client.native';
-import { authClient } from '../src/auth-client.native';
-import { showsFailure } from '../src/failure';
-import { Actions, Body } from '../src/screen.native';
+import { AppBrand } from '../src/brand.native';
+import { Picture } from '../src/picture.native';
+import { mainScreen } from '../src/routes';
+import { Screen } from '../src/screen.native';
+import { useSessionView } from '../src/session-view.native';
 
-export default function Home() {
-  const t = useTranslations();
-  const tokens = useTokens();
-  const hello = api.useQuery('get', '/api/v1/hello');
-  const session = authClient.useSession();
+export default function Start() {
+  const t = useTranslations('front');
+  const view = useSessionView();
+
+  if (view === 'signed-in') {
+    return <Redirect href={mainScreen} />;
+  }
+  if (view === 'waiting') {
+    return <Screen />;
+  }
   return (
-    <SafeAreaView
-      style={{
-        flex: 1,
-        gap: tokens['space-4'],
-        padding: tokens['space-6'],
-        backgroundColor: tokens['color-bg-page'],
-      }}
-    >
-      <PageHeader title={t('home.title')} />
-      {showsFailure(hello) ? (
+    <StartFrame
+      logo={<AppBrand />}
+      media={<Picture />}
+      title={t('title')}
+      description={t('description')}
+      actions={
         <>
-          <Alert tone="danger" testID="api-down">
-            {t('home.apiDown')}
-          </Alert>
-          <Actions>
-            <Button
-              variant="soft"
-              loading={hello.isFetching}
-              onPress={() => void hello.refetch()}
-              testID="retry"
-            >
-              {t('failure.retry')}
-            </Button>
-          </Actions>
+          <Button size="lg" onPress={() => router.push('/sign-up')} testID="start-sign-up">
+            {t('signUp')}
+          </Button>
+          <Button
+            size="lg"
+            variant="outline"
+            tone="neutral"
+            onPress={() => router.push('/sign-in')}
+            testID="start-sign-in"
+          >
+            {t('signIn')}
+          </Button>
         </>
-      ) : (
-        <Body testID="greeting">{hello.data?.message ?? ''}</Body>
-      )}
-      <Actions>
-        <Button
-          onPress={() =>
-            router.push(
-              session.data === null
-                ? { pathname: '/sign-in', params: { next: '/notes' } }
-                : '/notes'
-            )
-          }
-          testID="notes"
-        >
-          {t('home.notes')}
-        </Button>
-        <Button
-          variant="outline"
-          tone="neutral"
-          onPress={() => router.push(session.data === null ? '/sign-in' : '/account')}
-          testID="account"
-        >
-          {t('home.account')}
-        </Button>
-      </Actions>
-    </SafeAreaView>
+      }
+    />
   );
 }

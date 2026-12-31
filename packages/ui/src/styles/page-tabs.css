@@ -36,8 +36,14 @@
     transition: color var(--ds-duration-fast) var(--ds-easing-standard);
   }
 
-  .ds-page-tabs__link:hover {
+  .ds-page-tabs__link:active {
     color: var(--ds-color-fg-default);
+  }
+
+  @media (hover: hover) {
+    .ds-page-tabs__link:hover {
+      color: var(--ds-color-fg-default);
+    }
   }
 
   .ds-page-tabs__link:focus-visible {

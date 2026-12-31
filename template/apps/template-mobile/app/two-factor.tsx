@@ -1,60 +1,44 @@
-import { Alert, Button, Checkbox, PageHeader, TextField } from '@zigordev/ui-native';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Button, Checkbox, TextField } from '@zigordev/ui-native';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { authClient } from '../src/auth-client.native';
-import { check, codeFields } from '../src/forms';
-import { Screen } from '../src/screen.native';
-import { localPath, verifyCode } from '../src/sign-in';
+import { useForm } from '../src/form.native';
+import { codeFields } from '../src/forms';
+import { openApp } from '../src/navigate.native';
+import { verifyCode } from '../src/sign-in';
+import { Problem, SignInScreen } from '../src/sign-in-screen.native';
 import { fieldText, problemText } from '../src/texts';
 
 const trustedDays = 30;
 
 export default function TwoFactor() {
   const t = useTranslations();
-  const session = authClient.useSession();
   const { next } = useLocalSearchParams<{ next?: string }>();
-  const target = localPath(next);
   const [code, setCode] = useState('');
   const [trust, setTrust] = useState(false);
-  const [problems, setProblems] = useState<Readonly<Record<string, string>>>({});
-  const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  if (session.data !== null) {
-    return <Redirect href={target} />;
-  }
-
-  async function submit() {
-    const checked = check(codeFields, { code, trust });
-    setProblems(checked.problems);
-    if (checked.values === null) {
-      return;
-    }
-    setBusy(true);
-    setMessage(null);
-    const result = await verifyCode(authClient, checked.values);
-    setBusy(false);
+  const form = useForm(codeFields, { code, trust }, async (values) => {
+    const result = await verifyCode(authClient, values);
     if (result === 'signed-in') {
-      router.replace(target);
-    } else {
-      setMessage(problemText(t, result, t('twoFactor.failed')));
+      openApp(next);
+      return null;
     }
-  }
+    return problemText(t, result, t('twoFactor.failed'));
+  });
 
   return (
-    <Screen>
-      <PageHeader title={t('twoFactor.title')} />
+    <SignInScreen next={next} title={t('twoFactor.title')}>
       <TextField
         label={t('twoFactor.code')}
         value={code}
         onChangeText={setCode}
-        error={fieldText(t, problems.code)}
+        error={fieldText(t, form.problems.code)}
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
-        onSubmitEditing={() => void submit()}
+        returnKeyType="go"
+        onSubmitEditing={form.submit}
         testID="code"
       />
       <Checkbox
@@ -63,14 +47,10 @@ export default function TwoFactor() {
         onChange={setTrust}
         testID="trust"
       />
-      <Button loading={busy} onPress={() => void submit()} testID="verify">
+      <Button size="lg" loading={form.busy} onPress={form.submit} testID="verify">
         {t('twoFactor.submit')}
       </Button>
-      {message === null ? null : (
-        <Alert tone="danger" testID="code-problem">
-          {message}
-        </Alert>
-      )}
-    </Screen>
+      <Problem message={form.message} />
+    </SignInScreen>
   );
 }

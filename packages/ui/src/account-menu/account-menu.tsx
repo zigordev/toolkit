@@ -2,9 +2,10 @@
 
 import { Menu } from '@base-ui/react/menu';
 import { Fragment, type ReactElement, useRef } from 'react';
+import { badgeText, showsBadge } from '../badge/badge.tsx';
 import { Icon } from '../icon/icon.tsx';
 import { classNames } from '../internal/class-names.ts';
-import type { Place } from '../places/places.ts';
+import type { Place, PlaceBadge } from '../places/places.ts';
 
 export interface MenuOption {
   readonly value: string;
@@ -23,6 +24,7 @@ export interface AccountMenuProps {
   readonly label: string;
   readonly name: string;
   readonly detail?: string;
+  readonly badge?: PlaceBadge | undefined;
   readonly choices?: readonly MenuChoice[];
   readonly links?: readonly Place[];
   readonly renderLink?: (place: Place) => ReactElement;
@@ -41,10 +43,22 @@ export function initialsOf(name: string): string {
   return ends.join('').toLocaleUpperCase();
 }
 
+function drawnBadge({ count }: PlaceBadge) {
+  const text = count === undefined ? undefined : badgeText(count, 9);
+  return (
+    <span
+      className="ds-badge ds-account-menu__badge"
+      data-kind={text === undefined ? 'dot' : 'count'}
+      data-count={text}
+    />
+  );
+}
+
 export function AccountMenu({
   label,
   name,
   detail,
+  badge,
   choices = [],
   links = [],
   renderLink,
@@ -53,17 +67,20 @@ export function AccountMenu({
   className,
 }: AccountMenuProps) {
   const holder = useRef<HTMLSpanElement>(null);
+  const news = badge && showsBadge(badge.count) ? badge : undefined;
   return (
     <Menu.Root>
       <Menu.Trigger
         className={classNames('ds-account-menu__trigger', className)}
-        aria-label={label}
+        aria-label={news ? `${label}, ${news.label}` : label}
       >
         <span
           className="ds-account-menu__avatar"
           aria-hidden="true"
           data-initials={initialsOf(name)}
-        />
+        >
+          {news ? drawnBadge(news) : null}
+        </span>
       </Menu.Trigger>
       <span ref={holder} className="ds-account-menu__holder" />
       <Menu.Portal container={holder}>

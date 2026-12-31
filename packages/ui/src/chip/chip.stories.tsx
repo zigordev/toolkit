@@ -177,6 +177,9 @@ export const Rooms: Story = {
     await expectFocusRing(bathroom);
 
     const legend = one(group, '.ds-chip-group__label');
+    await expect(getComputedStyle(group).display).toBe('flow-root');
+    await expect(getComputedStyle(legend).cssFloat).toBe('inline-start');
+    await expect(box(legend).width).toBe(box(group).width);
     await expect(box(chipOf(kitchen)).top).toBeCloseTo(box(legend).bottom + 4, 0);
     await expect(box(chipOf(bathroom)).left).toBeCloseTo(box(chipOf(kitchen)).right + 8, 0);
     for (const chip of group.querySelectorAll<HTMLElement>('.ds-chip')) {

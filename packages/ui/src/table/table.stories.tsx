@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { renderToString } from 'react-dom/server';
 import { expect, userEvent } from 'storybook/test';
 import { Card } from '../card/card.tsx';
+import { PageSection } from '../page/page-section.tsx';
 import { Pill } from '../pill/pill.tsx';
 import {
   Table,
@@ -217,7 +218,7 @@ type Story = StoryObj<typeof meta>;
 export const InACard: Story = {
   play: async ({ canvas, canvasElement }) => {
     const table = canvas.getByRole('table', { name: 'Latest orders of run 12' });
-    await expect(canvas.getByRole('region', { name: 'Latest orders of run 12' })).toContainElement(
+    await expect(canvas.getByRole('figure', { name: 'Latest orders of run 12' })).toContainElement(
       table
     );
     await expect(canvas.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
@@ -340,6 +341,22 @@ export const Stacked: Story = {
   },
 };
 
+export const NamedLikeItsSection: Story = {
+  render: () => (
+    <PageSection title="Standings">
+      <Standings />
+    </PageSection>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const table = canvas.getByRole('table', { name: 'Standings' });
+    await expect(canvas.getByRole('region', { name: 'Standings' })).toBe(
+      one(canvasElement, '.ds-page-section')
+    );
+    await expect(canvas.getByRole('figure', { name: 'Standings' })).toContainElement(table);
+    await expectNoSidewaysScroll();
+  },
+};
+
 export const StackedOnAComputer: Story = {
   globals: { viewport: { value: 'computer', isRotated: false } },
   render: () => <Runs />,
@@ -368,7 +385,7 @@ export const WideOnAPhone: Story = {
   render: () => <Standings />,
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('table', { name: 'Standings' })).toBeVisible();
-    const wrapper = canvas.getByRole('region', { name: 'Standings' });
+    const wrapper = canvas.getByRole('figure', { name: 'Standings' });
     await expect(wrapper.scrollWidth).toBeGreaterThan(wrapper.clientWidth);
     await expectNoSidewaysScroll();
     await expect(wrapper).toHaveAttribute('tabindex', '0');
@@ -528,7 +545,7 @@ export const ServerMarkup: Story = {
         </Table>
       )
     ).toBe(
-      '<section class="ds-table records" data-layout="stack" aria-label="Runs" tabindex="0"><table class="ds-table__table"><caption class="ds-table__caption">Runs</caption><thead class="ds-table__head"><tr class="ds-table__row"><th scope="col" class="ds-table__header">Run</th><th scope="col" class="ds-table__header" data-numeric="">Profit</th></tr></thead><tbody class="ds-table__body"><tr class="ds-table__row" aria-current="true"><th class="ds-table__cell" data-label="Run" scope="row"><span class="ds-table__value">Run 12</span></th><td class="ds-table__cell" data-label="Profit" data-numeric=""><span class="ds-table__value">+128.40</span></td></tr></tbody><tfoot class="ds-table__foot sum"><tr class="ds-table__row"><td class="ds-table__cell"><span class="ds-table__value">Total</span></td></tr></tfoot></table></section>'
+      '<figure class="ds-table records" data-layout="stack" aria-label="Runs" tabindex="0"><table class="ds-table__table"><caption class="ds-table__caption">Runs</caption><thead class="ds-table__head"><tr class="ds-table__row"><th scope="col" class="ds-table__header">Run</th><th scope="col" class="ds-table__header" data-numeric="">Profit</th></tr></thead><tbody class="ds-table__body"><tr class="ds-table__row" aria-current="true"><th class="ds-table__cell" data-label="Run" scope="row"><span class="ds-table__value">Run 12</span></th><td class="ds-table__cell" data-label="Profit" data-numeric=""><span class="ds-table__value">+128.40</span></td></tr></tbody><tfoot class="ds-table__foot sum"><tr class="ds-table__row"><td class="ds-table__cell"><span class="ds-table__value">Total</span></td></tr></tfoot></table></figure>'
     );
   },
 };

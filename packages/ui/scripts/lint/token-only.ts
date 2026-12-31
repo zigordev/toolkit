@@ -5,6 +5,20 @@ export interface Problem {
   message: string;
 }
 
+interface Block {
+  prelude: string;
+  line: number;
+  declarations: string[];
+}
+
+interface Rule {
+  selectors: string[];
+  look: string;
+  place: string;
+  canHover: boolean;
+  line: number;
+}
+
 const lengthPattern =
   /(?<![\w.#-])-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em|ex|ch|lh|rlh|vw|vh|vi|vb|vmin|vmax|svh|lvh|dvh|cqi|cqb|cqw|cqh|pt|pc|cm|mm|q|in)\b/gi;
 const timePattern = /(?<![\w.#-])-?(?:\d+\.?\d*|\.\d+)(?:ms|s)\b/gi;
@@ -14,6 +28,8 @@ const hexColour = /#[0-9a-f]{3,8}\b/i;
 const variableReference = /var\(\s*(--[\w-]+)/g;
 const identifier = /(?<![\w-])[a-z][\w-]*/gi;
 const forcedColours = /forced-colors\s*:\s*active/;
+const hoverDevices = /^@media \(hover:\s*hover\)$/;
+const commaBetweenSelectors = /,(?![^(]*\))/;
 const primitiveTokens = /^--ds-color-(?:palette|scale)-/;
 const baseUiVariables =
   /^--(?:transform-origin|anchor-(?:width|height)|available-(?:width|height)|active-tab-(?:left|right|top|bottom|width|height)|accordion-panel-(?:height|width)|toast-[a-z-]+|scroll-area-[a-z-]+|drawer-[a-z-]+)$/;
@@ -63,6 +79,40 @@ function checkValue(property: string, value: string, inForcedColours: boolean): 
   return messages;
 }
 
+function ruleOf(block: Block, around: Block[]): Rule {
+  const places = around.map(({ prelude }) => prelude);
+  return {
+    selectors: block.prelude
+      .split(commaBetweenSelectors)
+      .map((selector) => selector.trim().replace(/\s+/g, ' ')),
+    look: block.declarations.join('; '),
+    place: places.filter((prelude) => !hoverDevices.test(prelude)).join(' '),
+    canHover: places.some((prelude) => hoverDevices.test(prelude)),
+    line: block.line,
+  };
+}
+
+function checkHover(rules: Rule[]): Problem[] {
+  return rules.flatMap(({ selectors, look, place, canHover, line }) =>
+    selectors
+      .filter((selector) => selector.includes(':hover'))
+      .flatMap((selector) => {
+        const pressed = selector.replaceAll(':hover', ':active');
+        const answers = rules.some(
+          (rule) => rule.place === place && rule.look === look && rule.selectors.includes(pressed)
+        );
+        return [
+          ...(canHover
+            ? []
+            : [`${selector} outside @media (hover: hover); a touch screen keeps it after a tap`]),
+          ...(answers
+            ? []
+            : [`${selector} without the same look for ${pressed}; a tap shows nothing`]),
+        ].map((message) => ({ line, message }));
+      })
+  );
+}
+
 export function checkCss(source: string, layer: string): Problem[] {
   const text = withoutComments(source);
   const problems: Problem[] = [];
@@ -72,7 +122,8 @@ export function checkCss(source: string, layer: string): Problem[] {
     problems.push({ line: 1, message: `everything must sit inside ${opening} ... }` });
   }
 
-  const preludes: string[] = [];
+  const blocks: Block[] = [];
+  const rules: Rule[] = [];
   let buffer = '';
   let line = 1;
   let bufferLine = 1;
@@ -81,10 +132,12 @@ export function checkCss(source: string, layer: string): Problem[] {
     const statement = buffer.trim();
     buffer = '';
     const colon = statement.indexOf(':');
-    if (colon < 1 || preludes.length === 0) return;
+    const block = blocks.at(-1);
+    if (colon < 1 || !block) return;
+    block.declarations.push(statement.replace(/\s+/g, ' '));
     const property = statement.slice(0, colon).trim();
     const value = statement.slice(colon + 1).trim();
-    const inForcedColours = preludes.some((prelude) => forcedColours.test(prelude));
+    const inForcedColours = blocks.some(({ prelude }) => forcedColours.test(prelude));
     for (const message of checkValue(property, value, inForcedColours)) {
       problems.push({ line: bufferLine, message });
     }
@@ -92,11 +145,12 @@ export function checkCss(source: string, layer: string): Problem[] {
 
   for (const character of text) {
     if (character === '{') {
-      preludes.push(buffer.trim());
+      blocks.push({ prelude: buffer.trim(), line: bufferLine, declarations: [] });
       buffer = '';
     } else if (character === '}') {
       flushDeclaration();
-      preludes.pop();
+      const block = blocks.pop();
+      if (block && !block.prelude.startsWith('@')) rules.push(ruleOf(block, blocks));
     } else if (character === ';') {
       flushDeclaration();
     } else {
@@ -105,5 +159,5 @@ export function checkCss(source: string, layer: string): Problem[] {
     }
     if (character === '\n') line += 1;
   }
-  return problems;
+  return [...problems, ...checkHover(rules)];
 }

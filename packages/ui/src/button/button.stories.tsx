@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CSSProperties } from 'react';
 import { expect, fn } from 'storybook/test';
+import { seenWhen } from '../../.storybook/looks.ts';
 import { Button, type ButtonTone, type ButtonVariant } from './button.tsx';
 
 const variants: ButtonVariant[] = ['solid', 'soft', 'outline', 'ghost'];
@@ -145,6 +146,48 @@ export const Disabled: Story = {
     await expect(button).toBeDisabled();
     await userEvent.click(button);
     await expect(args.onClick).not.toHaveBeenCalled();
+  },
+};
+
+function look(button: HTMLElement): string {
+  const { backgroundColor, borderTopColor, color } = getComputedStyle(button);
+  return [backgroundColor, borderTopColor, color].join(' ');
+}
+
+export const GreyedOut: Story = {
+  render: (args) => (
+    <div style={grid}>
+      {tones.flatMap((tone) =>
+        variants.map((variant) => (
+          <Button key={`${tone}-${variant}`} {...args} tone={tone} variant={variant} disabled>
+            {`${variant} ${tone}`}
+          </Button>
+        ))
+      )}
+      {variants.map((variant) => (
+        <Button key={variant} {...args} variant={variant} loading>
+          {`${variant} loading`}
+        </Button>
+      ))}
+      {variants.map((variant) => (
+        <Button key={variant} {...args} variant={variant}>
+          {`${variant} ready`}
+        </Button>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const greyed = canvas.getAllByRole('button', { name: /accent|neutral|danger|loading/ });
+    const ready = canvas.getAllByRole('button', { name: /ready/ });
+    await expect(greyed).toHaveLength(variants.length * (tones.length + 1));
+    const greyedAtRest = greyed.map(look);
+    const readyAtRest = ready.map(look);
+    for (const state of ['under a mouse', 'under a finger'] as const) {
+      await expect(seenWhen(state, greyed, () => greyed.map(look))).toEqual(greyedAtRest);
+      const pointedAt = seenWhen(state, ready, () => ready.map(look));
+      await expect(pointedAt.filter((seen, index) => seen === readyAtRest[index])).toEqual([]);
+    }
+    await expect(seenWhen('after a tap', ready, () => ready.map(look))).toEqual(readyAtRest);
   },
 };
 

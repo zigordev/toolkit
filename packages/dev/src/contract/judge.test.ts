@@ -19,6 +19,7 @@ const sound: Evidence = {
   },
   architecture: 'arm64',
   user: '1000:1000',
+  nextFiles: [],
   bare: { status: 'exited', code: 1 },
   port: '3000',
   health: {
@@ -88,6 +89,22 @@ describe('judge', () => {
 
   it('1: takes a named user that is not root', () => {
     expect(verdict(1, { user: 'node' })?.kept).toBe(true);
+  });
+
+  const next = '/app/node_modules/.pnpm/next@16.5.3_react@19.3.1/node_modules/next/package.json';
+
+  it("1: refuses an API's image that holds Next.js, as Gpool's did on 2026-12-29", () => {
+    expect(verdict(1, { nextFiles: [next] })).toEqual({
+      promise: 1,
+      kept: false,
+      detail:
+        "the image holds Next.js but no pages built with it, so it carries another app's packages, which --no-optional on the pnpm deploy in its Dockerfile leaves out",
+    });
+  });
+
+  it('1: takes the image of a web app, which holds Next.js and the pages it serves', () => {
+    expect(verdict(1, { nextFiles: ['/app/.next/BUILD_ID', next] })?.kept).toBe(true);
+    expect(verdict(1, { nextFiles: ['/app/.next/BUILD_ID'] })?.kept).toBe(true);
   });
 
   it('2: refuses an app that keeps running without its settings', () => {

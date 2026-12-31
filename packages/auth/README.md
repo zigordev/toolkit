@@ -6,14 +6,14 @@ Sign-in for zigordev apps, built on [Better Auth](https://www.better-auth.com).
 
 One package that gives an app every way to sign in that [record 0020](../../docs/adr/0020-sign-in-with-email-passkeys-and-google.md) asks for: email with a password, passkeys, optional two-factor and Google, plus sessions and account deletion. [Record 0050](../../docs/adr/0050-sign-in-carries-over-novembers-design.md) holds every setting. Each app keeps its own users, sessions and accounts in its own PostgreSQL database, and apps share no login.
 
-| Entry                    | Holds                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------- |
-| `@zigordev/auth`         | `createAuth`, `authConfigShape`, the email and session types                    |
-| `@zigordev/auth/drizzle` | the tables Better Auth writes, for the app's Drizzle schema                     |
-| `@zigordev/auth/fastify` | `serveAuth`, which serves `/api/auth/*`, and `authenticateWith` for `createApi` |
-| `@zigordev/auth/next`    | the route handler for `/api/auth/*`, `getUser()` and `requireUser()`            |
-| `@zigordev/auth/client`  | Better Auth's React client on `/api/auth`, with passkeys and two-factor         |
-| `@zigordev/auth/testing` | a local Google for tests, an authenticator app and a passkey in memory          |
+| Entry                    | Holds                                                                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `@zigordev/auth`         | `createAuth`, `authConfigShape`, the email and session types                                                                |
+| `@zigordev/auth/drizzle` | the tables Better Auth writes, for the app's Drizzle schema                                                                 |
+| `@zigordev/auth/fastify` | `serveAuth`, which serves `/api/auth/*`, and `authenticateWith` for `createApi`                                             |
+| `@zigordev/auth/next`    | the route handler for `/api/auth/*`, `getUser()`, `requireUser()`, and `visitorHeaders()` for a page's own calls to the API |
+| `@zigordev/auth/client`  | Better Auth's React client on `/api/auth`, with passkeys and two-factor                                                     |
+| `@zigordev/auth/testing` | a local Google for tests, an authenticator app and a passkey in memory                                                      |
 
 ## Why we have it
 
@@ -42,12 +42,21 @@ Either way the browser only talks to the app's own origin, so the cookies stay h
 | Rate limits                 | per client address and route, in `rate_limits`: 3 per 10 seconds on sign-in and sign-up, 3 per minute on reset and verification emails, 100 per 10 seconds elsewhere. Reading the session is never limited                                                                                                                                                                                                                                                                                                                                                            |
 | Cross-site checks           | a request that carries cookies has to come from `AUTH_URL`, and every callback address has to stay on it                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Phone apps                  | with `appSchemes`, such as `['template']`, the app's address scheme counts as a trusted origin, `template://`. A phone sends no `Origin` of its own, so a small plugin of this package takes it from the `expo-origin` header that Better Auth's Expo client sends, and a signed-in request from the app passes the cross-site check. Better Auth's own Expo plugin is not used on the server, because its optional Expo peers would bring React Native into the API. Without `appSchemes` such a request is refused. A scheme is lower case and starts with a letter |
+| Google in a phone app       | with `google` among the methods and `appSchemes`, the app signs in with Google through the phone's browser, as [Google in a phone app](#google-in-a-phone-app) says. That browser gets no session. The app gets a code that works once, for 2 minutes, and only with the secret of the app that started                                                                                                                                                                                                                                                               |
 | Passkeys                    | with `passkey` among the methods, a user signed in within the last day adds and names passkeys that need a fingerprint, face or PIN, bound to the app's domain, and then signs in with one. Accounts still start with Google or email                                                                                                                                                                                                                                                                                                                                 |
 | Two-factor                  | each password user can turn on codes from an authenticator app, with 10 one-time backup codes. A trusted device skips the code for 30 days, and 10 wrong codes lock the account for 15 minutes. Google and passkey sign-ins are not asked for a code. Secrets and backup codes are stored encrypted                                                                                                                                                                                                                                                                   |
 | Account deletion            | a signed-in user asks, gets a one-hour link by email, and opening it while signed in deletes the account at once and for good, with its sessions, linked accounts, passkeys and two-factor data                                                                                                                                                                                                                                                                                                                                                                       |
 | Better Auth's own telemetry | off                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
-The client address comes from `X-Forwarded-For`, which the platform's Traefik sets and the web app's forwarding handler passes on unchanged.
+The client address is the visitor's own. It comes from `CF-Connecting-IP`, which Cloudflare sets in production, and from `X-Forwarded-For` where that header is missing, as on the laptop. In production `X-Forwarded-For` alone would not do: the platform's Traefik writes the tunnel's address there, the same for every visitor. The row of a session keeps the address it was made from, in `ip_address`.
+
+Some calls reach the API through the web app's server. Each of them names the visitor it is for, so that [`@zigordev/api`](../api/README.md) counts it under their address too:
+
+| Call                                                             | Headers that travel                                                                                   |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/api/auth/*`, through the forwarding handler                    | All of the browser's, except those that belong to one connection, such as `Host` and `Content-Length` |
+| The session, for `getSession()`, `getUser()` and `requireUser()` | `Cookie`, `CF-Connecting-IP`, `X-Forwarded-For` and `User-Agent`                                      |
+| A page's own calls, with `visitorHeaders()`                      | `Cookie`, `CF-Connecting-IP` and `X-Forwarded-For`                                                    |
 
 ### Emails
 
@@ -184,24 +193,46 @@ export function getNextAuth(): NextAuth {
 - `app/api/auth/[...all]/route.ts` exports `GET` and `POST` from `getNextAuth().handlers`. With an API it forwards each request, body, cookies and redirects included, and answers 502 while the API is down. When the browser goes away, it stops the call to the API, so a stream such as live updates ends with its page. Pass `{ auth }` in place of `{ apiUrl }` when Next.js runs Better Auth itself.
 - `getUser()` and `getSession()` read the session once per request in server components, and never renew it.
 - `requireUser('/account')` returns the user, or sends the browser to `/sign-in?next=%2Faccount`. The sign-in page accepts only local paths in `next`.
+- `visitorHeaders(await headers())` gives what a page passes on when its server asks the API for data: the visitor's cookie, so that the API answers as it would answer them, and their address, so that the call counts for them. The template's `notesApi()` in `lib/notes-api.ts` hands them to the typed client.
 
 In the browser, `createAuthClient()` from `@zigordev/auth/client` signs in with `signIn.email`, `signIn.social({ provider: 'google' })` and `signIn.passkey({ autoFill: true })`. Its `useSession()` renews the session while the user is active. `passkey.addPasskey({ name })` adds a passkey from the account page, `twoFactor.enable({ password })` gives the authenticator address for a QR code and the 10 backup codes, `twoFactor.verifyTotp({ code, trustDevice })` checks a code, and `deleteUser()` sends the deletion link.
+
+A forgotten password takes two pages. The first calls `requestPasswordReset({ email, redirectTo })`, where `redirectTo` is the address of the second, and says the same for every email. The email's link opens the second page with `token` in its address, or with `error=INVALID_TOKEN` when it was used already or its hour is over. There, `resetPassword({ newPassword, token })` sets the password. The template's `/forgot-password` and `/reset-password` do both.
 
 ### Google
 
 A product with real users gets its own Google Cloud project, because Google shows the project's name on its screen. On this Mac the template signs in with the `zigordev` project's client `template on this Mac`, whose return addresses are `http://localhost:3001/api/auth/callback/google` and `http://127.0.0.1:3001/api/auth/callback/google`: Google accepts plain http only for `localhost`. A product that goes live adds `https://<product>.zigordev.com/api/auth/callback/google` to its client.
 
+### Google in a phone app
+
+Google does not open its sign-in inside an app, so a phone app opens it in the phone's browser, and then has to get the session out of there. [Record 0110](../../docs/adr/0110-a-phone-app-signs-in-with-google-through-the-phones-browser.md) says why it goes this way. With `google` and `appSchemes`, the API has what the app needs:
+
+| Step | Who     | What                                                                                                                                                                                                                |
+| ---- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | App     | `POST /api/auth/app-sign-in/start` with `provider`, which is `google`, and `callbackURL`, an address of the app such as `template://sign-in`. The answer holds a `url` and a `secret`                               |
+| 2    | Browser | Opens the `url`, goes on to Google, and comes back to `/api/auth/callback/google`, as on the web                                                                                                                    |
+| 3    | Browser | The API sends it to `template://sign-in?code=…`, which opens the app. When the sign-in did not work, the address has `error` in place of `code`, such as `access_denied` when the person said no at Google          |
+| 4    | App     | `POST /api/auth/app-sign-in/finish` with `provider`, `code` and `secret`. The answer sets the session cookie, and the sign-in counts from then on. It is 401 with `INVALID_GRANT` when the code is not good anymore |
+
+- **Another app gets nothing.** Several apps on a phone can register the same scheme, and then the code can reach the wrong one. Without the secret it is worth nothing, and one wrong try uses it up.
+- **The browser keeps what it had.** It gets no cookie, so a person who is signed in to the web app there stays signed in as they were.
+- **Nothing to set up at Google.** Google sees the API's own address, with the client of the web app.
+- **Only the app may start and finish.** Both answer 403 to a page of the web, whose browser always names the page's own origin.
+- The phone's browser has to reach `AUTH_URL`, because the whole way through Google runs there.
+
 ## How to check that it works
 
-`pnpm exec vitest run --project auth --project auth:db` in `toolkit` runs this package's tests. The second project needs Docker, and runs every sign-in path against a real PostgreSQL: sign-up and verification, sessions and their renewal, Google through a stand-in, passkeys, two-factor, password reset, deletion and the rate limits.
+`pnpm exec vitest run --project auth --project auth:db` in `toolkit` runs this package's tests. The second project needs Docker, and runs every sign-in path against a real PostgreSQL: sign-up and verification, sessions and their renewal, Google through a stand-in, on the web and from a phone app, passkeys, two-factor, password reset, deletion and the rate limits.
 
 In tests, `startGoogleStandIn()` from `@zigordev/auth/testing` starts a local Google that checks the client, the return address and PKCE, and signs an ID token as Google does. Run the app with `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET` and `AUTH_GOOGLE_STAND_IN_URL` from it, and Better Auth's real Google provider sends the browser to the stand-in. `totpCode(totpURI)` gives the current code of an authenticator app, and `createSoftwarePasskey()` is a passkey in memory, with a real key that Better Auth verifies.
 
-| What you see                                                       | What it means, and what to do                                                                                                            |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Every route answers 401, also right after a sign-in                | The browser does not send the cookie back. Check that `AUTH_URL` is the origin in the browser's address bar, with the same host and port |
-| 403 with `INVALID_ORIGIN` on a sign-in                             | The request came from an origin other than `AUTH_URL`. Open the app at `AUTH_URL`                                                        |
-| Google says `redirect_uri_mismatch`                                | The client lacks this return address. Add `<AUTH_URL>/api/auth/callback/google` to the client in Google's console                        |
-| No verification email arrives, and the log has `auth.email_failed` | The app's `sendEmail` threw. Its error is in the same log line                                                                           |
-| 429 on a sign-in                                                   | The rate limit for that address and route. It clears after its window                                                                    |
-| A sign-in fails with a server error that names a table or a column | The app's migrations lag behind this package. Generate a migration from the re-exported tables and run it                                |
+| What you see                                                          | What it means, and what to do                                                                                                                   |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every route answers 401, also right after a sign-in                   | The browser does not send the cookie back. Check that `AUTH_URL` is the origin in the browser's address bar, with the same host and port        |
+| 403 with `INVALID_ORIGIN` on a sign-in                                | The request came from an origin other than `AUTH_URL`. Open the app at `AUTH_URL`                                                               |
+| Google says `redirect_uri_mismatch`                                   | The client lacks this return address. Add `<AUTH_URL>/api/auth/callback/google` to the client in Google's console                               |
+| After "Continue with Google" the phone's browser cannot open the page | The phone does not reach `AUTH_URL`. On the laptop that address is this Mac's own, which an Android emulator reaches only through `adb reverse` |
+| 401 with `INVALID_GRANT` on `app-sign-in/finish`                      | The code was used before, is over 2 minutes old, or came with another secret than the one of its start. The person starts again                 |
+| No verification email arrives, and the log has `auth.email_failed`    | The app's `sendEmail` threw. Its error is in the same log line                                                                                  |
+| 429 on a sign-in                                                      | The rate limit for that address and route. It clears after its window                                                                           |
+| A sign-in fails with a server error that names a table or a column    | The app's migrations lag behind this package. Generate a migration from the re-exported tables and run it                                       |

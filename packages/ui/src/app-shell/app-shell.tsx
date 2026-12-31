@@ -14,16 +14,24 @@ export function SkipLink({ href, children }: SkipLinkProps) {
   );
 }
 
+export type TopBarWidth = 'screen' | 'page';
+
 export interface TopBarProps {
-  readonly start: ReactNode;
+  readonly start?: ReactNode;
   readonly nav?: ReactNode;
   readonly end?: ReactNode;
+  readonly line?: boolean;
+  readonly width?: TopBarWidth;
   readonly className?: string;
 }
 
-export function TopBar({ start, nav, end, className }: TopBarProps) {
+export function TopBar({ start, nav, end, line = true, width = 'screen', className }: TopBarProps) {
   return (
-    <header className={classNames('ds-top-bar', className)}>
+    <header
+      className={classNames('ds-top-bar', className)}
+      data-line={line ? undefined : 'false'}
+      data-width={width === 'page' ? 'page' : undefined}
+    >
       <div className="ds-top-bar__start">{start}</div>
       {nav ? <div className="ds-top-bar__nav">{nav}</div> : null}
       {end ? <div className="ds-top-bar__end">{end}</div> : null}
@@ -35,6 +43,7 @@ export interface AppShellProps {
   readonly skipLinkLabel: string;
   readonly topBar?: ReactNode;
   readonly nav?: ReactNode;
+  readonly foot?: ReactNode;
   readonly mainId?: string;
   readonly className?: string;
   readonly children: ReactNode;
@@ -44,6 +53,7 @@ export function AppShell({
   skipLinkLabel,
   topBar,
   nav,
+  foot,
   mainId = 'main',
   className,
   children,
@@ -56,6 +66,7 @@ export function AppShell({
       <main id={mainId} tabIndex={-1} className="ds-app-shell__main">
         {children}
       </main>
+      {foot ? <div className="ds-app-shell__foot">{foot}</div> : null}
     </div>
   );
 }

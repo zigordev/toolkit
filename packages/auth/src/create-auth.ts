@@ -6,6 +6,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { twoFactor } from 'better-auth/plugins';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { appOrigin } from './app-origin.ts';
+import { appSignIn } from './app-sign-in.ts';
 import { createBackgroundTasks } from './background.ts';
 import type { AuthConfig, AuthMethod } from './config.ts';
 import { authTables } from './drizzle.ts';
@@ -70,12 +71,13 @@ export interface Authentication {
 }
 
 const appNamePattern = /^[a-z][a-z0-9-]*$/;
+const wordsPattern = /^[a-z]+(?:-[a-z]+)+$/;
 
 export function routeOf(url: string): string {
   const path = new URL(url).pathname.slice(authBasePath.length) || '/';
   return path
     .split('/')
-    .map((segment) => (segment.length >= 16 ? ':token' : segment))
+    .map((segment) => (segment.length < 16 || wordsPattern.test(segment) ? segment : ':token'))
     .join('/');
 }
 
@@ -260,12 +262,13 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
       cookiePrefix: appName,
       database: { generateId: 'uuid' },
       disableOriginCheck: false,
-      ipAddress: { ipAddressHeaders: ['x-forwarded-for'] },
+      ipAddress: { ipAddressHeaders: ['cf-connecting-ip', 'x-forwarded-for'] },
       backgroundTasks: { handler: (task) => tasks.run(task) },
     },
     databaseHooks: events.databaseHooks,
     plugins: [
       ...(nativeOrigins.length === 0 ? [] : [appOrigin()]),
+      ...(nativeOrigins.length === 0 || !google ? [] : [appSignIn(nativeOrigins)]),
       ...(passkeys
         ? [
             passkey({

@@ -1,0 +1,51 @@
+@layer ds.components {
+  .ds-points {
+    display: grid;
+    gap: var(--ds-space-6);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ds-point {
+    display: flex;
+    gap: var(--ds-space-4);
+    min-inline-size: 0;
+    color: var(--ds-color-fg-default);
+  }
+
+  .ds-point__main {
+    min-inline-size: 0;
+  }
+
+  .ds-point__title {
+    margin: 0;
+    font-size: var(--ds-font-size-lg);
+    font-weight: var(--ds-font-weight-semibold);
+    line-height: var(--ds-font-line-height-snug);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .ds-point__text {
+    max-inline-size: var(--ds-size-measure);
+    margin: 0;
+    margin-block-start: var(--ds-space-1);
+    color: var(--ds-color-fg-muted);
+    line-height: var(--ds-font-line-height-normal);
+    text-wrap: pretty;
+  }
+
+  @media (width >= 37.5rem) {
+    .ds-points {
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      gap: var(--ds-space-8);
+    }
+
+    .ds-point {
+      flex-direction: column;
+    }
+  }
+}
