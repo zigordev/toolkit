@@ -1,6 +1,6 @@
 # 0108. A product's emails wear its colours and show its logo
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-31
 - Supersedes: none
 
@@ -15,7 +15,7 @@ The four emails of sign-in are the same for every product. `@zigordev/email` shi
 - **An email learns its product from the API's `src/product.ts`,** which holds the product's technical name and the name that people read. A product's own message hands it to `EmailLayout`. The four of sign-in take it at the send, with the address of the site from `AUTH_URL`.
 - **It wears that product's colours,** the light ones of `@zigordev/tokens`. A name that the tokens do not know wears the template's, as on the web.
 - **The four stay one saved copy for everybody,** with a place for each colour. The send fills the colours in as it fills in the link.
-- **The header stands above the card:** the logo at 48 pixels, and the product's name beside it. The picture is `/logo/email.png` on the product's own site. The name is text, so it shows while a mail app blocks pictures.
+- **The header stands above the card:** the logo at 48 pixels, and the product's name beside it, as in the app's top bar. The owner chose it on 2026-12-31 from three drawings. The picture is `/logo/email.png` on the product's own site. The name is text, so it shows while a mail app blocks pictures.
 - **Nothing changes by itself.** A call that gives only the name that people read, as before, sends the same email as before, to the byte. Emails keep their one look, the light one.
 
 ## Consequences
@@ -40,4 +40,5 @@ None of them costs money.
 
 - **Each product renders the four itself,** as it renders its own messages. Then a change of one sentence takes a pull request in every product, and every product needs React Email, a script and a test for it.
 - **The logo inside the email.** Written into the HTML, it needs no address, but Gmail does not show it, nor does Outlook 2016 on Windows, as [Can I email](https://www.caniemail.com/features/image-base64/) found. As an attachment, the notifications service would have to carry files.
-- **Another header.** The logo alone in the middle, as above the card of the sign-in pages, or the logo and the name inside the card.
+- **The logo alone in the middle,** as above the card of the sign-in pages. It is the calmest, but the name is missing at the top, and while pictures are blocked little is left.
+- **The logo and the name inside the card.** Then everything is one block, but it pushes the message and its button down, and the name competes with the title.
