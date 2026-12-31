@@ -41,6 +41,8 @@ export function TwoFactorForm({ next }: { readonly next: string }) {
       <TextField
         label={t('code')}
         autoComplete="one-time-code"
+        autoCapitalize="none"
+        autoCorrect="off"
         error={fieldError(errors.code?.message)}
         {...register('code')}
       />

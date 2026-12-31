@@ -65,6 +65,8 @@ Every element comes from the design system: `PageHeader` at the top of every pag
 
 Every form uses React Hook Form, with a Zod schema from `src/lib/forms.ts` and the small resolver there. A field that fails shows its message under it in the person's language, says `aria-invalid`, and takes the focus. The schemas turn Zod's JIT off, with `z.config({ jitless: true })`, because Zod otherwise tries `new Function` once in the browser, which the policy refuses and reports.
 
+A phone's keyboard starts a text field with a capital, and changes a word it does not know into one it does. So a field for something that has to arrive letter for letter, such as a backup code, sets `autoCapitalize="none"` and `autoCorrect="off"`. A field with the type `email` or `password` needs neither.
+
 Every form says how it is sent, because a person can send it before the page's scripts have arrived. The browser then sends it by itself. When the form names no method, it does so with GET, which writes every field into the page's address: the password on the sign-in page, or the name and the message on a contact form. The address stays in the browser's history, and the proxies in front of the app can read it. So each form does one of three things, as [record 0107](../adr/0107-a-form-keeps-a-press-that-comes-before-its-scripts.md) says:
 
 - A form that the server draws hands its `action` to `useEarlyPress`, in `src/lib/early-press.client.ts`, beside its `onSubmit`. React holds an early press, and the form sends itself when the scripts run: one time, however often the person pressed, with what its fields held at the last press. Every later press goes through `onSubmit` alone.
