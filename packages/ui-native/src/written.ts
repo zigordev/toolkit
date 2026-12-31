@@ -10,6 +10,11 @@ export type Writing<P> =
   | { readonly kind: 'wrap' }
   | { readonly kind: 'lone'; readonly texts: readonly ReactElement<P>[] };
 
+export const balanced = {
+  textBreakStrategy: 'balanced',
+  lineBreakStrategyIOS: 'push-out',
+} as const satisfies PartText;
+
 const keep = { kind: 'keep' } as const;
 const wrap = { kind: 'wrap' } as const;
 
