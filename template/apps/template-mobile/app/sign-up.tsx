@@ -46,7 +46,7 @@ export default function SignUp() {
     >
       {sent ? (
         <Alert tone="success" testID="sent">
-          {t('signUp.sentFromPhone')}
+          {t('phone.signUpSent')}
         </Alert>
       ) : (
         <>

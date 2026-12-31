@@ -39,9 +39,7 @@
     "pictureLabel": "A list of notes, as an example",
     "pictureTrain": "Book the train to Bilbao",
     "pictureCoffee": "Buy coffee",
-    "pictureDentist": "Call the dentist",
-    "pictureBooks": "Return the books",
-    "picturePlants": "Water the plants"
+    "pictureDentist": "Call the dentist"
   },
   "problems": {
     "wrongCredentials": "The email or the password is wrong.",
@@ -73,7 +71,6 @@
     "password": "Password",
     "submit": "Create the account",
     "sent": "Check your inbox: a link there confirms your address and signs you in.",
-    "sentFromPhone": "Check your inbox: a link there confirms your address. Then come back here and sign in.",
     "failed": "The account could not be created.",
     "haveAccount": "Already have an account?",
     "signIn": "Sign in",
@@ -129,6 +126,11 @@
     "delete": "Delete my account",
     "deleteAsked": "Check your inbox: a link there deletes your account.",
     "deleteFailed": "The request failed."
+  },
+  "phone": {
+    "pictureBooks": "Return the books",
+    "picturePlants": "Water the plants",
+    "signUpSent": "Check your inbox: a link there confirms your address. Then come back here and sign in."
   },
   "push": {
     "title": "Notifications",

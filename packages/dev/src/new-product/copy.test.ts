@@ -110,7 +110,7 @@ describe.each([
         phone
       );
       expect(text('pnpm-workspace.yaml').includes('\n  expo: ')).toBe(phone);
-      for (const group of ['home', 'push']) {
+      for (const group of ['phone', 'push']) {
         expect(messages.map((path) => group in JSON.parse(text(path)))).toEqual([phone, phone]);
       }
     }

@@ -39,9 +39,7 @@
     "pictureLabel": "Una lista de notas, como ejemplo",
     "pictureTrain": "Reservar el tren a Bilbao",
     "pictureCoffee": "Comprar café",
-    "pictureDentist": "Llamar al dentista",
-    "pictureBooks": "Devolver los libros",
-    "picturePlants": "Regar las plantas"
+    "pictureDentist": "Llamar al dentista"
   },
   "problems": {
     "wrongCredentials": "El correo o la contraseña no son correctos.",
@@ -73,7 +71,6 @@
     "password": "Contraseña",
     "submit": "Crear la cuenta",
     "sent": "Revisa tu bandeja de entrada: un enlace confirma tu dirección y te deja dentro.",
-    "sentFromPhone": "Revisa tu bandeja de entrada: un enlace confirma tu dirección. Después vuelve aquí y entra.",
     "failed": "No se ha podido crear la cuenta.",
     "haveAccount": "¿Ya tienes cuenta?",
     "signIn": "Entra",
@@ -129,6 +126,11 @@
     "delete": "Borrar mi cuenta",
     "deleteAsked": "Revisa tu bandeja de entrada: un enlace borra tu cuenta.",
     "deleteFailed": "La petición ha fallado."
+  },
+  "phone": {
+    "pictureBooks": "Devolver los libros",
+    "picturePlants": "Regar las plantas",
+    "signUpSent": "Revisa tu bandeja de entrada: un enlace confirma tu dirección. Después vuelve aquí y entra."
   },
   "push": {
     "title": "Notificaciones",

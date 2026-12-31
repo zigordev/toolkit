@@ -6,7 +6,7 @@ import { RequestTimeoutError } from './timeout';
 
 const expo = createRequire(createRequire(import.meta.url).resolve('expo/package.json'));
 const back = 'template://sign-in';
-const url = 'https://template.example/api/auth/app-sign-in/open?provider=google';
+const url = 'https://product.example/api/auth/app-sign-in/open?provider=google';
 const started: Answer = { data: { url, secret: 'the-secret' }, error: null };
 const finished: Answer = { data: { status: true }, error: null };
 
