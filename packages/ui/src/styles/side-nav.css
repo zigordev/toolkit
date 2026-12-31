@@ -145,8 +145,14 @@
     white-space: nowrap;
   }
 
-  .ds-nav-groups__link:hover .ds-nav-groups__indicator {
+  .ds-nav-groups__link:active .ds-nav-groups__indicator {
     background-color: var(--ds-color-bg-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-nav-groups__link:hover .ds-nav-groups__indicator {
+      background-color: var(--ds-color-bg-hover);
+    }
   }
 
   .ds-nav-groups__link[aria-current="page"] {
@@ -218,21 +224,37 @@
       margin-inline-start: auto;
     }
 
-    .ds-nav-groups__link:hover {
+    .ds-nav-groups__link:active {
       background-color: var(--ds-color-bg-hover);
     }
 
-    .ds-nav-groups__link:hover .ds-nav-groups__indicator,
+    .ds-nav-groups__link:active .ds-nav-groups__indicator,
     .ds-nav-groups__link[aria-current="page"] .ds-nav-groups__indicator {
       background-color: transparent;
+    }
+
+    @media (hover: hover) {
+      .ds-nav-groups__link:hover {
+        background-color: var(--ds-color-bg-hover);
+      }
+
+      .ds-nav-groups__link:hover .ds-nav-groups__indicator {
+        background-color: transparent;
+      }
     }
 
     .ds-nav-groups__link[aria-current="page"] {
       background-color: var(--ds-color-accent-soft);
     }
 
-    .ds-nav-groups__link[aria-current="page"]:hover {
+    .ds-nav-groups__link[aria-current="page"]:active {
       background-color: var(--ds-color-accent-soft-hover);
+    }
+
+    @media (hover: hover) {
+      .ds-nav-groups__link[aria-current="page"]:hover {
+        background-color: var(--ds-color-accent-soft-hover);
+      }
     }
   }
 

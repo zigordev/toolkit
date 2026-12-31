@@ -8,7 +8,8 @@ import { EntryItem, EntryList } from '../entry-list/entry-list.tsx';
 import { FlowMap, type FlowMapProps } from '../flow-map/flow-map.tsx';
 import { LayerStack } from '../layer-stack/layer-stack.tsx';
 import { OpenLayer } from '../open-layer/open-layer.tsx';
-import { PageHeader, PageSection } from '../page/page.tsx';
+import { PageHeader } from '../page/page.tsx';
+import { PageSection } from '../page/page-section.tsx';
 import { Tile, Tiles } from '../tile/tile.tsx';
 import { Timeline, TimelineItem } from '../timeline/timeline.tsx';
 

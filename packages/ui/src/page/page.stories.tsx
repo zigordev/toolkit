@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { expect } from 'storybook/test';
 import { Breadcrumbs } from '../breadcrumbs/breadcrumbs.tsx';
@@ -8,7 +9,8 @@ import { DescriptionItem, DescriptionList } from '../description-list/descriptio
 import { List, ListRow } from '../list/list.tsx';
 import { Pill } from '../pill/pill.tsx';
 import { Timeline, TimelineItem } from '../timeline/timeline.tsx';
-import { PageHeader, PageSection } from './page.tsx';
+import { PageHeader } from './page.tsx';
+import { PageSection } from './page-section.tsx';
 
 function tokenValue(property: string, token: string): string {
   const probe = document.createElement('span');
@@ -401,6 +403,33 @@ export const PartsOfASitePage: Story = {
   },
 };
 
+export const NamedByItsTitle: Story = {
+  render: () => (
+    <main style={{ display: 'grid', gap: 'var(--ds-space-5)' }}>
+      <PageHeader title="Office pool" />
+      <PageSection title="Standings" end="Week 51">
+        <p style={{ margin: 0 }}>Ane leads with 117 points.</p>
+      </PageSection>
+      <PageSection aria-labelledby="players" title={<span id="players">12 players</span>}>
+        <p style={{ margin: 0 }}>Everyone has made their picks.</p>
+      </PageSection>
+      <PageSection aria-label="Matches still to play" title="Next">
+        <p style={{ margin: 0 }}>Spain – Italy, today at 21:00</p>
+      </PageSection>
+    </main>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const [standings, players, next] = all(canvasElement, '.ds-page-section');
+    await expect(canvas.getByRole('region', { name: 'Standings' })).toBe(standings);
+    await expect(canvas.getByRole('region', { name: '12 players' })).toBe(players);
+    await expect(canvas.getByRole('region', { name: 'Matches still to play' })).toBe(next);
+  },
+};
+
+function sectionMarkup(section: ReactElement): string {
+  return renderToString(section).replaceAll(/_R_\w+_/g, 'id');
+}
+
 export const ServerMarkup: Story = {
   play: async () => {
     await expect(renderToString(<PageHeader title="Standings" />)).toBe(
@@ -427,20 +456,20 @@ export const ServerMarkup: Story = {
     ).toBe(
       '<header class="ds-page-header" data-size="lg"><div class="ds-page-header__heading"><div class="ds-page-header__title-row"><h1 class="ds-page-header__title">Kini</h1><div class="ds-page-header__status">Live</div></div><p class="ds-page-header__description">A football pool</p></div></header>'
     );
-    await expect(renderToString(<PageSection title="Members" />)).toBe(
-      '<section class="ds-page-section" data-variant="title"><div class="ds-page-section__header"><h2 class="ds-page-section__title">Members</h2></div></section>'
+    await expect(sectionMarkup(<PageSection title="Members" />)).toBe(
+      '<section aria-labelledby="id" class="ds-page-section" data-variant="title"><div class="ds-page-section__header"><h2 class="ds-page-section__title" id="id">Members</h2></div></section>'
     );
-    await expect(renderToString(<PageSection size="lg" title="Members" />)).toBe(
-      '<section class="ds-page-section" data-variant="title" data-size="lg"><div class="ds-page-section__header"><h2 class="ds-page-section__title">Members</h2></div></section>'
+    await expect(sectionMarkup(<PageSection size="lg" title="Members" />)).toBe(
+      '<section aria-labelledby="id" class="ds-page-section" data-variant="title" data-size="lg"><div class="ds-page-section__header"><h2 class="ds-page-section__title" id="id">Members</h2></div></section>'
     );
     await expect(
-      renderToString(
+      sectionMarkup(
         <PageSection className="chores" variant="label" title="Still to do" end="2 tasks">
           <span>Kitchen</span>
         </PageSection>
       )
     ).toBe(
-      '<section class="ds-page-section chores" data-variant="label"><div class="ds-page-section__header"><h2 class="ds-page-section__title">Still to do</h2><div class="ds-page-section__end">2 tasks</div></div><span>Kitchen</span></section>'
+      '<section aria-labelledby="id" class="ds-page-section chores" data-variant="label"><div class="ds-page-section__header"><h2 class="ds-page-section__title" id="id">Still to do</h2><div class="ds-page-section__end">2 tasks</div></div><span>Kitchen</span></section>'
     );
   },
 };
@@ -496,13 +525,13 @@ export const AsideOnAComputer: Story = {
     await expectRule(contact, '--ds-space-12');
 
     await expect(
-      renderToString(
+      sectionMarkup(
         <PageSection title="Experience" variant="label" layout="aside">
           <p>Jobs</p>
         </PageSection>
       )
     ).toBe(
-      '<section class="ds-page-section" data-variant="label" data-layout="aside"><div class="ds-page-section__header"><h2 class="ds-page-section__title">Experience</h2></div><div class="ds-page-section__body"><p>Jobs</p></div></section>'
+      '<section aria-labelledby="id" class="ds-page-section" data-variant="label" data-layout="aside"><div class="ds-page-section__header"><h2 class="ds-page-section__title" id="id">Experience</h2></div><div class="ds-page-section__body"><p>Jobs</p></div></section>'
     );
     await expectNoSidewaysScroll();
   },

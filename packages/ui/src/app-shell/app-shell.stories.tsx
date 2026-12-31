@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { expect, waitFor, within } from 'storybook/test';
+import { seenWhen } from '../../.storybook/looks.ts';
 import { Button, LinkButton } from '../button/button.tsx';
 import { Card } from '../card/card.tsx';
 import { currentHref, isCurrentPlace, type Place, type PlaceGroup } from '../places/places.ts';
@@ -261,6 +262,19 @@ export const Phone: Story = {
     await expect(nav.top).toBeGreaterThanOrEqual(main.bottom - 1);
     await expect(nav.bottom).toBeCloseTo(window.innerHeight, 0);
     await expect(nav.width).toBeCloseTo(window.innerWidth, 0);
+  },
+};
+
+export const TouchedOnAPhone: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  render: () => <Demo pathname="/notes" />,
+  play: async ({ canvas }) => {
+    const home = canvas.getByRole('link', { name: 'Home' });
+    const tint = () => getComputedStyle(part(home, '.ds-app-nav__indicator')).backgroundColor;
+    const atRest = tint();
+    await expect(seenWhen('under a mouse', home, tint)).not.toBe(atRest);
+    await expect(seenWhen('under a finger', home, tint)).not.toBe(atRest);
+    await expect(seenWhen('after a tap', home, tint)).toBe(atRest);
   },
 };
 

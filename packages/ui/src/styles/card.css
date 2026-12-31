@@ -53,10 +53,18 @@
     content: "";
   }
 
-  .ds-card__title a:hover {
+  .ds-card__title a:active {
     text-decoration-line: underline;
     text-decoration-thickness: var(--ds-font-underline-thickness);
     text-underline-offset: var(--ds-font-underline-offset);
+  }
+
+  @media (hover: hover) {
+    .ds-card__title a:hover {
+      text-decoration-line: underline;
+      text-decoration-thickness: var(--ds-font-underline-thickness);
+      text-underline-offset: var(--ds-font-underline-offset);
+    }
   }
 
   .ds-card__title a:focus-visible {

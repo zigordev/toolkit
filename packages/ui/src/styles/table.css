@@ -88,10 +88,18 @@
     text-decoration: none;
   }
 
-  .ds-table__cell a:hover {
+  .ds-table__cell a:active {
     text-decoration-line: underline;
     text-decoration-thickness: var(--ds-font-underline-thickness);
     text-underline-offset: var(--ds-font-underline-offset);
+  }
+
+  @media (hover: hover) {
+    .ds-table__cell a:hover {
+      text-decoration-line: underline;
+      text-decoration-thickness: var(--ds-font-underline-thickness);
+      text-underline-offset: var(--ds-font-underline-offset);
+    }
   }
 
   .ds-card__body > .ds-table {

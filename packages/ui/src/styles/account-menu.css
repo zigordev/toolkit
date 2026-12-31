@@ -33,9 +33,15 @@
     content: attr(data-initials);
   }
 
-  .ds-account-menu__trigger:hover .ds-account-menu__avatar,
+  .ds-account-menu__trigger:active .ds-account-menu__avatar,
   .ds-account-menu__trigger[data-popup-open] .ds-account-menu__avatar {
     background-color: var(--ds-color-accent-soft-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-account-menu__trigger:hover .ds-account-menu__avatar {
+      background-color: var(--ds-color-accent-soft-hover);
+    }
   }
 
   .ds-account-menu__holder {

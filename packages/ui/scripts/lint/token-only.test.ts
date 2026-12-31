@@ -87,6 +87,43 @@ describe('checkCss', () => {
     expect(messages('/* padding: 3px; */ margin: 0;')).toEqual([]);
   });
 
+  const inLayer = (rules: string) =>
+    checkCss(`@layer ds.components {\n${rules}\n}`, 'ds.components').map(
+      ({ line, message }) => `${line}: ${message}`
+    );
+  const tint = '{ background-color: var(--ds-color-bg-hover); }';
+
+  it('accepts a hover look for devices that hover, with the same look for a press', () => {
+    expect(
+      inLayer(
+        `.x:is(a, button):active > .y,\n.x[data-popup-open] > .y ${tint}\n@media (hover: hover) { .x:is(a, button):hover > .y ${tint} }`
+      )
+    ).toEqual([]);
+    expect(
+      inLayer(
+        `@media (width >= 52.5rem) { .x:active ${tint} @media (hover: hover) { .x:hover ${tint} } }`
+      )
+    ).toEqual([]);
+  });
+
+  it('rejects a hover look outside (hover: hover), which a phone keeps after a tap', () => {
+    expect(inLayer(`.x:active ${tint}\n.x:hover,\n.y ${tint}`)).toEqual([
+      '3: .x:hover outside @media (hover: hover); a touch screen keeps it after a tap',
+    ]);
+  });
+
+  it('rejects a hover look that a press does not show, or shows in another way or place', () => {
+    const problem = '.x:hover without the same look for .x:active; a tap shows nothing';
+    const hover = `@media (hover: hover) { .x:hover ${tint} }`;
+    expect(inLayer(hover)).toEqual([`2: ${problem}`]);
+    expect(inLayer(`.x:active { background-color: transparent; }\n${hover}`)).toEqual([
+      `3: ${problem}`,
+    ]);
+    expect(inLayer(`@media (pointer: coarse) { .x:active ${tint} }\n${hover}`)).toEqual([
+      `3: ${problem}`,
+    ]);
+  });
+
   it('requires the whole file inside its layer', () => {
     expect(checkCss('.x { margin: 0; }', 'ds.components')).toEqual([
       { line: 1, message: 'everything must sit inside @layer ds.components { ... }' },

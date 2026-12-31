@@ -14,7 +14,6 @@ export interface RampOptions {
   inkHue: number;
   overrides?: RampOverrides;
   backgrounds?: Oklch[];
-  readableOnSoft?: boolean;
 }
 
 export const targets = {
@@ -89,7 +88,7 @@ export function surfacesOf(ramp: Ramp): Swatch[] {
 export function createRamp(
   seed: Oklch,
   mode: Mode,
-  { inkHue, overrides = {}, backgrounds: extra = [], readableOnSoft = false }: RampOptions
+  { inkHue, overrides = {}, backgrounds: extra = [] }: RampOptions
 ): Ramp {
   const light = mode === 'light';
   const towardContrast: Direction = light ? -1 : 1;
@@ -134,7 +133,7 @@ export function createRamp(
     (candidate) => contrast(text, candidate) >= targets.onSolid
   );
 
-  const textBackgrounds = readableOnSoft ? [...backgrounds, ...surfaces.slice(2, 4)] : backgrounds;
+  const textBackgrounds = [...backgrounds, ...surfaces.slice(3, 4)];
   const muted = search(
     light ? 0.62 : 0.6,
     towardContrast,

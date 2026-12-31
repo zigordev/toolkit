@@ -2,6 +2,7 @@ import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentPropsWithRef, CSSProperties } from 'react';
 import { renderToString } from 'react-dom/server';
 import { expect, fn } from 'storybook/test';
+import { contrast, seenWhen } from '../../.storybook/looks.ts';
 import { Button } from '../button/button.tsx';
 import { Card } from '../card/card.tsx';
 import { Icon } from '../icon/icon.tsx';
@@ -199,6 +200,22 @@ export const Links: Story = {
       tokenColour('--ds-color-fg-muted')
     );
     await expect(getComputedStyle(family).borderBottomLeftRadius).toBe('5px');
+    for (const [row, tint] of [
+      [office, '--ds-color-bg-hover'],
+      [family, '--ds-color-accent-soft-hover'],
+    ] as const) {
+      const look = () => ({
+        fill: getComputedStyle(row).backgroundColor,
+        detail: getComputedStyle(one(row, '.ds-list-row__detail')).color,
+      });
+      const atRest = look();
+      for (const state of ['under a mouse', 'under a finger'] as const) {
+        const { fill, detail } = seenWhen(state, row, look);
+        await expect(fill).toBe(tokenColour(tint));
+        await expect(contrast(detail, fill)).toBeGreaterThanOrEqual(4.5);
+      }
+      await expect(seenWhen('after a tap', row, look)).toEqual(atRest);
+    }
     await userEvent.click(family);
     await expect(go).toHaveBeenCalledWith('/pools/family');
     await expect(go).toHaveBeenCalledTimes(1);

@@ -5,7 +5,7 @@ export const theme: EmailTheme = {
     "page": "#f8f9fa",
     "raised": "#fcfdfd",
     "text": "#1f282a",
-    "muted": "#5f7074",
+    "muted": "#5b6c71",
     "border": "#d4dcdd",
     "accent": "#b7a1f5",
     "accentOn": "#0b181c",
