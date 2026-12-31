@@ -22,7 +22,7 @@ The four emails of sign-in are the same for every product. `@zigordev/email` shi
 
 - **Easier:** a product made from the template has its colours and its logo in its emails from the first day, with no edit by hand.
 - **Harder:** new colours in the tokens take one more command, `pnpm --dir packages/email run generate`. A test fails until it has run.
-- **The logo's address stays for good.** An email asks the site for its logo each time somebody opens it, also years later. So `/logo/email.png` never moves.
+- **The logo's address stays for good.** An email holds only the address, so the mail app asks the site for the logo when somebody opens it, also years later. So `/logo/email.png` never moves.
 - **Not everybody sees the logo.** [Gmail shows pictures](https://support.google.com/mail/answer/145919) by default, and [the classic Outlook on Windows blocks them](https://support.microsoft.com/en-us/office/block-or-unblock-automatic-picture-downloads-in-email-messages-15e08854-6808-49b1-9a0a-50b81f2d617a) until the person allows them. The name and the colours are there either way.
 - **Elsewhere:** Gpool and the CV change in pull requests of their own, once they have the release.
 

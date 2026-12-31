@@ -59,7 +59,7 @@ Eleven files in four formats, each with its platform's rules, drift apart when t
 
 - The web app shows the tab icon before the product's name, in its top bar and on its front page, and larger above the title of the pages around sign-in. The shared-link picture needs a full address, so the web app reads its own from `APP_URL`, such as `https://gpool.zigordev.com`, and does not start without it. Its proxy leaves the logo files out, and its image copies `public/`, which holds the email header.
 - The phone app's `app.config.cjs` reads `assets/logo/colours.json` and hands the files and the tile colour to Expo: the icon, Android's adaptive and themed layers, the notification icon and its colour, and the splash, through `expo-splash-screen`.
-- The emails show the logo at 48 pixels above the message, with the product's name beside it, through [`@zigordev/email`](../../packages/email/README.md). The picture comes from the product's own address each time somebody opens the email, also years later, so `/logo/email.png` never moves. A mail app that blocks pictures shows the name alone.
+- The emails show the logo at 48 pixels above the message, with the product's name beside it, through [`@zigordev/email`](../../packages/email/README.md). The picture comes from the product's own address when somebody opens the email, also years later, so `/logo/email.png` never moves. A mail app that blocks pictures shows the name alone.
 
 **Where it runs.** The command runs on the laptop, when the shape or the colours change. The files it makes are committed, so the pipeline and the builds need no sharp. It loads sharp and `@zigordev/tokens` from the product's own `node_modules`, never from a copy elsewhere, so the product lists both among its dev dependencies.
 
