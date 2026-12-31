@@ -32,6 +32,8 @@ Every pull request that changes what a person can see or do changes this page to
 
 A person who opens a page that needs an account, such as `/notes`, is asked to sign in first. The page they came for opens afterwards, also when they sign up, confirm the address, choose a new password or give the second step's code on the way. A sign-in link that names another site, or two pages at once, opens the notes instead.
 
+Every email shows the logo and the name of Template above its message, and wears its colours. A mail app that blocks pictures shows the name without the logo, until the person allows them.
+
 Someone who tries to sign up with an address that already has an account gets no error on the page. The owner of the address gets an email instead, at most once in ten minutes.
 
 The page for a forgotten password says the same for every address, so nobody learns from it who has an account. More than three requests in a minute from one place are refused for a moment. A link that was used already, or that is more than an hour old, says that it does not work and offers a new one. Somebody who always came in with Google gets a password this way too, and keeps Google. Whoever wants another password, without having forgotten theirs, signs out and does the same.

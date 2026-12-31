@@ -308,6 +308,7 @@ describe('sign-in with email and a password', () => {
     expect(request.data).toMatchObject({
       to: { email: 'ada@example.com', name: 'Ada Lovelace' },
       subject: 'Confirm your email address for Template',
+      html: expect.stringContaining(`src="${appUrl}/logo/email.png"`),
       tags: { template: 'verify-email', locale: 'en' },
     });
   });
