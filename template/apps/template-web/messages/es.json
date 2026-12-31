@@ -42,12 +42,6 @@
     "pictureCoffee": "Comprar café",
     "pictureDentist": "Llamar al dentista"
   },
-  "home": {
-    "title": "Template",
-    "apiDown": "La API no contesta.",
-    "account": "Tu cuenta",
-    "notes": "Tus notas"
-  },
   "problems": {
     "wrongCredentials": "El correo o la contraseña no son correctos.",
     "notVerified": "Confirma antes tu dirección de correo: el enlace está en tu bandeja de entrada.",
@@ -133,6 +127,11 @@
     "delete": "Borrar mi cuenta",
     "deleteAsked": "Revisa tu bandeja de entrada: un enlace borra tu cuenta.",
     "deleteFailed": "La petición ha fallado."
+  },
+  "phone": {
+    "pictureBooks": "Devolver los libros",
+    "picturePlants": "Regar las plantas",
+    "signUpSent": "Revisa tu bandeja de entrada: un enlace confirma tu dirección. Después vuelve aquí y entra."
   },
   "push": {
     "title": "Notificaciones",

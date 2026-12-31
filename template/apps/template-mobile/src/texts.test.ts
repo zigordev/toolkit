@@ -1,7 +1,7 @@
 import { createTranslator } from 'use-intl';
 import { describe, expect, it } from 'vitest';
 import { messages } from './messages';
-import { fieldText, problemText } from './texts';
+import { fieldText, googleText, problemText } from './texts';
 
 const t = createTranslator({ locale: 'en', messages: messages.en });
 const es = createTranslator({ locale: 'es', messages: messages.es });
@@ -23,6 +23,12 @@ describe('fieldText', () => {
     expect(fieldText(t, 'title-too-long')).toContain('200');
   });
 
+  it('gives the lengths of a password', () => {
+    expect(fieldText(t, 'password-too-short')).toBe(t('fields.tooShort', { min: 15 }));
+    expect(fieldText(t, 'password-too-long')).toBe(t('fields.tooLong', { max: 128 }));
+    expect(fieldText(es, 'password-too-short')).toContain('15');
+  });
+
   it('asks to check the value for any other problem', () => {
     expect(fieldText(t, 'too_small')).toBe(messages.en.fields.invalid);
   });
@@ -38,5 +44,18 @@ describe('problemText', () => {
 
   it('uses the screen’s own words when sign-in just failed', () => {
     expect(problemText(t, 'failed', messages.en.signIn.failed)).toBe(messages.en.signIn.failed);
+  });
+});
+
+describe('googleText', () => {
+  it('says that Google is not available only when the API has no Google', () => {
+    expect(googleText(t, 'unavailable')).toBe(messages.en.signIn.googleFailed);
+    expect(googleText(t, 'failed')).toBe(messages.en.signIn.failed);
+    expect(googleText(es, 'failed')).toBe(messages.es.signIn.failed);
+  });
+
+  it('names the other problems as sign-in with a password does', () => {
+    expect(googleText(t, 'not-verified')).toBe(messages.en.problems.notVerified);
+    expect(googleText(t, 'too-many')).toBe(messages.en.problems.tooMany);
   });
 });

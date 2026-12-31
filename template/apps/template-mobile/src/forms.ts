@@ -1,4 +1,12 @@
-export { codeFields, noteFields, noteLength, signInFields } from '../../template-web/src/lib/forms';
+export {
+  codeFields,
+  emailFields,
+  noteFields,
+  noteLength,
+  passwordLength,
+  signInFields,
+  signUpFields,
+} from '../../template-web/src/lib/forms';
 
 interface Issue {
   readonly path: readonly PropertyKey[];

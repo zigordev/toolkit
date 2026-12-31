@@ -40,7 +40,7 @@ const partsScreen = [
 const partsLine = '      <Stack.Screen name="parts" options={{ headerShown: false }} />\n';
 const phoneWords = /\bmobile app\b|\btemplate-mobile\b|\bMaestro\b|\bExpo Router\b/;
 const messagesFile = /^apps\/template-web\/messages\/[^/]+\.json$/;
-const phoneTexts = ['home', 'push'];
+const phoneTexts = ['phone', 'push'];
 const replaced = new Set(['package.json', 'tsconfig.json', 'vitest.config.ts']);
 
 function logoFiles(toolkit: string): string[] {

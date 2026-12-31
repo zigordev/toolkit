@@ -1,6 +1,15 @@
 import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { localPath, type SignInClient, signInWithPassword, signOut, verifyCode } from './sign-in';
+import {
+  type AccountClient,
+  localPath,
+  requestPasswordReset,
+  type SignInClient,
+  signInWithPassword,
+  signOut,
+  signUp,
+  verifyCode,
+} from './sign-in';
 import { RequestTimeoutError } from './timeout';
 
 const expo = createRequire(createRequire(import.meta.url).resolve('expo/package.json'));
@@ -92,6 +101,60 @@ describe('verifyCode', () => {
     });
 
     expect(await verifyCode(client, { code: '123456', trust: false })).toBe('failed');
+  });
+});
+
+describe('signUp', () => {
+  const person = { name: 'Ada', ...values };
+
+  function accountWith(answer: () => Promise<{ data: unknown; error: unknown }>) {
+    const call = vi.fn(answer);
+    return { client: { signUp: { email: call } } as unknown as AccountClient, call };
+  }
+
+  it('asks for the account, with the web page that the link in the email opens', async () => {
+    const { client, call } = accountWith(async () => ({ data: { token: null }, error: null }));
+
+    expect(await signUp(client, person, '/es/notes')).toBe('sent');
+    expect(call).toHaveBeenCalledWith({ ...person, callbackURL: '/es/notes' });
+  });
+
+  it('names what went wrong, and fails plainly when the API gives no answer in time', async () => {
+    const tooMany = accountWith(async () => ({ data: null, error: { status: 429 } }));
+    const silent = accountWith(async () => {
+      throw new RequestTimeoutError(10_000);
+    });
+
+    expect(await signUp(tooMany.client, person, '/notes')).toBe('too-many');
+    expect(await signUp(silent.client, person, '/notes')).toBe('failed');
+  });
+});
+
+describe('requestPasswordReset', () => {
+  function accountWith(answer: () => Promise<{ data: unknown; error: unknown }>) {
+    const call = vi.fn(answer);
+    return { client: { requestPasswordReset: call } as unknown as AccountClient, call };
+  }
+
+  it('asks for the email, with the web page where a new password is chosen', async () => {
+    const { client, call } = accountWith(async () => ({ data: { status: true }, error: null }));
+
+    expect(await requestPasswordReset(client, { email: values.email }, '/reset-password')).toBe(
+      'sent'
+    );
+    expect(call).toHaveBeenCalledWith({ email: values.email, redirectTo: '/reset-password' });
+  });
+
+  it('names what went wrong, and fails plainly when the API gives no answer in time', async () => {
+    const tooMany = accountWith(async () => ({ data: null, error: { status: 429 } }));
+    const silent = accountWith(async () => {
+      throw new RequestTimeoutError(10_000);
+    });
+
+    expect(await requestPasswordReset(tooMany.client, { email: values.email }, '/')).toBe(
+      'too-many'
+    );
+    expect(await requestPasswordReset(silent.client, { email: values.email }, '/')).toBe('failed');
   });
 });
 
