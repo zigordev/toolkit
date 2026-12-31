@@ -33,7 +33,7 @@ let api: Server;
 let receiver: Server;
 let child: ChildProcess | undefined;
 let bodies: { path: string; body: Record<string, unknown> }[];
-let calls: { path: string; traceparent: string | undefined }[];
+let calls: { path: string; traceparent: string | undefined; visitor: string | undefined }[];
 
 function listen(server: Server): Promise<void> {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -47,9 +47,13 @@ beforeEach(async () => {
   bodies = [];
   calls = [];
   api = createServer((request, response) => {
-    const traceparent = request.headers.traceparent;
+    const { traceparent, 'cf-connecting-ip': visitor } = request.headers;
     const path = request.url ?? '';
-    calls.push({ path, traceparent: typeof traceparent === 'string' ? traceparent : undefined });
+    calls.push({
+      path,
+      traceparent: typeof traceparent === 'string' ? traceparent : undefined,
+      visitor: typeof visitor === 'string' ? visitor : undefined,
+    });
     response.writeHead(200, { 'content-type': 'application/json' });
     response.end(JSON.stringify(path === '/health' ? { status: 'ok' } : null));
   });
@@ -218,12 +222,15 @@ describe('the web app as a process', () => {
     });
   }, 60_000);
 
-  it('carries the trace of a page into its call to the API', async () => {
+  it('carries the trace of a page, and the address of its visitor, into its call to the API', async () => {
     const server = await start({ OTEL_SERVICE_NAME: 'template-web' });
     await ready(server);
 
-    const cookie = 'template.session_token=ended';
-    await (await fetch(`${server.base}/`, { headers: { cookie } })).text();
+    const headers = {
+      cookie: 'template.session_token=ended',
+      'cf-connecting-ip': '203.0.113.7',
+    };
+    await (await fetch(`${server.base}/`, { headers })).text();
     await until(() => spans().some((span) => span.kind === clientKind), 15);
 
     const page = spans().find((span) => span.kind === serverKind && span.name === 'GET /[locale]');
@@ -233,6 +240,7 @@ describe('the web app as a process', () => {
     expect(call?.traceId).toBe(page?.traceId);
     expect(others).toEqual([]);
     expect(session?.traceparent).toContain(page?.traceId);
+    expect(session?.visitor).toBe('203.0.113.7');
     expect(spans().filter((span) => span.name.includes('/health'))).toEqual([]);
   }, 60_000);
 
