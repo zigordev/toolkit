@@ -11,7 +11,13 @@ import {
   startHarness,
   strongPassword,
 } from '../test/harness.ts';
-import { createNextAuth, fetchSessionFromApi, forwardToApi, signInUrl } from './next.ts';
+import {
+  createNextAuth,
+  fetchSessionFromApi,
+  forwardToApi,
+  signInUrl,
+  visitorHeaders,
+} from './next.ts';
 
 const database = useTestDatabase();
 let harness: Harness;
@@ -193,7 +199,55 @@ describe('a browser that goes away while the API answers', () => {
   });
 });
 
+describe('the headers that say who a visitor is', () => {
+  it('are the cookie and the address, as Cloudflare and as the ingress name it', () => {
+    const headers = new Headers({
+      accept: 'text/html',
+      cookie,
+      'cf-connecting-ip': '203.0.113.7',
+      'x-forwarded-for': '172.18.0.9',
+      'user-agent': 'a browser',
+    });
+
+    expect(visitorHeaders(headers)).toEqual({
+      cookie,
+      'cf-connecting-ip': '203.0.113.7',
+      'x-forwarded-for': '172.18.0.9',
+    });
+  });
+
+  it('leave out what the visitor did not send', () => {
+    expect(visitorHeaders(new Headers({ 'x-forwarded-for': '10.3.3.3' }))).toEqual({
+      'x-forwarded-for': '10.3.3.3',
+    });
+    expect(visitorHeaders(new Headers())).toEqual({});
+  });
+});
+
 describe('reading the session from the API', () => {
+  const tunnel = '172.18.0.9';
+
+  async function callsLeft(headers: Record<string, string>): Promise<number> {
+    const answer = await fetch(new URL('/api/v1/me', apiUrl), { headers });
+    return Number(answer.headers.get('x-ratelimit-remaining'));
+  }
+
+  it('counts for the visitor who asked, and not for everybody behind the same tunnel', async () => {
+    const visit = (address: string) =>
+      fetchSessionFromApi(
+        apiUrl,
+        new Headers({ cookie, 'cf-connecting-ip': address, 'x-forwarded-for': tunnel })
+      );
+
+    await visit('203.0.113.7');
+    await visit('203.0.113.7');
+    await visit('203.0.113.8');
+
+    expect(await callsLeft({ 'cf-connecting-ip': '203.0.113.7' })).toBe(297);
+    expect(await callsLeft({ 'cf-connecting-ip': '203.0.113.8' })).toBe(298);
+    expect(await callsLeft({ 'x-forwarded-for': tunnel })).toBe(299);
+  });
+
   it('returns the user for a session cookie, without the session token', async () => {
     const session = await fetchSessionFromApi(
       apiUrl,
