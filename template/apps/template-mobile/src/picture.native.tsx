@@ -9,6 +9,8 @@ const samples = [
   { title: 'front.pictureTrain', daysAgo: 0, status: 'open' },
   { title: 'front.pictureCoffee', daysAgo: 1, status: 'done' },
   { title: 'front.pictureDentist', daysAgo: 3, status: 'open' },
+  { title: 'front.pictureBooks', daysAgo: 4, status: 'done' },
+  { title: 'front.picturePlants', daysAgo: 6, status: 'done' },
 ] as const satisfies readonly { title: string; daysAgo: number; status: NoteStatus }[];
 
 export function Picture() {

@@ -39,7 +39,9 @@
     "pictureLabel": "Una lista de notas, como ejemplo",
     "pictureTrain": "Reservar el tren a Bilbao",
     "pictureCoffee": "Comprar café",
-    "pictureDentist": "Llamar al dentista"
+    "pictureDentist": "Llamar al dentista",
+    "pictureBooks": "Devolver los libros",
+    "picturePlants": "Regar las plantas"
   },
   "problems": {
     "wrongCredentials": "El correo o la contraseña no son correctos.",
