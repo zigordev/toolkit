@@ -1,12 +1,20 @@
 import { type RefObject, useRef } from 'react';
-import { Pressable, TextInput, type TextInputInstance, type TextInputProps } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  type TextInputInstance,
+  type TextInputProps,
+} from 'react-native';
 
 export interface FieldInputProps extends TextInputProps {
   readonly reach: number;
+  readonly fitsText?: boolean;
   readonly ref?: RefObject<TextInputInstance | null>;
 }
 
-export function FieldInput({ reach, ref, ...input }: FieldInputProps) {
+export function FieldInput({ reach, fitsText = false, ref, style, ...input }: FieldInputProps) {
   const own = useRef<TextInputInstance>(null);
   const field = ref ?? own;
   return (
@@ -16,7 +24,21 @@ export function FieldInput({ reach, ref, ...input }: FieldInputProps) {
       hitSlop={{ top: reach, bottom: reach }}
       onPress={() => field.current?.focus()}
     >
-      <TextInput ref={field} {...input} />
+      {fitsText ? (
+        <Text
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          numberOfLines={1}
+          style={[style, { opacity: 0 }]}
+        >
+          {input.value || input.placeholder}
+        </Text>
+      ) : null}
+      <TextInput
+        ref={field}
+        {...input}
+        style={fitsText ? [style, StyleSheet.absoluteFill] : style}
+      />
     </Pressable>
   );
 }
