@@ -49,6 +49,19 @@ describe('rate limiting', () => {
     expect(rows.length).toBeGreaterThanOrEqual(2);
   });
 
+  it('counts each visitor on their own behind the tunnel, which all of them come through', async () => {
+    const tunnel = new Browser(harness.app);
+    const from = (visitor: string) =>
+      tunnel.post('/api/auth/sign-in/email', attempt, { 'cf-connecting-ip': visitor });
+
+    for (let index = 0; index < 3; index += 1) {
+      await from('203.0.113.7');
+    }
+
+    expect((await from('203.0.113.7')).statusCode).toBe(429);
+    expect((await from('203.0.113.8')).statusCode).toBe(401);
+  });
+
   it('allows three reset emails per minute from one address', async () => {
     const browser = new Browser(harness.app);
     const body = { email: 'nobody@example.com', redirectTo: '/reset-password' };

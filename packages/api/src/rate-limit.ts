@@ -8,7 +8,7 @@ export interface RateLimitOptions {
   readonly windowMs: number;
 }
 
-export const defaultRateLimit: RateLimitOptions = { max: 300, windowMs: 60_000 };
+export const defaultRateLimit: RateLimitOptions = { max: 3000, windowMs: 60_000 };
 
 export type CallerLimitOptions = RateLimitOptions;
 

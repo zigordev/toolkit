@@ -295,9 +295,9 @@ const cases = visits.flatMap((visit) =>
 );
 
 describe('every page', () => {
-  it.each(cases)(
+  it.concurrent.for(cases)(
     '$path in $locale and $scheme has no axe finding and breaks no rule of the policy',
-    async ({ path, signedIn, status, locale, scheme }) => {
+    async ({ path, signedIn, status, locale, scheme }, { expect }) => {
       const context = await watchedContext({ locale, colorScheme: scheme });
       if (signedIn) {
         await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
@@ -369,25 +369,28 @@ const visitorPages = visits
   .flatMap(({ path }) => locales.map((locale) => ({ path, locale })));
 
 describe('the pages for a visitor', () => {
-  it.each(visitorPages)('fit the narrowest phone: $path in $locale', async ({ path, locale }) => {
-    const context = await watchedContext({ locale, viewport: { width: 320, height: 640 } });
-    const page = await context.newPage();
-    try {
-      await page.goto(`${base}${addressIn(locale, path)}`, { waitUntil: 'networkidle' });
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  it.concurrent.for(visitorPages)(
+    'fit the narrowest phone: $path in $locale',
+    async ({ path, locale }, { expect }) => {
+      const context = await watchedContext({ locale, viewport: { width: 320, height: 640 } });
+      const page = await context.newPage();
+      try {
+        await page.goto(`${base}${addressIn(locale, path)}`, { waitUntil: 'networkidle' });
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-      const tooWide = await page.evaluate(() =>
-        [document.documentElement, ...document.querySelectorAll('.ds-button')]
-          .filter((element) => element.scrollWidth > element.clientWidth)
-          .map((element) =>
-            element === document.documentElement ? 'the page' : element.textContent
-          )
-      );
-      expect(tooWide).toEqual([]);
-    } finally {
-      await context.close();
+        const tooWide = await page.evaluate(() =>
+          [document.documentElement, ...document.querySelectorAll('.ds-button')]
+            .filter((element) => element.scrollWidth > element.clientWidth)
+            .map((element) =>
+              element === document.documentElement ? 'the page' : element.textContent
+            )
+        );
+        expect(tooWide).toEqual([]);
+      } finally {
+        await context.close();
+      }
     }
-  });
+  );
 });
 
 describe('a page that could not load', () => {

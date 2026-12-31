@@ -265,7 +265,7 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
       cookiePrefix: appName,
       database: { generateId: 'uuid' },
       disableOriginCheck: false,
-      ipAddress: { ipAddressHeaders: ['x-forwarded-for'] },
+      ipAddress: { ipAddressHeaders: ['cf-connecting-ip', 'x-forwarded-for'] },
       backgroundTasks: { handler: (task) => tasks.run(task) },
     },
     databaseHooks: events.databaseHooks,
