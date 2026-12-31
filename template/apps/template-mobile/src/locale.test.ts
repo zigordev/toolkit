@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { defaultLocale, deviceLocale, locales, pickLocale, webPath } from './locale';
 
@@ -17,6 +18,13 @@ describe('pickLocale', () => {
 describe('deviceLocale', () => {
   it('reads the language of the device', () => {
     expect(locales).toContain(deviceLocale());
+  });
+});
+
+describe('the languages in app.json', () => {
+  it('name every language of the app, or an iPhone in Spanish gets it in English', () => {
+    const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'));
+    expect(app.expo.ios.infoPlist.CFBundleLocalizations).toEqual([...locales]);
   });
 });
 

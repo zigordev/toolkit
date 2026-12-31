@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import type { TextInputInstance } from 'react-native';
 import { useLocale, useTranslations } from 'use-intl';
-import { emailClient } from '../src/auth-client.native';
+import { emailClient, newPasswordField } from '../src/auth-client.native';
 import { useForm } from '../src/form.native';
 import { passwordLength, signUpFields } from '../src/forms';
 import { Google } from '../src/google.native';
@@ -93,7 +93,7 @@ export default function SignUp() {
             secureTextEntry
             autoCapitalize="none"
             autoComplete="new-password"
-            textContentType="newPassword"
+            textContentType={newPasswordField}
             returnKeyType="go"
             onSubmitEditing={form.submit}
             testID="password"
