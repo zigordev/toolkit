@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import { Platform, Text, type TextInputProps, View } from 'react-native';
+import { type RefObject, useId, useState } from 'react';
+import { Platform, Text, type TextInputInstance, type TextInputProps, View } from 'react-native';
 import { useTokens } from '../theme.native.tsx';
 import { FieldInput } from './field-input.native.tsx';
 import { fieldName } from './name.ts';
@@ -9,6 +9,7 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   readonly label: string;
   readonly description?: string;
   readonly error?: string;
+  readonly ref?: RefObject<TextInputInstance | null>;
 }
 
 export function TextField({

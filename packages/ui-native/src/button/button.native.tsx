@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, type PressableProps, View } from 'react-native';
-import { BadgeAnchorContext } from '../badge/badge.native.tsx';
-import { IconColorContext } from '../icon/color.ts';
+import type { PressableProps } from 'react-native';
 import { useTokens } from '../theme.native.tsx';
-import { written } from '../written.native.tsx';
+import { ButtonFrame } from './button-frame.native.tsx';
 import { type ButtonSize, type ButtonTone, type ButtonVariant, buttonStyles } from './style.ts';
 
 export interface ButtonProps extends Omit<PressableProps, 'children' | 'style' | 'disabled'> {
@@ -32,41 +30,19 @@ export function Button({
 }: ButtonProps) {
   const tokens = useTokens();
   const inactive = disabled || loading;
-  const look = (pressed: boolean) =>
-    buttonStyles(tokens, { variant, tone, size, iconOnly, disabled: inactive, pressed });
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: inactive, busy: loading }}
-      disabled={inactive}
-      hitSlop={look(false).hitSlop}
+    <ButtonFrame
       {...pressable}
-      style={({ pressed }) => look(pressed).container}
+      stylesOf={(pressed) =>
+        buttonStyles(tokens, { variant, tone, size, iconOnly, disabled: inactive, pressed })
+      }
+      inactive={inactive}
+      loading={loading}
+      iconOnly={iconOnly}
+      startIcon={startIcon}
+      endIcon={endIcon}
     >
-      {({ pressed }) => {
-        const { label, icon } = look(pressed);
-        const color = typeof label.color === 'string' ? label.color : undefined;
-        const spinner = <ActivityIndicator color={label.color} size="small" />;
-        const content = written(children, label);
-        if (iconOnly) {
-          return loading ? (
-            spinner
-          ) : (
-            <IconColorContext value={color}>
-              <BadgeAnchorContext value="button">
-                <View style={icon}>{content}</View>
-              </BadgeAnchorContext>
-            </IconColorContext>
-          );
-        }
-        return (
-          <IconColorContext value={color}>
-            {loading ? spinner : startIcon}
-            {content}
-            {endIcon}
-          </IconColorContext>
-        );
-      }}
-    </Pressable>
+      {children}
+    </ButtonFrame>
   );
 }

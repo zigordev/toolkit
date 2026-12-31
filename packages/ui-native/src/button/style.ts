@@ -107,10 +107,12 @@ export function buttonStyles(tokens: NativeTokens, look: ButtonLook): ButtonStyl
       backgroundColor: background,
     },
     label: {
+      flexShrink: 1,
       color: text,
       fontSize,
       fontWeight: tokens['font-weight-semibold'],
       lineHeight: lineHeight(fontSize, tokens['font-line-height-tight']),
+      textAlign: 'center',
     },
     icon: { alignItems: 'center', justifyContent: 'center' },
     hitSlop: Math.max(0, (tokens['size-control-lg'] - height) / 2),
