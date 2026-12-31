@@ -6,14 +6,14 @@ Sign-in for zigordev apps, built on [Better Auth](https://www.better-auth.com).
 
 One package that gives an app every way to sign in that [record 0020](../../docs/adr/0020-sign-in-with-email-passkeys-and-google.md) asks for: email with a password, passkeys, optional two-factor and Google, plus sessions and account deletion. [Record 0050](../../docs/adr/0050-sign-in-carries-over-novembers-design.md) holds every setting. Each app keeps its own users, sessions and accounts in its own PostgreSQL database, and apps share no login.
 
-| Entry                    | Holds                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------- |
-| `@zigordev/auth`         | `createAuth`, `authConfigShape`, the email and session types                    |
-| `@zigordev/auth/drizzle` | the tables Better Auth writes, for the app's Drizzle schema                     |
-| `@zigordev/auth/fastify` | `serveAuth`, which serves `/api/auth/*`, and `authenticateWith` for `createApi` |
-| `@zigordev/auth/next`    | the route handler for `/api/auth/*`, `getUser()` and `requireUser()`            |
-| `@zigordev/auth/client`  | Better Auth's React client on `/api/auth`, with passkeys and two-factor         |
-| `@zigordev/auth/testing` | a local Google for tests, an authenticator app and a passkey in memory          |
+| Entry                    | Holds                                                                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `@zigordev/auth`         | `createAuth`, `authConfigShape`, the email and session types                                                                |
+| `@zigordev/auth/drizzle` | the tables Better Auth writes, for the app's Drizzle schema                                                                 |
+| `@zigordev/auth/fastify` | `serveAuth`, which serves `/api/auth/*`, and `authenticateWith` for `createApi`                                             |
+| `@zigordev/auth/next`    | the route handler for `/api/auth/*`, `getUser()`, `requireUser()`, and `visitorHeaders()` for a page's own calls to the API |
+| `@zigordev/auth/client`  | Better Auth's React client on `/api/auth`, with passkeys and two-factor                                                     |
+| `@zigordev/auth/testing` | a local Google for tests, an authenticator app and a passkey in memory                                                      |
 
 ## Why we have it
 
@@ -47,7 +47,15 @@ Either way the browser only talks to the app's own origin, so the cookies stay h
 | Account deletion            | a signed-in user asks, gets a one-hour link by email, and opening it while signed in deletes the account at once and for good, with its sessions, linked accounts, passkeys and two-factor data                                                                                                                                                                                                                                                                                                                                                                       |
 | Better Auth's own telemetry | off                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
-The client address comes from `X-Forwarded-For`, which the platform's Traefik sets and the web app's forwarding handler passes on unchanged.
+The client address is the visitor's own. It comes from `CF-Connecting-IP`, which Cloudflare sets in production, and from `X-Forwarded-For` where that header is missing, as on the laptop. In production `X-Forwarded-For` alone would not do: the platform's Traefik writes the tunnel's address there, the same for every visitor. The row of a session keeps the address it was made from, in `ip_address`.
+
+Some calls reach the API through the web app's server. Each of them names the visitor it is for, so that [`@zigordev/api`](../api/README.md) counts it under their address too:
+
+| Call                                                             | Headers that travel                                                                                   |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/api/auth/*`, through the forwarding handler                    | All of the browser's, except those that belong to one connection, such as `Host` and `Content-Length` |
+| The session, for `getSession()`, `getUser()` and `requireUser()` | `Cookie`, `CF-Connecting-IP`, `X-Forwarded-For` and `User-Agent`                                      |
+| A page's own calls, with `visitorHeaders()`                      | `Cookie`, `CF-Connecting-IP` and `X-Forwarded-For`                                                    |
 
 ### Emails
 
@@ -184,6 +192,7 @@ export function getNextAuth(): NextAuth {
 - `app/api/auth/[...all]/route.ts` exports `GET` and `POST` from `getNextAuth().handlers`. With an API it forwards each request, body, cookies and redirects included, and answers 502 while the API is down. When the browser goes away, it stops the call to the API, so a stream such as live updates ends with its page. Pass `{ auth }` in place of `{ apiUrl }` when Next.js runs Better Auth itself.
 - `getUser()` and `getSession()` read the session once per request in server components, and never renew it.
 - `requireUser('/account')` returns the user, or sends the browser to `/sign-in?next=%2Faccount`. The sign-in page accepts only local paths in `next`.
+- `visitorHeaders(await headers())` gives what a page passes on when its server asks the API for data: the visitor's cookie, so that the API answers as it would answer them, and their address, so that the call counts for them. The template's `notesApi()` in `lib/notes-api.ts` hands them to the typed client.
 
 In the browser, `createAuthClient()` from `@zigordev/auth/client` signs in with `signIn.email`, `signIn.social({ provider: 'google' })` and `signIn.passkey({ autoFill: true })`. Its `useSession()` renews the session while the user is active. `passkey.addPasskey({ name })` adds a passkey from the account page, `twoFactor.enable({ password })` gives the authenticator address for a QR code and the 10 backup codes, `twoFactor.verifyTotp({ code, trustDevice })` checks a code, and `deleteUser()` sends the deletion link.
 
