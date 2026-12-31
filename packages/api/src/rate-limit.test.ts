@@ -139,12 +139,13 @@ describe('the rate limit', () => {
     expect(codes).toEqual([401, 401, 401, 429]);
   });
 
-  it('allows 300 calls a minute when the API sets no limit of its own', async () => {
+  it('allows 3,000 calls a minute when the API sets no limit of its own', async () => {
     const app = await build({ rateLimit: undefined });
 
     const response = await app.inject({ method: 'GET', url: '/api/v1/where' });
 
-    expect(response.headers['x-ratelimit-limit']).toBe('300');
+    expect(response.headers['x-ratelimit-limit']).toBe('3000');
+    expect(response.headers['x-ratelimit-reset']).toBe('60');
   });
 });
 
