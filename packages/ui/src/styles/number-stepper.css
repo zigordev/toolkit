@@ -78,13 +78,13 @@
     background-color: var(--ds-color-bg-hover);
   }
 
+  .ds-number-stepper[data-size="sm"] .ds-number-stepper__input {
+    min-block-size: var(--ds-size-control-sm);
+  }
+
   .ds-number-stepper[data-size="sm"] .ds-number-stepper__field {
     font-size: var(--ds-font-size-field);
     font-weight: var(--ds-font-weight-semibold);
-  }
-
-  .ds-number-stepper[data-size="sm"] .ds-number-stepper__input {
-    min-block-size: var(--ds-size-control-sm);
   }
 
   @media (pointer: coarse) {
