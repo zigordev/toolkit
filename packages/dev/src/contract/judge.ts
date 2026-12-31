@@ -14,6 +14,7 @@ export interface Evidence {
   readonly drain: Drain | undefined;
   readonly architecture: string;
   readonly user: string;
+  readonly nextFiles: readonly string[];
   readonly bare: { readonly status: string; readonly code: number };
   readonly port: string;
   readonly health: Answer;
@@ -53,6 +54,9 @@ export const marks = [
   visitor.agent,
   visitor.code,
 ];
+const nextPackage = '/node_modules/next/package.json';
+const nextPages = '/.next/BUILD_ID';
+export const nextSearch = ['-path', `*${nextPackage}`, '-o', '-path', `*${nextPages}`];
 const grace = 30;
 
 function kept(promise: number, detail: string): Verdict {
@@ -73,12 +77,23 @@ function isRoot(user: string): boolean {
   return name === '' || name === '0' || name === 'root';
 }
 
+function holdsIdleNext(files: readonly string[]): boolean {
+  const holds = (end: string): boolean => files.some((file) => file.endsWith(end));
+  return holds(nextPackage) && !holds(nextPages);
+}
+
 function image(evidence: Evidence): Verdict {
   if (evidence.architecture !== 'arm64') {
     return broken(1, `the image is built for ${evidence.architecture || 'nothing'}, not for arm64`);
   }
   if (isRoot(evidence.user)) {
     return broken(1, 'the container runs as root');
+  }
+  if (holdsIdleNext(evidence.nextFiles)) {
+    return broken(
+      1,
+      "the image holds Next.js but no pages built with it, so it carries another app's packages, which --no-optional on the pnpm deploy in its Dockerfile leaves out"
+    );
   }
   return kept(1, `an arm64 image that runs as the user ${evidence.user}`);
 }

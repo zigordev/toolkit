@@ -11,6 +11,7 @@ import {
   judge,
   judgeJob,
   marks,
+  nextSearch,
   type Verdict,
   visitor,
 } from './judge.ts';
@@ -291,6 +292,9 @@ export function contract(io: ContractIo): number {
         container,
         drain,
         user: docker('inspect', '--format', '{{.Config.User}}', container).stdout.trim(),
+        nextFiles: docker('exec', container, 'find', '/', '-xdev', ...nextSearch)
+          .stdout.split('\n')
+          .filter((file) => file !== ''),
         health,
         moved: movedHealth,
         bare: { status, code: Number(code) },
@@ -307,7 +311,7 @@ export function contract(io: ContractIo): number {
     until(20, () => (complete(received()) ? true : undefined));
 
     const evidence: Evidence[] = probed.map(
-      ({ app, container, drain, user, health, moved, bare }) => {
+      ({ app, container, drain, user, nextFiles, health, moved, bare }) => {
         const file = `/tmp/held-${app.service}.json`;
         docker(
           'exec',
@@ -345,6 +349,7 @@ export function contract(io: ContractIo): number {
           drain,
           architecture: architectures.get(app.service) ?? '',
           user,
+          nextFiles,
           bare,
           port: app.port,
           health,
