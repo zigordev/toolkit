@@ -2,7 +2,7 @@ import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import { type CSSProperties, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { expect, fn, waitFor } from 'storybook/test';
+import { expect, fireEvent, fn, waitFor } from 'storybook/test';
 import { Button } from '../button/button.tsx';
 import { Card } from '../card/card.tsx';
 import { List, ListRow } from '../list/list.tsx';
@@ -54,6 +54,22 @@ function onATouchScreen(): boolean {
 
 function box(element: Element): DOMRect {
   return element.getBoundingClientRect();
+}
+
+function selected(input: HTMLInputElement): string {
+  return input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0);
+}
+
+async function pressAsInSafari(input: HTMLInputElement, at: number): Promise<void> {
+  await fireEvent.mouseDown(input);
+  input.focus();
+  await fireEvent.mouseUp(input);
+  input.setSelectionRange(at, at);
+  await fireEvent.click(input);
+}
+
+function pause(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
 function one(root: ParentNode, selector: string): HTMLElement {
@@ -137,15 +153,102 @@ export const Plain: Story = {
 
 export const StepWithTheButtons: Story = {
   play: async ({ canvas, userEvent }) => {
-    const input = canvas.getByRole('textbox', { name: 'Juegos to win' });
+    const input = canvas.getByRole<HTMLInputElement>('textbox', { name: 'Juegos to win' });
     await userEvent.click(canvas.getByRole('button', { name: 'One juego more' }));
     await expect(input).toHaveValue('4');
+    await expect(input).toHaveFocus();
+    await expect(selected(input)).toBe('');
+    await expect(input.selectionStart).toBe(1);
     await expect(change).toHaveBeenLastCalledWith(4);
     await expect(commit).toHaveBeenLastCalledWith(4);
     await userEvent.click(canvas.getByRole('button', { name: 'One juego fewer' }));
     await userEvent.click(canvas.getByRole('button', { name: 'One juego fewer' }));
     await expect(input).toHaveValue('2');
     await expect(change).toHaveBeenLastCalledWith(2);
+  },
+};
+
+export const TypeOverTheNumber: Story = {
+  args: { defaultValue: 120, max: 999 },
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole<HTMLInputElement>('textbox', { name: 'Juegos to win' });
+    for (const offset of [0, 1, 3]) {
+      await userEvent.pointer({ keys: '[MouseLeft]', target: input, offset });
+      await expect(input).toHaveFocus();
+      await expect(selected(input)).toBe('120');
+      input.blur();
+      await pressAsInSafari(input, offset);
+      await expect(selected(input)).toBe('120');
+      input.blur();
+    }
+
+    await userEvent.pointer({ keys: '[MouseLeft]', target: input, offset: 3 });
+    await userEvent.keyboard('25');
+    await expect(input).toHaveValue('25');
+    await expect(change).toHaveBeenLastCalledWith(25);
+
+    await userEvent.pointer({ keys: '[MouseLeft]', target: input, offset: 1 });
+    await expect(selected(input)).toBe('');
+    await expect(input.selectionStart).toBe(1);
+    await userEvent.keyboard('7');
+    await expect(input).toHaveValue('275');
+    input.blur();
+
+    await userEvent.pointer([
+      { keys: '[MouseLeft>]', target: input, offset: 0 },
+      { target: input, offset: 2 },
+      { keys: '[/MouseLeft]' },
+    ]);
+    await expect(selected(input)).toBe('27');
+    await userEvent.keyboard('3');
+    await expect(input).toHaveValue('35');
+  },
+};
+
+export const TypeOverTheNumberWithAFinger: Story = {
+  args: { defaultValue: 120, max: 999 },
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole<HTMLInputElement>('textbox', { name: 'Juegos to win' });
+    await userEvent.pointer({ keys: '[TouchA]', target: input, offset: 3 });
+    await userEvent.keyboard('25');
+    await expect(input).toHaveValue('25');
+    input.blur();
+
+    await userEvent.pointer({ keys: '[TouchA]', target: input, offset: 2 });
+    await fireEvent.pointerDown(input, { pointerType: 'touch' });
+    await expect(selected(input)).toBe('25');
+
+    await pause(600);
+    await fireEvent.pointerDown(input, { pointerType: 'mouse' });
+    await expect(selected(input)).toBe('25');
+    await fireEvent.pointerDown(input, { pointerType: 'touch' });
+    await expect(selected(input)).toBe('');
+    await fireEvent.pointerCancel(input, { pointerType: 'touch' });
+    await expect(selected(input)).toBe('25');
+
+    await userEvent.pointer({ keys: '[TouchA]', target: input, offset: 1 });
+    await userEvent.keyboard('7');
+    await expect(input).toHaveValue('275');
+  },
+};
+
+export const FocusWithoutAPress: Story = {
+  args: { defaultValue: 120, max: 999 },
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole<HTMLInputElement>('textbox', { name: 'Juegos to win' });
+    await userEvent.tab();
+    await expect(input).toHaveFocus();
+    await expect(selected(input)).toBe('120');
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(selected(input)).toBe('');
+
+    await fireEvent.focusOut(input);
+    await fireEvent.focusIn(input);
+    await expect(selected(input)).toBe('');
+
+    input.blur();
+    input.focus();
+    await expect(selected(input)).toBe('120');
   },
 };
 
@@ -230,6 +333,14 @@ export const NothingChosenYet: Story = {
       tokenColour('--ds-color-fg-muted')
     );
     await expect(canvasElement.querySelector('input[name="scotland"]')).toHaveValue(null);
+
+    await userEvent.click(input);
+    await userEvent.keyboard('4');
+    await expect(input).toHaveValue('4');
+    await expect(change).toHaveBeenLastCalledWith(4);
+    await userEvent.keyboard('{Backspace}');
+    await expect(input).toHaveValue('');
+    await expect(change).toHaveBeenLastCalledWith(null);
 
     await userEvent.click(canvas.getByRole('button', { name: 'One goal more' }));
     await expect(input).toHaveValue('0');
@@ -337,7 +448,7 @@ export const Disabled: Story = {
 export const ReadOnly: Story = {
   args: { readOnly: true },
   play: async ({ canvas, userEvent }) => {
-    const input = canvas.getByRole('textbox', { name: 'Juegos to win' });
+    const input = canvas.getByRole<HTMLInputElement>('textbox', { name: 'Juegos to win' });
     await expect(input).toHaveAttribute('readonly');
     for (const name of ['One juego fewer', 'One juego more']) {
       const button = canvas.getByRole('button', { name });
@@ -347,6 +458,7 @@ export const ReadOnly: Story = {
     }
     await userEvent.click(input);
     await expect(input).toHaveFocus();
+    await expect(selected(input)).toBe('');
     await userEvent.keyboard('{ArrowUp}8');
     await expect(input).toHaveValue('3');
     await expect(getComputedStyle(input).backgroundColor).toBe('rgba(0, 0, 0, 0)');
