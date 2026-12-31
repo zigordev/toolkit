@@ -1,6 +1,7 @@
 import { createElement as h, type ReactElement } from 'react';
-import { EmailButton, EmailFooter, EmailHeading, EmailLayout, EmailText } from '../components.ts';
+import { EmailButton, EmailFooter, EmailFrame, EmailHeading, EmailText } from '../components.ts';
 import type { Language } from '../fill.ts';
+import type { StandardMessageProps } from './props.ts';
 
 export const verifyEmailTexts = {
   en: {
@@ -21,11 +22,11 @@ export const verifyEmailTexts = {
   },
 } as const satisfies Record<Language, Record<string, string>>;
 
-export function VerifyEmail({ lang }: { readonly lang: Language }): ReactElement {
+export function VerifyEmail({ lang, name }: StandardMessageProps): ReactElement {
   const texts = verifyEmailTexts[lang];
   return h(
-    EmailLayout,
-    { lang, preview: texts.preview, footer: h(EmailFooter, null, texts.footer) },
+    EmailFrame,
+    { lang, name, preview: texts.preview, footer: h(EmailFooter, null, texts.footer) },
     h(EmailHeading, null, texts.heading),
     h(EmailText, null, texts.body),
     h(EmailButton, { href: '{{link}}' }, texts.button)
