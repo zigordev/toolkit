@@ -8,7 +8,9 @@ import { getAuthClient } from '../../../../lib/auth-client.ts';
 import { useEarlyPress } from '../../../../lib/early-press.client.ts';
 import { useFieldError } from '../../../../lib/field-errors.ts';
 import { signInFields, zodResolver } from '../../../../lib/forms.ts';
+import { Link } from '../../../../lib/link.ts';
 import { go, localized } from '../../../../lib/navigate.ts';
+import { withNext } from '../../../../lib/paths.ts';
 import { useProblemText } from '../../../../lib/problems.ts';
 import { signInWithPasskey, signInWithPassword } from '../../../../lib/sign-in.ts';
 import styles from '../../forms.module.css';
@@ -64,6 +66,7 @@ export function SignInForm({ next }: { readonly next: string }) {
         />
         <TextField
           label={t('password')}
+          labelEnd={<Link href={withNext('/forgot-password', next)}>{t('forgot')}</Link>}
           type="password"
           autoComplete="current-password"
           error={fieldError(errors.password?.message)}

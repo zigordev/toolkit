@@ -6,6 +6,8 @@ import {
   deleteAccount,
   enableTwoFactor,
   problemOf,
+  requestPasswordReset,
+  resetPassword,
   signInWithGoogle,
   signInWithPasskey,
   signInWithPassword,
@@ -30,6 +32,8 @@ function clientAnswering(answers: Record<string, Answer | undefined>) {
   const client = {
     signIn: { email: answer('email'), social: answer('social'), passkey: answer('passkey') },
     signUp: { email: answer('signUp') },
+    requestPasswordReset: answer('requestPasswordReset'),
+    resetPassword: answer('resetPassword'),
     twoFactor: {
       verifyTotp: answer('totp'),
       verifyBackupCode: answer('backup'),
@@ -107,6 +111,42 @@ describe('the other ways to sign in', () => {
         '/account'
       )
     ).toBe('failed');
+  });
+});
+
+describe('a forgotten password', () => {
+  it('asks for the link, and names the page that it opens', async () => {
+    const { client, auth } = clientAnswering({});
+    const values = { email: 'ada@example.com' };
+
+    expect(await requestPasswordReset(auth, values, '/es/reset-password')).toBeNull();
+    expect(client.requestPasswordReset).toHaveBeenCalledWith({
+      email: 'ada@example.com',
+      redirectTo: '/es/reset-password',
+    });
+    const refused = clientAnswering({ requestPasswordReset: failed() });
+    expect(await requestPasswordReset(refused.auth, values, '/reset-password')).toBe('failed');
+  });
+
+  it('sets the new password with the token of the link', async () => {
+    const { client, auth } = clientAnswering({});
+
+    expect(await resetPassword(auth, { password: 'correct horse battery' }, 'from-the-link')).toBe(
+      'changed'
+    );
+    expect(client.resetPassword).toHaveBeenCalledWith({
+      newPassword: 'correct horse battery',
+      token: 'from-the-link',
+    });
+  });
+
+  it.each([
+    ['INVALID_TOKEN', 'old-link'],
+    [undefined, 'failed'],
+  ])('tells a link that no longer works from another failure: %s is %s', async (code, result) => {
+    const { auth } = clientAnswering({ resetPassword: failed(code) });
+
+    expect(await resetPassword(auth, { password: 'correct horse battery' }, 'used')).toBe(result);
   });
 });
 

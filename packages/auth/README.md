@@ -187,6 +187,8 @@ export function getNextAuth(): NextAuth {
 
 In the browser, `createAuthClient()` from `@zigordev/auth/client` signs in with `signIn.email`, `signIn.social({ provider: 'google' })` and `signIn.passkey({ autoFill: true })`. Its `useSession()` renews the session while the user is active. `passkey.addPasskey({ name })` adds a passkey from the account page, `twoFactor.enable({ password })` gives the authenticator address for a QR code and the 10 backup codes, `twoFactor.verifyTotp({ code, trustDevice })` checks a code, and `deleteUser()` sends the deletion link.
 
+A forgotten password takes two pages. The first calls `requestPasswordReset({ email, redirectTo })`, where `redirectTo` is the address of the second, and says the same for every email. The email's link opens the second page with `token` in its address, or with `error=INVALID_TOKEN` when it was used already or its hour is over. There, `resetPassword({ newPassword, token })` sets the password. The template's `/forgot-password` and `/reset-password` do both.
+
 ### Google
 
 A product with real users gets its own Google Cloud project, because Google shows the project's name on its screen. On this Mac the template signs in with the `zigordev` project's client `template on this Mac`, whose return addresses are `http://localhost:3001/api/auth/callback/google` and `http://127.0.0.1:3001/api/auth/callback/google`: Google accepts plain http only for `localhost`. A product that goes live adds `https://<product>.zigordev.com/api/auth/callback/google` to its client.

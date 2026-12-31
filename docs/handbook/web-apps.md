@@ -51,11 +51,11 @@ The language layout loads the stylesheet of `@zigordev/ui` and its two fonts, fr
 
 Under the language layout, each kind of page has a shell of its own, in a route group. That is a folder whose name stands in round brackets and shows in no address, so `src/app/[locale]/(app)/notes/page.tsx` answers `/notes`. [Record 0106](../adr/0106-a-product-meets-a-visitor-with-a-front-page-and-one-sign-in-card.md) says why:
 
-| Folder      | Its pages                                                                     | Its shell                                                                                                                               |
-| ----------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `(site)`    | The front page, for a visitor. Somebody who is signed in goes on to the notes | A top bar as wide as the page, with no line under it: the logo, the language selector and "Sign in". The foot of the site ends the page |
-| `(sign-in)` | `/sign-in`, `/sign-up` and `/two-factor`                                      | A bar with the language selector alone. Each page draws its logo, its title and its one card with `Frame`, from `(sign-in)/frame.tsx`   |
-| `(app)`     | Every other page, and the 404 page                                            | The app shell, which the next paragraph describes                                                                                       |
+| Folder      | Its pages                                                                       | Its shell                                                                                                                               |
+| ----------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `(site)`    | The front page, for a visitor. Somebody who is signed in goes on to the notes   | A top bar as wide as the page, with no line under it: the logo, the language selector and "Sign in". The foot of the site ends the page |
+| `(sign-in)` | `/sign-in`, `/sign-up`, `/two-factor`, `/forgot-password` and `/reset-password` | A bar with the language selector alone. Each page draws its logo, its title and its one card with `Frame`, from `(sign-in)/frame.tsx`   |
+| `(app)`     | Every other page, and the 404 page                                              | The app shell, which the next paragraph describes                                                                                       |
 
 A page that fails shows the nearest `error.tsx`: the one of `(app)` in the app's shell, and the one of `[locale]` in the sign-in card for every page outside it. Its button calls `retry`, which asks the server for the page again. The older `reset` only draws again what the browser has, so it shows the same failure once more.
 

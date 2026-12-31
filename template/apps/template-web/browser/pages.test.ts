@@ -83,6 +83,9 @@ const visits: readonly Visit[] = [
   { path: '/sign-in', signedIn: false, status: 200 },
   { path: '/sign-up', signedIn: false, status: 200 },
   { path: '/two-factor', signedIn: false, status: 200 },
+  { path: '/forgot-password', signedIn: false, status: 200 },
+  { path: '/reset-password?token=stand-in', signedIn: false, status: 200 },
+  { path: '/reset-password?error=INVALID_TOKEN', signedIn: false, status: 200 },
   { path: '/account', signedIn: true, status: 200 },
   { path: '/notes', signedIn: true, status: 200 },
   { path: '/notes/new', signedIn: true, status: 200 },
@@ -108,6 +111,7 @@ interface Live {
 
 const live: Live = { changedAt: 0, streams: new Set() };
 const sessions = { refused: false };
+const resetLink = { opens: '' };
 let listed = [note];
 
 let api: Server;
@@ -131,6 +135,12 @@ async function signIn(request: IncomingMessage, response: ServerResponse): Promi
   answer(response, { redirect: url !== undefined, url, token: 'stand-in', user: session.user });
 }
 
+async function sendResetLink(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  const { redirectTo } = JSON.parse(await text(request));
+  resetLink.opens = redirectTo;
+  answer(response, { status: true, message: 'The same for every address' });
+}
+
 function standInApi(): Server {
   return createServer((request, response) => {
     const { pathname: path, searchParams } = new URL(request.url ?? '/', 'http://stand-in');
@@ -142,6 +152,10 @@ function standInApi(): Server {
     } else if (path === '/api/auth/two-factor/verify-totp' && request.method === 'POST') {
       response.setHeader('set-cookie', signedInNow);
       answer(response, { token: 'stand-in', user: session.user });
+    } else if (path === '/api/auth/request-password-reset' && request.method === 'POST') {
+      void sendResetLink(request, response);
+    } else if (path === '/api/auth/reset-password' && request.method === 'POST') {
+      answer(response, { status: true });
     } else if (path === '/api/auth/sign-out' && request.method === 'POST') {
       response.setHeader('set-cookie', `${sessionCookie}=; Path=/; Max-Age=0; HttpOnly`);
       answer(response, { success: true });
@@ -306,11 +320,12 @@ describe('every page', () => {
         expect(response?.status()).toBe(status);
         expect(page.url()).toBe(`${base}${addressIn(locale, path)}`);
         if (status === 200) {
+          const { pathname } = new URL(path, base);
           expect(response?.headers().link).toContain(
-            `<${base}${addressIn('es', path)}>; rel="alternate"; hreflang="es"`
+            `<${base}${addressIn('es', pathname)}>; rel="alternate"; hreflang="es"`
           );
           expect(response?.headers().link).toContain(
-            `<${base}${path}>; rel="alternate"; hreflang="x-default"`
+            `<${base}${pathname}>; rel="alternate"; hreflang="x-default"`
           );
         }
         expect(response?.headers()['content-security-policy']).toMatch(
@@ -446,6 +461,22 @@ const earlyForms = [
     asks: '/api/auth/two-factor/verify-backup-code',
     sends: { code: early.text, trustDevice: true },
     says: 'twoFactor.failed',
+  },
+  {
+    path: '/forgot-password?next=/notes',
+    signedIn: false,
+    button: 'forgotPassword.submit',
+    asks: '/api/auth/request-password-reset',
+    sends: { email: early.email },
+    says: 'forgotPassword.failed',
+  },
+  {
+    path: '/reset-password?token=stand-in&next=/notes',
+    signedIn: false,
+    button: 'resetPassword.submit',
+    asks: '/api/auth/reset-password',
+    sends: { newPassword: early.text, token: 'stand-in' },
+    says: 'resetPassword.failed',
   },
   {
     path: '/account',
@@ -674,6 +705,40 @@ describe('signing in', () => {
       await page.getByRole('textbox', { name: t('twoFactor.code') }).fill('123456');
       await page.getByRole('button', { name: t('twoFactor.submit') }).click();
 
+      await page.waitForURL(`${base}${addressIn(locale, '/notes')}?status=open`);
+      expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe('a forgotten password', () => {
+  it.each(locales)('is replaced through the link, on the way to a page, in %s', async (locale) => {
+    const context = await watchedContext({ locale });
+    const page = await context.newPage();
+    const t = textsIn(locale);
+    const search = `?next=${encodeURIComponent('/notes?status=open')}`;
+    try {
+      await page.goto(`${base}${addressIn(locale, '/sign-in')}${search}`, {
+        waitUntil: 'networkidle',
+      });
+
+      await page.getByRole('link', { name: t('signIn.forgot') }).click();
+      await page.waitForURL(`${base}${addressIn(locale, '/forgot-password')}${search}`);
+      await page.getByRole('textbox', { name: t('forgotPassword.email') }).fill(session.user.email);
+      await page.getByRole('button', { name: t('forgotPassword.submit') }).click();
+      await page.getByText(t('forgotPassword.sent')).waitFor();
+      expect(resetLink.opens).toBe(`${addressIn(locale, '/reset-password')}${search}`);
+
+      await page.goto(`${base}${resetLink.opens}&token=stand-in`, { waitUntil: 'networkidle' });
+      await page.getByLabel(t('resetPassword.password')).fill('a brand new passphrase');
+      await page.getByRole('button', { name: t('resetPassword.submit') }).click();
+      await page.getByText(t('resetPassword.changed')).waitFor();
+      await page.getByRole('link', { name: t('resetPassword.signIn') }).click();
+      await page.waitForURL(`${base}${addressIn(locale, '/sign-in')}${search}`);
+
+      await sendSignIn(page, locale, session.user.email);
       await page.waitForURL(`${base}${addressIn(locale, '/notes')}?status=open`);
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
