@@ -163,7 +163,7 @@ It ends with code 0 when every promise is kept and with code 1 when one is broke
 
 ### The affected command
 
-`zigordev affected --base <commit> <folder...>` says whether the changes since a commit reach the projects in the folders. The pipeline's Mobile changes job asks it about the mobile app, and its answer starts the screen tests or skips them, as [The pipeline](../../docs/handbook/the-pipeline.md) says. It compares the commit with `HEAD` and counts five things:
+`zigordev affected --base <commit> <folder...>` says whether the changes since a commit reach the projects in the folders. The pipeline's Mobile changes job asks it about the mobile app, and its answer starts the screen tests or skips them, as [The pipeline](../../docs/handbook/the-pipeline.md) says. The job names the `main` that GitHub merged the pull request onto, `HEAD^1` in its checkout. The command compares the commit with `HEAD` and counts five things:
 
 1. **The folders.** A changed file in a project's folder, or in a workspace package it ships with. pnpm names those packages, following production dependencies only, so a change to a test tool reaches nothing.
 2. **The imports from outside.** A changed file that the code imports by a relative path from outside the folders, such as the texts and forms the mobile app shares with the web app. The command follows those imports from file to file.
