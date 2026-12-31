@@ -16,33 +16,48 @@
     border: 0;
   }
 
-  .ds-number-stepper__input {
-    inline-size: var(--ds-size-control-lg);
-    min-block-size: var(--ds-size-control-md);
-    margin: 0;
-    padding-block: 0;
-    padding-inline: var(--ds-space-1);
-    border: 0;
-    border-radius: var(--ds-radius-md);
-    background-color: transparent;
-    color: var(--ds-color-fg-default);
+  .ds-number-stepper__field {
+    display: grid;
+    flex: none;
+    min-inline-size: var(--ds-size-control-lg);
     font-family: var(--ds-font-family-sans);
     font-size: var(--ds-font-size-xl);
     font-weight: var(--ds-font-weight-bold);
     font-variant-numeric: tabular-nums;
     line-height: var(--ds-font-line-height-tight);
+  }
+
+  .ds-number-stepper__field::before,
+  .ds-number-stepper__field::after {
+    grid-area: 1 / 1;
+    padding-inline: var(--ds-space-1);
+    visibility: hidden;
+  }
+
+  .ds-number-stepper__field::before {
+    content: attr(data-shown);
+  }
+
+  .ds-number-stepper__field::after {
+    content: attr(data-written);
+  }
+
+  .ds-number-stepper__input {
+    grid-area: 1 / 1;
+    inline-size: 0;
+    min-inline-size: 100%;
+    min-block-size: var(--ds-size-control-md);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ds-radius-md);
+    background-color: transparent;
+    color: var(--ds-color-fg-default);
+    font: inherit;
     text-align: center;
     transition-property: background-color;
     transition-duration: var(--ds-duration-fast);
     transition-timing-function: var(--ds-easing-standard);
-  }
-
-  @supports (field-sizing: content) {
-    .ds-number-stepper__input {
-      field-sizing: content;
-      inline-size: auto;
-      min-inline-size: var(--ds-size-control-lg);
-    }
   }
 
   .ds-number-stepper__input::placeholder {
@@ -71,6 +86,9 @@
 
   .ds-number-stepper[data-size="sm"] .ds-number-stepper__input {
     min-block-size: var(--ds-size-control-sm);
+  }
+
+  .ds-number-stepper[data-size="sm"] .ds-number-stepper__field {
     font-size: var(--ds-font-size-field);
     font-weight: var(--ds-font-weight-semibold);
   }
