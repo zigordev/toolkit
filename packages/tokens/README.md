@@ -98,7 +98,7 @@ import { themeAttributes } from '@zigordev/tokens';
 <html lang="en" {...{ [themeAttributes.mode]: 'system', [themeAttributes.product]: 'gpool' }}>
 ```
 
-A new product's colours start in toolkit: add its name to `products` in `src/index.ts`, its seeds to `src/palette/seeds.ts`, its context to `src/tokens/resolver.json`, then run `pnpm --dir packages/tokens run generate`. Until a release carries them, the product wears the default ones.
+A new product's colours start in toolkit: add its name to `products` in `src/index.ts`, its seeds to `src/palette/seeds.ts`, its context to `src/tokens/resolver.json`, then run `pnpm --dir packages/tokens run generate`, and `pnpm --dir packages/email run generate` for its emails. Until a release carries them, the product wears the default ones.
 
 ### In a React Native app
 

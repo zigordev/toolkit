@@ -15,6 +15,7 @@ import {
 } from './sign-in.ts';
 
 const request = {} as FastifyRequest;
+const product = { name: 'template', displayName: 'Template', site: 'http://template.localhost' };
 
 function message(kind: AuthEmail['kind'], language?: string): AuthEmail {
   const base = {
@@ -75,22 +76,36 @@ describe('languageFrom', () => {
 
 describe('emailOf', () => {
   it('builds each of the four messages, in the language of the request', () => {
-    expect(emailOf(message('verify-email'), 'Template').subject).toBe(
+    expect(emailOf(message('verify-email'), product).subject).toBe(
       'Confirm your email address for Template'
     );
-    expect(emailOf(message('reset-password', 'es'), 'Template').subject).toBe(
+    expect(emailOf(message('reset-password', 'es'), product).subject).toBe(
       'Elige una contraseña nueva para Template'
     );
-    expect(emailOf(message('account-exists'), 'Template').html).not.toContain('token=abc');
-    expect(emailOf(message('delete-account'), 'Template').html).toContain(
+    expect(emailOf(message('account-exists'), product).html).not.toContain('token=abc');
+    expect(emailOf(message('delete-account'), product).html).toContain(
       'href="http://template.localhost/api/auth/link?token=abc"'
     );
+  });
+
+  it('shows the logo that the web app serves, with the name beside it, in each message', () => {
+    for (const kind of [
+      'verify-email',
+      'reset-password',
+      'account-exists',
+      'delete-account',
+    ] as const) {
+      const { html } = emailOf(message(kind), product);
+
+      expect(html).toContain('src="http://template.localhost/logo/email.png"');
+      expect(html).toContain('>Template</td>');
+    }
   });
 });
 
 describe('authEmailRequest', () => {
   it('asks for the email as rendered, to the person by name, labelled with its kind and language', () => {
-    const request = authEmailRequest(message('reset-password', 'es'), 'Template');
+    const request = authEmailRequest(message('reset-password', 'es'), product);
 
     expect(request).toEqual({
       to: { email: 'ada@example.com', name: 'Ada' },
@@ -103,7 +118,7 @@ describe('authEmailRequest', () => {
 
   it('leaves out a name that an address header cannot carry', () => {
     for (const name of ['', '   ', 'Ada\nBcc: eve@example.com', 'a'.repeat(201)]) {
-      expect(authEmailRequest({ ...message('account-exists'), name }, 'Template').to).toEqual({
+      expect(authEmailRequest({ ...message('account-exists'), name }, product).to).toEqual({
         email: 'ada@example.com',
       });
     }
@@ -136,7 +151,7 @@ describe('sendAuthEmails', () => {
       db,
       app: 'template-api',
       topic: 'notifications.requests.template-api',
-      product: 'Template',
+      product,
       logger: createLogger({ service: 'test', destination: logs }),
     });
 
@@ -164,7 +179,7 @@ describe('sendAuthEmails', () => {
       db,
       app: 'template-api',
       topic: 'notifications.requests.template-api',
-      product: 'Template',
+      product,
       logger: createLogger({ service: 'test', destination: captureLogs() }),
     });
 

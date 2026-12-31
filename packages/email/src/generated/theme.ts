@@ -1,4 +1,4 @@
-import type { EmailTheme } from '../theme.ts';
+import type { EmailColors, EmailTheme } from '../theme.ts';
 
 export const theme: EmailTheme = {
   "colors": {
@@ -27,4 +27,37 @@ export const theme: EmailTheme = {
     "card": "6px"
   },
   "width": "640px"
+};
+
+export const productColors: Readonly<Record<string, EmailColors>> = {
+  "gpool": {
+    "page": "#f8f9f9",
+    "raised": "#fcfdfd",
+    "text": "#1e2925",
+    "muted": "#596e65",
+    "border": "#d3ddd9",
+    "accent": "#6fd7bd",
+    "accentOn": "#0d1914",
+    "accentText": "#077763"
+  },
+  "trading-bot": {
+    "page": "#faf9fa",
+    "raised": "#fdfcfd",
+    "text": "#2a242d",
+    "muted": "#726576",
+    "border": "#ddd8df",
+    "accent": "#b55b11",
+    "accentOn": "#fdfdfd",
+    "accentText": "#a35316"
+  },
+  "cv": {
+    "page": "#f9f9f9",
+    "raised": "#fdfdfd",
+    "text": "#25262a",
+    "muted": "#66696f",
+    "border": "#d9dadd",
+    "accent": "#104aee",
+    "accentOn": "#fdfdfd",
+    "accentText": "#255ced"
+  }
 };
