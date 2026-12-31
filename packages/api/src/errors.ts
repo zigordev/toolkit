@@ -3,6 +3,7 @@ import {
   hasZodFastifySchemaValidationErrors,
   type ZodFastifySchemaValidationError,
 } from 'fastify-type-provider-zod';
+import { brokenTextsBehind } from './broken-texts.ts';
 import {
   buildProblem,
   type FieldError,
@@ -11,7 +12,6 @@ import {
   type ProblemInit,
   problemContentType,
 } from './problems.ts';
-import { zeroBytesBehind } from './zero-bytes.ts';
 
 type Location = FieldError['in'];
 
@@ -110,9 +110,9 @@ export function handleErrors(app: FastifyInstance): void {
         detail: messageOf(error),
       });
     }
-    const zeroBytes = zeroBytesBehind(error, request);
-    if (zeroBytes.length > 0) {
-      return sendProblem(request, reply, invalidFields(zeroBytes));
+    const brokenTexts = brokenTextsBehind(error, request);
+    if (brokenTexts.length > 0) {
+      return sendProblem(request, reply, invalidFields(brokenTexts));
     }
     request.log.error({
       event: 'request.failed',
