@@ -227,9 +227,11 @@ describe('the headers that say who a visitor is', () => {
 describe('reading the session from the API', () => {
   const tunnel = '172.18.0.9';
 
-  async function callsLeft(headers: Record<string, string>): Promise<number> {
+  async function callsCounted(headers: Record<string, string>): Promise<number> {
     const answer = await fetch(new URL('/api/v1/me', apiUrl), { headers });
-    return Number(answer.headers.get('x-ratelimit-remaining'));
+    const read = (name: string) => Number(answer.headers.get(`x-ratelimit-${name}`));
+    const thisOne = 1;
+    return read('limit') - read('remaining') - thisOne;
   }
 
   it('counts for the visitor who asked, and not for everybody behind the same tunnel', async () => {
@@ -243,9 +245,9 @@ describe('reading the session from the API', () => {
     await visit('203.0.113.7');
     await visit('203.0.113.8');
 
-    expect(await callsLeft({ 'cf-connecting-ip': '203.0.113.7' })).toBe(297);
-    expect(await callsLeft({ 'cf-connecting-ip': '203.0.113.8' })).toBe(298);
-    expect(await callsLeft({ 'x-forwarded-for': tunnel })).toBe(299);
+    expect(await callsCounted({ 'cf-connecting-ip': '203.0.113.7' })).toBe(2);
+    expect(await callsCounted({ 'cf-connecting-ip': '203.0.113.8' })).toBe(1);
+    expect(await callsCounted({ 'x-forwarded-for': tunnel })).toBe(0);
   });
 
   it('returns the user for a session cookie, without the session token', async () => {
