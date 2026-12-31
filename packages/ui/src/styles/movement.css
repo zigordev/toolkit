@@ -1,0 +1,33 @@
+@layer ds.components {
+  .ds-movement {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    min-inline-size: calc(2 * var(--ds-size-icon-sm) + var(--ds-space-1));
+    color: var(--ds-color-fg-muted);
+    font-size: var(--ds-font-size-xs);
+    font-weight: var(--ds-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--ds-font-line-height-tight);
+    vertical-align: middle;
+  }
+
+  .ds-movement[data-direction="up"] {
+    color: var(--ds-color-success-text);
+  }
+
+  .ds-movement[data-direction="down"] {
+    color: var(--ds-color-danger-text);
+  }
+
+  .ds-movement__mark {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-1);
+  }
+
+  .ds-movement__mark > .ds-icon {
+    inline-size: var(--ds-size-icon-sm);
+    block-size: var(--ds-size-icon-sm);
+  }
+}
