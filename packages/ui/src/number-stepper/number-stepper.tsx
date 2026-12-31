@@ -5,6 +5,7 @@ import type { Ref } from 'react';
 import { Icon } from '../icon/icon.tsx';
 import { classNames } from '../internal/class-names.ts';
 import { useInTheBrowser } from '../internal/use-in-the-browser.ts';
+import { NumberInput } from './number-input.tsx';
 import { useSelectOnFocus } from './use-select-on-focus.ts';
 
 export type NumberStepperSize = 'sm' | 'md';
@@ -110,6 +111,7 @@ export function NumberStepper({
             aria-label={label}
             aria-roledescription={undefined}
             placeholder={placeholder}
+            render={<NumberInput locale={locale} format={shape} />}
             {...selectOnFocus}
           />
           <NumberField.Increment {...look(size)} aria-label={incrementLabel}>

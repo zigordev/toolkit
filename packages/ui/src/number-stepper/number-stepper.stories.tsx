@@ -1,4 +1,4 @@
-import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
+import type { Decorator, Meta, StoryContext, StoryObj } from '@storybook/react-vite';
 import { type CSSProperties, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
@@ -249,6 +249,194 @@ export const FocusWithoutAPress: Story = {
     input.blur();
     input.focus();
     await expect(selected(input)).toBe('120');
+  },
+};
+
+function PriceIn({
+  languages,
+  ...props
+}: Parameters<typeof NumberStepper>[0] & { languages: readonly string[] }) {
+  return (
+    <div style={stack}>
+      {languages.map((locale) => (
+        <NumberStepper key={locale} {...props} label={`Price in ${locale}`} locale={locale} />
+      ))}
+    </div>
+  );
+}
+
+const price = {
+  defaultValue: 9.5,
+  min: 0,
+  max: 9_999_999,
+  step: 0.5,
+  format: { style: 'currency', currency: 'EUR' },
+} as const;
+
+interface Entry {
+  readonly locale: string;
+  readonly text: string;
+  readonly number: number;
+  readonly left: string;
+}
+
+async function enterEach(
+  { canvas, userEvent }: Pick<StoryContext, 'canvas' | 'userEvent'>,
+  how: 'keyboard' | 'paste',
+  entries: readonly Entry[]
+): Promise<void> {
+  for (const { locale, text, number, left } of entries) {
+    const input = canvas.getByRole<HTMLInputElement>('textbox', { name: `Price in ${locale}` });
+    await userEvent.tripleClick(input);
+    await userEvent[how](text);
+    await expect(input).toHaveValue(text);
+    await expect(input.selectionStart).toBe(text.length);
+    await expect(change).toHaveBeenLastCalledWith(number);
+    await userEvent.tab();
+    await expect(input).toHaveValue(left);
+  }
+}
+
+export const TypeEitherDecimalSign: Story = {
+  args: price,
+  render: (args) => <PriceIn {...args} languages={['en', 'es']} />,
+  play: async ({ canvas, userEvent }) => {
+    for (const { locale, text, left } of [
+      { locale: 'en', text: '12.5', left: '€12.50' },
+      { locale: 'en', text: '12,5', left: '€12.50' },
+      { locale: 'es', text: '12,5', left: '12,50\u00a0€' },
+      { locale: 'es', text: '12.5', left: '12,50\u00a0€' },
+    ]) {
+      const input = canvas.getByRole<HTMLInputElement>('textbox', { name: `Price in ${locale}` });
+      await userEvent.tripleClick(input);
+      change.mockClear();
+      await userEvent.keyboard(text);
+      await expect(input).toHaveValue(text);
+      await expect(change.mock.calls.map(([number]) => number)).toEqual([1, 12, 12, 12.5]);
+      await userEvent.tab();
+      await expect(input).toHaveValue(left);
+      await expect(commit).toHaveBeenLastCalledWith(12.5);
+    }
+  },
+};
+
+export const TypeAThousand: Story = {
+  args: price,
+  render: (args) => <PriceIn {...args} languages={['en', 'es']} />,
+  play: async (context) => {
+    await enterEach(context, 'keyboard', [
+      { locale: 'en', text: '1,000', number: 1000, left: '€1,000.00' },
+      { locale: 'en', text: '01,000', number: 1000, left: '€1,000.00' },
+      { locale: 'en', text: '1,234.5', number: 1234.5, left: '€1,234.50' },
+      { locale: 'en', text: '1.234,5', number: 1234.5, left: '€1,234.50' },
+      { locale: 'en', text: '1,234,567', number: 1_234_567, left: '€1,234,567.00' },
+      { locale: 'es', text: '1.000', number: 1000, left: '1000,00\u00a0€' },
+      { locale: 'es', text: '12.345,5', number: 12_345.5, left: '12.345,50\u00a0€' },
+      { locale: 'es', text: '12,345.5', number: 12_345.5, left: '12.345,50\u00a0€' },
+    ]);
+  },
+};
+
+export const TypeThreeDecimals: Story = {
+  args: price,
+  render: (args) => <PriceIn {...args} languages={['en', 'es', 'de-CH']} />,
+  play: async (context) => {
+    await enterEach(context, 'keyboard', [
+      { locale: 'en', text: '0,500', number: 0.5, left: '€0.50' },
+      { locale: 'en', text: ',500', number: 0.5, left: '€0.50' },
+      { locale: 'en', text: '1234,500', number: 1234.5, left: '€1,234.50' },
+      { locale: 'es', text: '0.500', number: 0.5, left: '0,50\u00a0€' },
+      { locale: 'de-CH', text: '1,250', number: 1.25, left: 'EUR\u00a01.25' },
+    ]);
+  },
+};
+
+export const PasteEitherDecimalSign: Story = {
+  args: price,
+  render: (args) => <PriceIn {...args} languages={['en', 'es', 'en-ES', 'en-IN', 'de-AT']} />,
+  play: async (context) => {
+    await enterEach(context, 'paste', [
+      { locale: 'en', text: '12,5', number: 12.5, left: '€12.50' },
+      { locale: 'en', text: '12,5,', number: 12.5, left: '€12.50' },
+      { locale: 'en', text: '1.234,50 €', number: 1234.5, left: '€1,234.50' },
+      { locale: 'en', text: '€1,000', number: 1000, left: '€1,000.00' },
+      { locale: 'es', text: '€12.50', number: 12.5, left: '12,50\u00a0€' },
+      { locale: 'es', text: '1.000 €', number: 1000, left: '1000,00\u00a0€' },
+      { locale: 'en-ES', text: '€12.50', number: 12.5, left: '€12.50' },
+      { locale: 'en-IN', text: '1,00,000', number: 100_000, left: '€1,00,000.00' },
+      { locale: 'de-AT', text: '1.000', number: 1000, left: '€\u00a01.000,00' },
+    ]);
+  },
+};
+
+export const TypeAYear: Story = {
+  args: { defaultValue: 2000, min: 0, max: 3000, locale: 'en', format: { useGrouping: false } },
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole<HTMLInputElement>('textbox', { name: 'Juegos to win' });
+    await userEvent.tripleClick(input);
+    await userEvent.keyboard('2,026');
+    await expect(change).toHaveBeenLastCalledWith(2026);
+    await userEvent.tab();
+    await expect(input).toHaveValue('2026');
+  },
+};
+
+export const PutADecimalSignInside: Story = {
+  args: { defaultValue: 7, min: 0, max: 999, step: 0.5, locale: 'en' },
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole<HTMLInputElement>('textbox', { name: 'Juegos to win' });
+    await userEvent.tripleClick(input);
+    await userEvent.keyboard('125{ArrowLeft},');
+    await expect(input).toHaveValue('12,5');
+    await expect(input.selectionStart).toBe(3);
+    await expect(change).toHaveBeenLastCalledWith(12.5);
+
+    await fireEvent.input(input, { target: { value: '12,5 ' } });
+    await expect(input).toHaveValue('12,5');
+
+    await userEvent.tab();
+    await expect(input).toHaveValue('12.5');
+  },
+};
+
+export const StepFromATypedDecimal: Story = {
+  args: { defaultValue: 7, min: 0, max: 999, step: 0.5, locale: 'en' },
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole<HTMLInputElement>('textbox', { name: 'Juegos to win' });
+    await userEvent.tripleClick(input);
+    await userEvent.keyboard('12,5{ArrowUp}');
+    await expect(input).toHaveValue('13');
+    await expect(change).toHaveBeenLastCalledWith(13);
+
+    await userEvent.tripleClick(input);
+    await userEvent.keyboard('12,5');
+    await userEvent.click(canvas.getByRole('button', { name: 'One juego fewer' }));
+    await expect(input).toHaveValue('12');
+    await expect(change).toHaveBeenLastCalledWith(12);
+  },
+};
+
+export const EditTheShownThousand: Story = {
+  args: { defaultValue: 1234, min: 0, max: 99_999, step: 0.5, locale: 'en' },
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole<HTMLInputElement>('textbox', { name: 'Juegos to win' });
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowRight}{Backspace}');
+    await expect(input).toHaveValue('1,23');
+    await expect(change).toHaveBeenLastCalledWith(123);
+    await userEvent.keyboard('95');
+    await expect(change).toHaveBeenLastCalledWith(12_395);
+    await userEvent.keyboard(',5');
+    await expect(input).toHaveValue('1,2395,5');
+    await expect(change).toHaveBeenLastCalledWith(12_395.5);
+    await userEvent.tab();
+    await expect(input).toHaveValue('12,395.5');
+
+    await userEvent.click(input);
+    input.setSelectionRange(1, input.value.length);
+    await userEvent.keyboard(',5');
+    await expect(input).toHaveValue('1,5');
+    await expect(change).toHaveBeenLastCalledWith(1.5);
   },
 };
 
