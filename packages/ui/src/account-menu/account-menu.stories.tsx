@@ -118,8 +118,8 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-async function opened() {
-  const menu = await screen.findByRole('menu', { name: 'Your account, Ada Lovelace' });
+async function opened(name = 'Your account, Ada Lovelace') {
+  const menu = await screen.findByRole('menu', { name });
   await waitFor(() => expect(menu).not.toHaveAttribute('data-starting-style'));
   await waitFor(() => expect(document.getAnimations()).toHaveLength(0));
   return menu;
@@ -127,6 +127,62 @@ async function opened() {
 
 async function closed() {
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+}
+
+function box(element: Element): DOMRect {
+  return element.getBoundingClientRect();
+}
+
+function one(root: ParentNode, selector: string): HTMLElement {
+  const element = root.querySelector<HTMLElement>(selector);
+  if (!element) throw new Error(`Nothing matches ${selector}`);
+  return element;
+}
+
+function luminance(colour: string): number {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1;
+  canvas.height = 1;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('The canvas has no context');
+  context.fillStyle = colour;
+  context.fillRect(0, 0, 1, 1);
+  const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
+  const linear = (channel: number) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+}
+
+function contrast(first: string, second: string): number {
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05);
+}
+
+function fill(element: Element): string {
+  return getComputedStyle(element).backgroundColor;
+}
+
+function shownOn(trigger: HTMLElement): string {
+  return getComputedStyle(one(trigger, '.ds-badge'), '::before').content;
+}
+
+async function expectOnTheCorner(trigger: HTMLElement) {
+  const avatar = one(trigger, '.ds-account-menu__avatar');
+  const badge = one(avatar, '.ds-badge');
+  const count = badge.dataset.kind === 'count';
+  await expect(avatar).toHaveAttribute('data-initials', 'AL');
+  await expect(badge.closest('[aria-hidden="true"]')).not.toBeNull();
+  await expect(box(badge).height).toBeCloseTo(count ? 20 : 8, 0);
+  await expect(box(badge).top).toBeCloseTo(box(avatar).top - (count ? 8 : 0), 0);
+  await expect(box(badge).left).toBeCloseTo(box(avatar).right - (count ? 12 : 8), 0);
+  await expect(box(badge).top).toBeGreaterThanOrEqual(4);
+  await expect(box(badge).right).toBeLessThanOrEqual(window.innerWidth - 4);
+  await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  for (const surface of [avatar, document.body]) {
+    await expect(contrast(fill(badge), fill(surface))).toBeGreaterThanOrEqual(3);
+  }
 }
 
 export const Closed: Story = {
@@ -262,6 +318,54 @@ export const Phone: Story = {
   },
 };
 
+export const Count: Story = {
+  args: { badge: { count: 3, label: '3 results missing' } },
+  play: async ({ canvas, userEvent }) => {
+    const name = 'Your account, Ada Lovelace, 3 results missing';
+    const trigger = canvas.getByRole('button', { name });
+    await expect(shownOn(trigger)).toBe('"3"');
+    await expect(trigger.textContent).toBe('');
+    await expectOnTheCorner(trigger);
+    await userEvent.click(trigger);
+    const menu = await opened(name);
+    await expect(within(menu).getByText('Ada Lovelace')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    await expect(trigger).toHaveFocus();
+  },
+};
+
+export const CountOnAPhone: Story = {
+  args: { badge: { count: 12, label: '12 results missing' } },
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole('button', {
+      name: 'Your account, Ada Lovelace, 12 results missing',
+    });
+    await expect(shownOn(trigger)).toBe('"9+"');
+    await expectOnTheCorner(trigger);
+  },
+};
+
+export const Dot: Story = {
+  args: { badge: { label: 'something new' } },
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole('button', {
+      name: 'Your account, Ada Lovelace, something new',
+    });
+    await expect(shownOn(trigger)).toBe('""');
+    await expectOnTheCorner(trigger);
+  },
+};
+
+export const NothingWaiting: Story = {
+  args: { badge: { count: 0, label: '0 results missing' } },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('button', { name: 'Your account, Ada Lovelace' })).toBeVisible();
+    await expect(canvasElement.querySelector('.ds-badge')).toBeNull();
+  },
+};
+
 export const NameAndSignOutOnly: Story = {
   args: {
     label: 'Your account, Ada Lovelace',
@@ -290,5 +394,12 @@ export const ServerMarkup: Story = {
     await expect(html).toContain('data-initials="AL"');
     await expect(html).not.toContain('role="menu"');
     await expect(html).not.toContain('ada@example.com');
+    await expect(html).not.toContain('ds-badge');
+    const counted = renderToString(
+      <AccountMenu {...args} badge={{ count: 3, label: '3 results missing' }} />
+    );
+    await expect(counted).toContain('aria-label="Your account, Ada Lovelace, 3 results missing"');
+    await expect(counted).toContain('data-kind="count" data-count="3"></span>');
+    await expect(counted).not.toContain('style=');
   },
 };

@@ -14,6 +14,8 @@ export type StandardMessage = 'verifyEmail' | 'resetPassword' | 'accountExists' 
 
 export type StandardTemplates = Record<StandardMessage, Record<Language, EmailTemplate>>;
 
+export const logoPlace = '{{site}}/logo/email.png';
+
 const placeholder = /\{\{([a-z][a-zA-Z0-9]*)\}\}/g;
 
 function escapeHtml(value: string): string {
@@ -23,6 +25,15 @@ function escapeHtml(value: string): string {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+function originOf(site: string): string {
+  const url = URL.parse(site);
+  const alone = url?.pathname === '/' && url.search === '' && url.hash === '';
+  if (!alone || !/^https?:$/.test(url.protocol)) {
+    throw new Error('The site of an email is an origin such as https://app.example.com');
+  }
+  return url.origin;
 }
 
 export function placeholdersOf(template: EmailTemplate): string[] {
@@ -48,12 +59,13 @@ export function fillEmail(
   if (extra.length > 0) {
     throw new Error(`The email has no place for ${extra.join(', ')}`);
   }
-  const link = values.link;
+  const { link, site } = values;
   if (link !== undefined && !/^https?:\/\//.test(link)) {
     throw new Error('The link of an email starts with https:// or http://');
   }
+  const given = site === undefined ? values : { ...values, site: originOf(site) };
   const fill = (text: string, encode: (value: string) => string) =>
-    text.replace(placeholder, (_, name: string) => encode(values[name] ?? ''));
+    text.replace(placeholder, (_, name: string) => encode(given[name] ?? ''));
   return {
     subject: fill(template.subject, (value) => value),
     html: fill(template.html, escapeHtml),

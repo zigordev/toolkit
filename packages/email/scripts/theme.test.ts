@@ -1,6 +1,17 @@
 import { readFileSync } from 'node:fs';
+import { products } from '@zigordev/tokens';
 import { describe, expect, it } from 'vitest';
-import { emailTheme, hex, parseBlocks, pixels, resolve, themeModule, tokensCss } from './theme.ts';
+import {
+  emailColors,
+  emailTheme,
+  hex,
+  parseBlocks,
+  pixels,
+  productsIn,
+  resolve,
+  themeModule,
+  tokensCss,
+} from './theme.ts';
 
 describe('parseBlocks and resolve', () => {
   const css =
@@ -56,6 +67,15 @@ describe('the theme', () => {
     expect(theme.colors.accent).toBe('#b7a1f5');
     expect(theme.radius).toEqual({ button: '4px', card: '6px' });
     expect(theme.font).toMatch(/^"Mona Sans Variable"/);
+  });
+
+  it('gives each product of the tokens its own colours, and nothing else of its own', () => {
+    const css = tokensCss();
+
+    expect(productsIn(css).sort()).toEqual([...products].sort());
+    expect(emailColors(css)).toEqual(emailTheme(css).colors);
+    expect(emailColors(css, 'gpool')).toMatchObject({ accent: '#6fd7bd', accentOn: '#0d1914' });
+    expect(themeModule(css).match(/"accent":/g)).toHaveLength(1 + products.length);
   });
 
   it('is saved as the tokens make it, so a change of a token reaches the emails', () => {

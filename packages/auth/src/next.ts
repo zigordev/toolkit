@@ -58,6 +58,8 @@ const responseOnly = new Set([
   'upgrade',
 ]);
 
+const visitorHeaderNames = ['cookie', 'cf-connecting-ip', 'x-forwarded-for'] as const;
+
 const sessionPath = '/api/auth/get-session?disableRefresh=true';
 
 function originOf(apiUrl: string): URL {
@@ -115,23 +117,28 @@ export function forwardToApi(apiUrl: string, logger?: Logger): RouteHandler {
   };
 }
 
+function pick(headers: Headers, names: readonly string[]): Record<string, string> {
+  return Object.fromEntries(
+    names.flatMap((name) => {
+      const value = headers.get(name);
+      return value === null ? [] : [[name, value]];
+    })
+  );
+}
+
+export function visitorHeaders(headers: Headers): Record<string, string> {
+  return pick(headers, visitorHeaderNames);
+}
+
 export async function fetchSessionFromApi(
   apiUrl: string,
   headers: Headers
 ): Promise<AuthSession | null> {
-  const cookie = headers.get('cookie');
-  if (cookie === null || cookie === '') {
+  if (!headers.get('cookie')) {
     return null;
   }
-  const forwarded = new Headers({ cookie });
-  for (const name of ['user-agent', 'x-forwarded-for']) {
-    const value = headers.get(name);
-    if (value !== null) {
-      forwarded.set(name, value);
-    }
-  }
   const response = await fetch(new URL(sessionPath, originOf(apiUrl)), {
-    headers: forwarded,
+    headers: pick(headers, [...visitorHeaderNames, 'user-agent']),
     cache: 'no-store',
   });
   if (!response.ok) {

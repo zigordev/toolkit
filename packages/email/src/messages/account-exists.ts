@@ -1,6 +1,7 @@
 import { createElement as h, type ReactElement } from 'react';
-import { EmailFooter, EmailHeading, EmailLayout, EmailText } from '../components.ts';
+import { EmailFooter, EmailFrame, EmailHeading, EmailText } from '../components.ts';
 import type { Language } from '../fill.ts';
+import type { StandardMessageProps } from './props.ts';
 
 export const accountExistsTexts = {
   en: {
@@ -19,11 +20,11 @@ export const accountExistsTexts = {
   },
 } as const satisfies Record<Language, Record<string, string>>;
 
-export function AccountExists({ lang }: { readonly lang: Language }): ReactElement {
+export function AccountExists({ lang, name }: StandardMessageProps): ReactElement {
   const texts = accountExistsTexts[lang];
   return h(
-    EmailLayout,
-    { lang, preview: texts.preview, footer: h(EmailFooter, null, texts.footer) },
+    EmailFrame,
+    { lang, name, preview: texts.preview, footer: h(EmailFooter, null, texts.footer) },
     h(EmailHeading, null, texts.heading),
     h(EmailText, null, texts.body)
   );

@@ -91,7 +91,7 @@ The front page is the first thing that a visitor sees, so its words and its pict
 | Three points  | For each an icon, two to four words and one sentence                                                 |
 | A picture     | The page that people will come for, drawn small with the design system's parts, with made-up content |
 
-All of it, in English and in Spanish, stands in one folder and one group of texts, which [the template's README](../../template/README.md#the-front-page) names. The pages around sign-in need nothing: they take the product's name, its logo and its colours.
+All of it, in English and in Spanish, stands in one folder and one group of texts, which [the template's README](../../template/README.md#the-front-page) names. The pages around sign-in and the emails that sign-in sends need nothing: they take the product's name, its logo and its colours.
 
 ### Taking the examples out
 
@@ -125,14 +125,14 @@ Without the web app's code, the coverage of branches comes close to the floor of
 
 ## How to check that it works, and what to do when it does not
 
-| Try this                                                                                    | What must happen                                                                                                        |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check` in the new folder                                                              | It passes with no change by hand                                                                                        |
-| `pnpm check:contract` in the new folder                                                     | Both images keep every promise of [the platform](the-platform.md)                                                       |
-| Open the product's page on the laptop                                                       | The front page shows the product's name, logo and colours                                                               |
-| Sign up on the laptop, once step 7 is done and the product has the newest `@zigordev/stack` | The email arrives in Mailpit, at `http://mail.localhost`. Before that the page works, and the email waits in the outbox |
-| Look at the repo's issues the day after the first merge                                     | One of them is the "Dependency Dashboard" of [the update bot](dependency-updates.md)                                    |
-| Open `https://<name>.zigordev.com/health` after the first deploy                            | `version` is the commit of the newest merge                                                                             |
+| Try this                                                                                    | What must happen                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm check` in the new folder                                                              | It passes with no change by hand                                                                                                                                   |
+| `pnpm check:contract` in the new folder                                                     | Both images keep every promise of [the platform](the-platform.md)                                                                                                  |
+| Open the product's page on the laptop                                                       | The front page shows the product's name, logo and colours                                                                                                          |
+| Sign up on the laptop, once step 7 is done and the product has the newest `@zigordev/stack` | The email arrives in Mailpit, at `http://mail.localhost`, with the product's name, logo and colours. Before that the page works, and the email waits in the outbox |
+| Look at the repo's issues the day after the first merge                                     | One of them is the "Dependency Dashboard" of [the update bot](dependency-updates.md)                                                                               |
+| Open `https://<name>.zigordev.com/health` after the first deploy                            | `version` is the commit of the newest merge                                                                                                                        |
 
 | What you see                                                                            | What it means                                                                                | What to do                                                                                        |
 | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |

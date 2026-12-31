@@ -17,6 +17,7 @@
 @import "./alert.css";
 @import "./pill.css";
 @import "./badge.css";
+@import "./movement.css";
 @import "./progress.css";
 @import "./prose.css";
 @import "./page.css";
@@ -51,6 +52,7 @@
 @import "./nav-drawer.css";
 @import "./breadcrumbs.css";
 @import "./page-tabs.css";
+@import "./pager.css";
 @import "./account-menu.css";
 @import "./language-selector.css";
 @import "./header-nav.css";

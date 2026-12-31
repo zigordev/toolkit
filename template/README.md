@@ -1,6 +1,6 @@
 # The product template
 
-A minimal product, kept inside `toolkit`. It is being built in slices, and this page describes what exists on 2026-12-30: the API and the web app, their images, the compose files that run both as containers behind the shared services, a front page for visitors, sign-in, the emails that sign-in sends through the notifications service, every text of the web app in English and Spanish, the design system on every page, and a strict content security policy.
+A minimal product, kept inside `toolkit`. It is being built in slices, and this page describes what exists on 2026-12-31: the API and the web app, their images, the compose files that run both as containers behind the shared services, a front page for visitors, sign-in, the emails that sign-in sends through the notifications service, every text of the web app in English and Spanish, the design system on every page, and a strict content security policy.
 
 ## What it is
 
@@ -264,7 +264,7 @@ People sign in through [`@zigordev/auth`](../packages/auth/README.md), with emai
 - **With the dev servers:** run `pnpm dev api`, and `API_URL=http://127.0.0.1:3000 pnpm dev web` as [hot reload](#while-you-edit-one-app-hot-reload) shows, then open `http://localhost:3001`. The web app forwards `/api/auth/*` to the API on its own origin, and the API has sign-in on for that origin, from `apps/template-api/.env.development`. The API also reads an untracked `.env.local` beside it, which is where the Google client's two values go. Git ignores every `.env*.local` file.
 - **In production:** sign-in is off until the API has `AUTH_SECRET` and `AUTH_URL`. A product sets them once its emails can reach the notifications service, as [the emails](#the-emails-through-notifications) say.
 
-Sign-in sends four emails: verify an address, choose a new password, someone tried to sign up with your address, and confirm a deletion. The API builds each with [`@zigordev/email`](../packages/email/README.md), in the language the browser asks for, and the notifications service delivers it, as the next section says.
+Sign-in sends four emails: verify an address, choose a new password, someone tried to sign up with your address, and confirm a deletion. The API builds each with [`@zigordev/email`](../packages/email/README.md), in the language the browser asks for, and the notifications service delivers it, as the next section says. Each wears the product's colours and shows its logo beside its name. The API's `src/product.ts` gives the name, and `AUTH_URL` the address that serves the logo.
 
 The web app has the pages: `/sign-in` with Google, a passkey or a password, `/sign-up` with Google or a password, `/two-factor` for the authenticator's code or a backup code, `/forgot-password` and `/reset-password` for a forgotten password, and `/account` to add a passkey, turn on two-factor, sign out or delete the account. They use `@zigordev/auth/client`. All but the last share one look, a card under the product's logo, as [the pages and their security](#the-pages-and-their-security) says.
 
@@ -335,7 +335,7 @@ pnpm local:up
 
 The shared services start the notifications service too, from its published image, after Kafka's topics and users are made. Nothing else has to run.
 
-Sign up at `http://template.localhost/sign-up`, or at `http://localhost:3001/sign-up` with the dev servers of [hot reload](#while-you-edit-one-app-hot-reload). The email arrives in Mailpit at `http://mail.localhost` within a few seconds, from `no-reply@zigordev.com`, and its button confirms the address, signs the person in and opens the page they came for. The API's `email.requested` and `email.sent`, and the service's `email.accepted` and `email.sent`, carry the same trace.
+Sign up at `http://template.localhost/sign-up`, or at `http://localhost:3001/sign-up` with the dev servers of [hot reload](#while-you-edit-one-app-hot-reload). The email arrives in Mailpit at `http://mail.localhost` within a few seconds, from `no-reply@zigordev.com`, with the product's logo and colours, and its button confirms the address, signs the person in and opens the page they came for. The API's `email.requested` and `email.sent`, and the service's `email.accepted` and `email.sent`, carry the same trace.
 
 `pnpm dev api` reaches the broker at `localhost:9094`, the port that the shared services publish for apps outside a container, with the settings in `apps/template-api/.env.development`.
 
@@ -364,7 +364,7 @@ A person who is signed in keeps their notes at `/notes`. Each page sends a perso
 | `/notes/new`      | A form for a new note: a title and a text                                                                                                                                                        |
 | `/notes/{noteId}` | The note in the same form, with the box "Done", and a delete that asks once more. Another person's note answers 404                                                                              |
 
-The pages follow the web rules. A server component reads the API on the server, through the typed client of `packages/template-api-client`, with the person's cookie, so the list and the note arrive in the page. A form in the browser writes through TanStack Query and `openapi-react-query`, on the same typed client, then moves on and asks the server for the page again. The API decides whose notes these are, as [the notes API](#the-notes-api) says.
+The pages follow the web rules. A server component reads the API on the server, through the typed client of `packages/template-api-client`, so the list and the note arrive in the page. `notesApi()` in `src/lib/notes-api.ts` gives that client the person's cookie and the address they came from, so the API answers as that person and counts the call for them. A form in the browser writes through TanStack Query and `openapi-react-query`, on the same typed client, then moves on and asks the server for the page again. The API decides whose notes these are, as [the notes API](#the-notes-api) says.
 
 In containers the ingress sends `/api` to the API, so the browser's requests reach it at the page's own address. The dev server and the page check have no ingress, so `src/app/api/v1/[...path]/route.ts` hands those requests on to `API_URL`, as `src/app/api/auth/[...all]/route.ts` does for sign-in.
 
@@ -419,7 +419,8 @@ pnpm exec zigordev logo
 
 It makes every file of the logo again, for each app, and records them in `logo/made.json`.
 
-- **The web app.** Next.js finds the tab icons, the home-screen icon and the shared-link picture in `src/app`, and names them in the head of every page. The top bar and the foot of the front page show the tab icon before the product's name, and the pages around sign-in show it above their title. A shared link's picture needs a full address, so the web app reads its own address from `APP_URL`, and does not start without it. The proxy leaves every logo file out, so none of them carries a content security policy. The image copies `public/`, where `logo/email.png` waits for the emails, which do not show it yet.
+- **The web app.** Next.js finds the tab icons, the home-screen icon and the shared-link picture in `src/app`, and names them in the head of every page. The top bar and the foot of the front page show the tab icon before the product's name, and the pages around sign-in show it above their title. A shared link's picture needs a full address, so the web app reads its own address from `APP_URL`, and does not start without it. The proxy leaves every logo file out, so none of them carries a content security policy. The image copies `public/`, which holds `logo/email.png`.
+- **The emails.** Each asks the web app for `/logo/email.png` when somebody opens it, and shows it above the message, beside the product's name. A mail app that blocks pictures shows the name alone.
 - **The mobile app.** `app.config.cjs` reads `assets/logo/colours.json` and hands the files and the tile colour to Expo: the app's icon, Android's adaptive and themed layers on the tile colour, the notification icon and its colour, and the splash of `expo-splash-screen`, the shape on the tile colour. `expo prebuild` writes them into the native projects at each build. `src/app-config.test.ts` checks that every file it names exists.
 
 ## The front page
@@ -520,14 +521,20 @@ Each `Dockerfile` has two stages on the same Node.js image.
 1. **The build stage** installs pnpm at the version that `package.json` pins, installs from the lockfile, compiles the shared packages, and then runs `pnpm deploy --prod`. That command writes one self-contained folder: the app with its production dependencies only.
 2. **The final stage** takes the current Alpine packages, removes npm, copies that folder in, and switches to the user `node`.
 
+The API's `pnpm deploy` has one more option, `--no-optional`. It leaves out the optional packages: those that a library can use and works without. The reason is Better Auth, which sign-in is built on. It can work with Next.js and React, and names both as packages that it uses when they are there. Both apps share one lockfile, and the web app brings Next.js into it, so pnpm ties that Next.js to the API's Better Auth too. Without the option, `pnpm deploy` copies it into the API's image, where nothing loads it. In a product with sign-in, measured on 2026-12-31, the API's image went from 195 MB to 89 MB as stored and sent.
+
+What else the option leaves out, the API does not miss today. The Kafka client counts its checksums in WebAssembly instead of native code, and does not get its own reader for Protobuf, which our events do not use. But a library that brings its native part as an optional package, such as sharp, which resizes pictures, works on the laptop and not in the image. [Record 0109](../docs/adr/0109-the-image-of-an-api-leaves-out-optional-packages.md) says what to do then. The web app's `pnpm deploy` does not have the option, because Next.js brings its compiler as an optional package.
+
+In toolkit, the API's image held no Next.js without the option either, because the packages are linked here and do not come from npm. So the contract test looks for it in the images of every product.
+
 The web app's build stage has one more step. Next.js keeps a few modules outside its bundle, such as the logger, and links to them from `.next/node_modules` by a path relative to where it was built. So the web app is built inside a deployed copy of itself, where those paths are the ones the image has.
 
 Inside that copy the build script runs through Node.js itself, with `node --run build`, and not through pnpm. pnpm installs a folder once more before it runs a script there, and the copy does not carry this repo's settings. In a product, where our own packages come from npm, that second install failed for a day after each of our releases: the copy did not know that `@zigordev/*` is exempt from pnpm's one-day wait. `pnpm deploy` has already installed the copy, under the settings of the repo, so nothing is skipped.
 
 | Image          | Size as stored and sent | Built for |
 | -------------- | ----------------------- | --------- |
-| `template-api` | 79 MB                   | arm64     |
-| `template-web` | 167 MB                  | arm64     |
+| `template-api` | 87 MB                   | arm64     |
+| `template-web` | 206 MB                  | arm64     |
 
 ## How it reaches production
 
@@ -584,7 +591,6 @@ The pipeline runs the same script on every pull request, in a job named Contract
 ## What is left for later
 
 - **What a failed email changes:** the API logs `email.failed`, and nothing more. Telling the person, such as on `/account`, is left to the product.
-- **The logo in the emails:** the web app serves `/logo/email.png`, and the email layout of `@zigordev/email` does not show it yet.
 
 ## Known limits
 
