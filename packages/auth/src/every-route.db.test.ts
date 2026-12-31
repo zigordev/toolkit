@@ -5,6 +5,7 @@ import {
   appUrl,
   Browser,
   type Harness,
+  PhoneApp,
   registerVerified,
   startHarness,
   strongPassword,
@@ -101,6 +102,7 @@ beforeAll(async () => {
     databaseUrl: database.url,
     methods: ['email', 'google', 'passkey'],
     config: { AUTH_GOOGLE_CLIENT_ID: 'id', AUTH_GOOGLE_CLIENT_SECRET: 'secret' },
+    appSchemes: ['template'],
   });
   const owner = new Browser(harness.app);
   await registerVerified(harness, owner, 'ada@example.com');
@@ -111,7 +113,8 @@ beforeAll(async () => {
   await harness.query('create table kept_sessions as table sessions');
   signedInCookies = owner.cookieHeader().split('; ');
   usual = {
-    callbackURL: '/',
+    callbackURL: 'template://sign-in',
+    challenge: 'a'.repeat(43),
     currentPassword: strongPassword,
     email: 'ada@example.com',
     id: (added.json() as { id: string }).id,
@@ -134,10 +137,10 @@ describe('a zero byte in any text that a route of sign-in declares', () => {
 
     for (const { place, send } of routes.flatMap((route) => brokenRequestsTo(route, usual))) {
       for (const cookies of [[], signedInCookies]) {
-        const browser = new Browser(harness.app);
-        browser.store(cookies);
+        const phone = new PhoneApp(harness.app);
+        phone.store(cookies);
         await signInAgain();
-        const { statusCode: status, body } = await send(browser);
+        const { statusCode: status, body } = await send(phone);
         answers.push({ place, signedIn: cookies.length > 0, status, body });
       }
     }
@@ -152,6 +155,7 @@ describe('a zero byte in any text that a route of sign-in declares', () => {
     expect(refused.map(({ place }) => place)).toEqual(
       expect.arrayContaining([
         'GET /delete-user/callback query.token',
+        'POST /app-sign-in/finish body.code',
         'POST /delete-user body.token',
         'POST /passkey/delete-passkey body.id',
         'POST /passkey/update-passkey body.id',
