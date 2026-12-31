@@ -34,12 +34,6 @@ The front page. In light: [the front page](images/product-look-front-page-light.
 
 Sign-in and the page for a new password, on the same card. In light: [the two pages](images/product-look-sign-in-light.png).
 
-A product's emails follow its pages since 2026-12-31, as [record 0108](../adr/0108-a-products-emails-wear-its-colours-and-show-its-logo.md) says. [`@zigordev/email`](../../packages/email/README.md) draws them, and the picture shows them on a phone.
-
-![Three emails on a phone: one in the template's lavender and two in gpool's mint, each with the logo and the name above a card that holds a title, a text and one button](images/product-look-emails.png)
-
-The emails of sign-in are the same for every product, in its own colours. The third is gpool's own. They have one look, the light one.
-
 ## Why we have it
 
 The owner judges the products by this look. Written down with its tokens, it is where every product's pages start, instead of a blank page.
@@ -80,6 +74,7 @@ Around the patterns:
 - Content has no shadows. A shadow belongs to what floats over the page: a menu, a dialog, a drawer. The one exception is the app picture on a site's first page, because it draws a window.
 - A list, a card or a search with nothing to show uses the empty state. It says what is missing and what will show there, and offers the action that adds the first entry.
 - Every token is a role, so each product's colours and both modes come with no extra work. The soft fills and their text colours are built to read at 4.6:1 or better, the generator's rule in [`@zigordev/tokens`](../../packages/tokens/README.md).
+- An email follows the look too: the logo and the product's name above one card, which holds a bold title, a text and at most one solid button, in the product's light colours. [`@zigordev/email`](../../packages/email/README.md) draws it and shows a picture.
 - A printed page takes the light colours and leaves out the bars and the buttons. Surfaces lose their fill and their border, and an entry never splits across two pages.
 
 The components of `@zigordev/ui` came on 2026-11-28, when the owner chose to build the four the template could use at once. Their [README](../../packages/ui/README.md#the-content-of-a-page) says how each behaves, and the template's notes list uses all four. `List` and `ListRow` came on 2026-12-17, as the first of the parts that the product plans lacked. `PageHeader` and `PageSection` came on 2026-12-18. The page title had been drawn at the start of the top bar, but the template and all five product plans put it at the top of the page, so this page now says the same. `Hero` came on 2026-12-18, for the first pages of Kini and Mustache, and the CV will use it too. `FlowMap` came on 2026-12-27, for the project pages of the CV, where the owner chose one map with a button for each flow out of three drawings. `LayerStack` and `OpenLayer` came on 2026-12-30, for the look of the CV that the owner chose on 2026-12-29: one rule for the colour, in which the chosen thing is solid, what belongs to it is soft, and the rest is ink. `SignInFrame`, `GoogleButton`, `Divider`, `Points`, `AppPicture` and `SiteFoot` came on the same day, for what a person without an account sees of a product. The owner chose both pages out of three drawings each: one card in the middle for sign-in, and for the first page the words beside a picture of the app. The template draws both, so every product starts with them, as [record 0106](../adr/0106-a-product-meets-a-visitor-with-a-front-page-and-one-sign-in-card.md) says. The phone apps get the same patterns in `@zigordev/ui-native`.

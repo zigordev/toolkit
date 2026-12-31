@@ -13,6 +13,10 @@ Two entries, for two moments:
 
 A template is a subject, the HTML and the plain text of one message in one language, with places to fill written as `{{name}}`. React Email is a library that writes emails as React components and turns them into the old-fashioned HTML that mail clients read.
 
+![Three emails on a phone: one in the template's lavender and two in gpool's mint, each with the logo and the name above a card that holds a title, a text and one button](../../docs/handbook/images/product-look-emails.png)
+
+The first two are the same email of sign-in, in the template's colours and in gpool's. The third is gpool's own.
+
 ## Why we have it
 
 Every product sends email, starting with the message that confirms an address at sign-up. Each message has to look like its product, read well in every mail client, and exist in both languages. Without the package, each product would write its own HTML for mail clients, and each would get a different part of it wrong.
