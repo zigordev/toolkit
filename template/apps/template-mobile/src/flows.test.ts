@@ -43,6 +43,14 @@ function foreignLinks(flow: string, own: string): string[] {
   );
 }
 
+function singleAnswers(flow: string): string[] {
+  return commands(flow, 'runFlow').filter(
+    (step) =>
+      /^\s*- runFlow:\n\s+when:\n(\s+platform: \S+\n)?\s+visible: \S/.test(step) &&
+      /\n\s+- tapOn\b/.test(step)
+  );
+}
+
 describe('copiesTheApp', () => {
   it('finds a launch without its permissions, which Maestro takes as all of them', () => {
     expect(copiesTheApp('- stopApp\n- launchApp\n- tapOn:\n    id: account\n')).toEqual([
@@ -96,6 +104,33 @@ describe('foreignLinks', () => {
   });
 });
 
+describe('singleAnswers', () => {
+  it('finds a question of the phone that a flow answers with one press', () => {
+    const answer =
+      '      - runFlow:\n          when:\n            visible: Allow .*\n          commands:\n            - tapOn: Allow\n';
+    const answerOnTheIphone =
+      '- runFlow:\n    when:\n      platform: iOS\n      visible: Allow .*\n    commands:\n      - tapOn:\n          text: Allow\n';
+
+    expect(
+      singleAnswers(`- runFlow:\n    when:\n      platform: iOS\n    commands:\n${answer}`)
+    ).toEqual([answer]);
+    expect(singleAnswers(answerOnTheIphone)).toEqual([answerOnTheIphone]);
+  });
+
+  it('accepts a press on a part of the app, which has an id, and an answer through steps/answer-ios.yaml', () => {
+    expect(
+      singleAnswers(
+        '- runFlow:\n    when:\n      visible:\n        id: sign-out\n    commands:\n      - tapOn:\n          id: sign-out\n'
+      )
+    ).toEqual([]);
+    expect(
+      singleAnswers(
+        '- runFlow:\n    file: answer-ios.yaml\n    env:\n      QUESTION: Allow .*\n      ANSWER: Allow\n'
+      )
+    ).toEqual([]);
+  });
+});
+
 describe('the screen test flows', () => {
   it('are found', () => {
     expect(flowFiles()).toContain('steps/start-clean.yaml');
@@ -114,4 +149,24 @@ describe('the screen test flows', () => {
       expect(foreignLinks(readFileSync(new URL(name, folder), 'utf8'), scheme)).toEqual([]);
     }
   );
+
+  it.each(flowFiles())(
+    '%s answers no question of the phone with a single press, which the phone can lose',
+    (name) => {
+      expect(singleAnswers(readFileSync(new URL(name, folder), 'utf8'))).toEqual([]);
+    }
+  );
+
+  it('press an answer again only when the question is still there after a minute, so a late press never lands on the next screen', () => {
+    expect(readFileSync(new URL('steps/answer-ios.yaml', folder), 'utf8')).toContain(
+      `    while:
+      visible: \${QUESTION}
+    commands:
+      - tapOn: \${ANSWER}
+      - extendedWaitUntil:
+          notVisible: \${QUESTION}
+          timeout: 60000
+`
+    );
+  });
 });
