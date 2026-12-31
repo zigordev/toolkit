@@ -127,6 +127,14 @@ describe.each(apps)('%s while it is edited', (app) => {
   });
 });
 
+describe('the API image', () => {
+  it('leaves optional packages out, or a product gets the Next.js that Better Auth only can use', () => {
+    const dockerfile = readFileSync(`${folder}apps/template-api/Dockerfile`, 'utf8');
+
+    expect(dockerfile).toContain('pnpm --filter template-api deploy --prod --no-optional /out\n');
+  });
+});
+
 describe('the web image', () => {
   const dockerfile = readFileSync(`${folder}apps/template-web/Dockerfile`, 'utf8');
 
