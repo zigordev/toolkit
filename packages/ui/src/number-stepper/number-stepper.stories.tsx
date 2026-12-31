@@ -2,7 +2,7 @@ import type { Decorator, Meta, StoryContext, StoryObj } from '@storybook/react-v
 import { type CSSProperties, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { expect, fireEvent, fn, waitFor } from 'storybook/test';
+import { expect, fireEvent, fn, spyOn, waitFor, within } from 'storybook/test';
 import { Button } from '../button/button.tsx';
 import { Card } from '../card/card.tsx';
 import { List, ListRow } from '../list/list.tsx';
@@ -138,6 +138,8 @@ export const Plain: Story = {
     await expect(text.fontWeight).toBe('700');
     await expect(text.fontVariantNumeric).toBe('tabular-nums');
     await expect(text.textAlign).toBe('center');
+    await expect(box(input).width).toBe(tokenLength('--ds-size-control-lg'));
+    await expect(text.paddingInline).toBe('0px');
     await expect(text.color).toBe(tokenColour('--ds-color-fg-default'));
     await expect(text.backgroundColor).toBe('rgba(0, 0, 0, 0)');
     await expect(text.borderTopWidth).toBe('0px');
@@ -437,6 +439,108 @@ export const EditTheShownThousand: Story = {
     await userEvent.keyboard(',5');
     await expect(input).toHaveValue('1,5');
     await expect(change).toHaveBeenLastCalledWith(1.5);
+  },
+};
+
+function widthOf(text: string, input: HTMLInputElement): number {
+  const { fontFamily, fontSize, fontVariantNumeric, fontWeight } = getComputedStyle(input);
+  const probe = document.createElement('span');
+  Object.assign(probe.style, { fontFamily, fontSize, fontVariantNumeric, fontWeight });
+  probe.style.whiteSpace = 'pre';
+  probe.textContent = text;
+  document.body.append(probe);
+  const { width } = box(probe);
+  probe.remove();
+  return width;
+}
+
+function roomFor(input: HTMLInputElement, ...texts: readonly string[]): number {
+  const widest = Math.max(...texts.map((text) => widthOf(text, input)));
+  return Math.max(tokenLength('--ds-size-control-lg'), widest + 2 * tokenLength('--ds-space-1'));
+}
+
+export const ShowTheWholeNumber: Story = {
+  args: { ...price, locale: 'en' },
+  render: (args) => (
+    <div style={{ display: 'grid', gridTemplateColumns: '0', gap: 'var(--ds-space-4)' }}>
+      <NumberStepper {...args} label="Price" />
+      <NumberStepper {...args} label="Small price" size="sm" />
+      <NumberStepper {...args} label="Any price" defaultValue={null} placeholder="Any price" />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await document.fonts.ready;
+    for (const label of ['Price', 'Small price', 'Any price']) {
+      const input = canvas.getByRole<HTMLInputElement>('textbox', { name: label });
+      input.style.setProperty('field-sizing', 'fixed');
+      await expect(box(input).width).toBeCloseTo(
+        roomFor(input, input.value || input.placeholder),
+        0
+      );
+      for (const [text, whole] of [
+        ['9', '€9.00'],
+        ['1234567.5', '€1,234,567.50'],
+        ['12.500000', '€12.50'],
+      ] as const) {
+        await userEvent.tripleClick(input);
+        await userEvent.keyboard(text);
+        await expect(input).toHaveValue(text);
+        await expect(box(input).width).toBeCloseTo(roomFor(input, text, whole), 0);
+        await expect(input.scrollWidth).toBe(input.clientWidth);
+        await userEvent.tab();
+        await expect(input).toHaveValue(whole);
+        await expect(box(input).width).toBeCloseTo(roomFor(input, whole), 0);
+        await expect(input.scrollWidth).toBe(input.clientWidth);
+      }
+      const group = canvas.getByRole('group', { name: label });
+      const more = within(group).getByRole('button', { name: 'One juego more' });
+      await expect(box(input).right).toBeLessThan(box(more).left);
+      for (const twin of ['::before', '::after']) {
+        const field = one(group, '.ds-number-stepper__field');
+        await expect(getComputedStyle(field, twin).visibility).toBe('hidden');
+      }
+    }
+  },
+};
+
+export const PressAButtonAfterTyping: Story = {
+  args: { ...price, locale: 'en' },
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 'var(--ds-space-4)' }}>
+      {(['start', 'end'] as const).map((edge) => (
+        <div key={edge} style={{ display: 'flex', justifyContent: edge }}>
+          <NumberStepper {...args} label={`Price at the ${edge}`} />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await document.fonts.ready;
+    for (const { edge, name, text, number } of [
+      { edge: 'end', name: 'One juego fewer', text: '12.5', number: 12 },
+      { edge: 'start', name: 'One juego more', text: '12.5', number: 13 },
+      { edge: 'end', name: 'One juego fewer', text: '12.500000', number: 12 },
+      { edge: 'start', name: 'One juego more', text: '12.500000', number: 13 },
+    ]) {
+      const group = canvas.getByRole('group', { name: `Price at the ${edge}` });
+      const input = within(group).getByRole<HTMLInputElement>('textbox');
+      const button = within(group).getByRole('button', { name });
+      await userEvent.tripleClick(input);
+      await userEvent.keyboard(text);
+      const { left } = box(button);
+      const places: number[] = [];
+      for (const type of ['pointerup', 'mouseup']) {
+        button.addEventListener(type, () => places.push(box(button).left), { once: true });
+      }
+      await userEvent.pointer({ keys: '[TouchA]', target: button });
+      await expect(places).toEqual([expect.closeTo(left, 1), expect.closeTo(left, 1)]);
+      await expect(input).not.toHaveFocus();
+      await expect(change).toHaveBeenLastCalledWith(number);
+    }
+    for (const input of canvas.getAllByRole<HTMLInputElement>('textbox')) {
+      const room = roomFor(input, input.value);
+      await waitFor(() => expect(box(input).width).toBeCloseTo(room, 0));
+    }
   },
 };
 
@@ -803,5 +907,38 @@ export const ServerMarkup: Story = {
     );
     await expect(fixed.match(/aria-disabled="true"/g)).toHaveLength(2);
     await expect(fixed).not.toContain('disabled=""');
+  },
+};
+
+export const ServerMarkupInAnotherLanguage: Story = {
+  play: async ({ canvasElement }) => {
+    const complaint = spyOn(console, 'error');
+    const stepper = (locale: string) => (
+      <NumberStepper
+        label="Points"
+        decrementLabel="One point less"
+        incrementLabel="One point more"
+        defaultValue={12_345.5}
+        step={0.5}
+        locale={locale}
+      />
+    );
+    const host = document.createElement('div');
+    host.innerHTML = renderToString(stepper('es'));
+    canvasElement.append(host);
+    await document.fonts.ready;
+    const still = one(host, 'input') as HTMLInputElement;
+    still.style.setProperty('field-sizing', 'fixed');
+    await expect(still).toHaveValue('12.345,5');
+    await expect(box(still).width).toBeCloseTo(roomFor(still, '12.345,5'), 0);
+    still.removeAttribute('style');
+
+    const root = hydrateRoot(host, stepper('en'));
+    await waitFor(() => expect(one(host, 'input')).toHaveValue('12,345.5'));
+    const live = one(host, 'input') as HTMLInputElement;
+    await expect(box(live).width).toBeCloseTo(roomFor(live, '12,345.5'), 0);
+    await expect(complaint).not.toHaveBeenCalled();
+    root.unmount();
+    host.remove();
   },
 };
