@@ -1,31 +1,85 @@
-import { createElement as h, type ReactElement, type ReactNode } from 'react';
+import {
+  createContext,
+  createElement as h,
+  type ReactElement,
+  type ReactNode,
+  useContext,
+} from 'react';
 import {
   Body,
   Button,
+  Column,
   Container,
   Head,
   Heading,
   Hr,
   Html,
+  Img,
   Preview,
+  Row,
   Section,
   Text,
 } from 'react-email';
-import { theme } from './generated/theme.ts';
+import { themeOf } from './colors.ts';
+import { logoPlace } from './fill.ts';
+import { theme as templateTheme } from './generated/theme.ts';
+import type { EmailProduct } from './product.ts';
 
-export interface EmailLayoutProps {
+const logoSize = 48;
+const logoCorner = '10.8px';
+
+export const Theme = createContext(templateTheme);
+
+interface FrameProps {
   readonly lang?: string;
   readonly preview?: string;
   readonly footer?: ReactNode;
   readonly children?: ReactNode;
 }
 
-export function EmailLayout({
+export interface EmailLayoutProps extends FrameProps {
+  readonly product?: Pick<EmailProduct, 'name' | 'displayName'>;
+}
+
+function Header({ name }: { readonly name: string }): ReactElement {
+  const { colors, fontSize, space } = useContext(Theme);
+  return h(
+    Row,
+    null,
+    h(
+      Column,
+      { width: logoSize, style: { paddingBottom: space.md } },
+      h(Img, {
+        src: logoPlace,
+        alt: '',
+        width: logoSize,
+        height: logoSize,
+        style: { borderRadius: logoCorner, backgroundColor: colors.accent },
+      })
+    ),
+    h(
+      Column,
+      {
+        style: {
+          padding: `0 0 ${space.md} ${space.md}`,
+          color: colors.text,
+          fontSize: fontSize.xl,
+          fontWeight: 600,
+        },
+      },
+      name
+    )
+  );
+}
+
+export function EmailFrame({
   lang = 'en',
+  name,
   preview,
   footer,
   children,
-}: EmailLayoutProps): ReactElement {
+}: FrameProps & { readonly name?: string }): ReactElement {
+  const theme = useContext(Theme);
   return h(
     Html,
     { lang, dir: 'ltr' },
@@ -34,6 +88,7 @@ export function EmailLayout({
     h(
       Body,
       {
+        ...(name === undefined ? {} : { lang, dir: 'ltr' }),
         style: {
           margin: 0,
           backgroundColor: theme.colors.page,
@@ -50,6 +105,7 @@ export function EmailLayout({
             padding: `${theme.space.lg} ${theme.space.md}`,
           },
         },
+        name === undefined ? null : h(Header, { name }),
         h(
           Section,
           {
@@ -68,7 +124,18 @@ export function EmailLayout({
   );
 }
 
+export function EmailLayout({ product, ...frame }: EmailLayoutProps): ReactElement {
+  return product === undefined
+    ? h(EmailFrame, frame)
+    : h(
+        Theme,
+        { value: themeOf(product.name) },
+        h(EmailFrame, { ...frame, name: product.displayName })
+      );
+}
+
 export function EmailHeading({ children }: { readonly children?: ReactNode }): ReactElement {
+  const theme = useContext(Theme);
   return h(
     Heading,
     {
@@ -91,6 +158,7 @@ export function EmailText({
   readonly children?: ReactNode;
   readonly tone?: 'default' | 'muted';
 }): ReactElement {
+  const theme = useContext(Theme);
   return h(
     Text,
     {
@@ -112,6 +180,7 @@ export function EmailButton({
   readonly href: string;
   readonly children?: ReactNode;
 }): ReactElement {
+  const theme = useContext(Theme);
   return h(
     Button,
     {
@@ -132,6 +201,7 @@ export function EmailButton({
 }
 
 export function EmailFooter({ children }: { readonly children?: ReactNode }): ReactElement {
+  const theme = useContext(Theme);
   return h(
     'div',
     null,

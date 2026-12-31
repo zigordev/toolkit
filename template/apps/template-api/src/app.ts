@@ -71,7 +71,7 @@ export async function buildApp(options: AppOptions) {
         db,
         app: service,
         topic: topics.requests,
-        product: product.displayName,
+        product: { ...product, site: signIn.config.AUTH_URL },
         logger,
       }),
     });

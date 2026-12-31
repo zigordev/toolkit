@@ -120,6 +120,8 @@ export type {
   ListRowRenderProps,
 } from './list/list.tsx';
 export { List, ListRow } from './list/list.tsx';
+export type { MovementProps } from './movement/movement.tsx';
+export { Movement } from './movement/movement.tsx';
 export type { NavDrawerProps } from './nav-drawer/nav-drawer.tsx';
 export { NavDrawer } from './nav-drawer/nav-drawer.tsx';
 export type { NumberStepperProps, NumberStepperSize } from './number-stepper/number-stepper.tsx';
@@ -137,6 +139,13 @@ export type {
 export { PageHeader, PageSection } from './page/page.tsx';
 export type { PageTabsProps } from './page-tabs/page-tabs.tsx';
 export { PageTabs } from './page-tabs/page-tabs.tsx';
+export type {
+  PagerLinkSide,
+  PagerProps,
+  PagerRenderSide,
+  PagerSide,
+} from './pager/pager.tsx';
+export { Pager } from './pager/pager.tsx';
 export type { PillProps, PillTone } from './pill/pill.tsx';
 export { Pill } from './pill/pill.tsx';
 export type { PageLink, Place, PlaceBadge, PlaceGroup } from './places/places.ts';

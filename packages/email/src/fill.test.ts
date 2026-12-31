@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type EmailTemplate, fillEmail, languages, placeholdersOf } from './fill.ts';
+import { type EmailTemplate, fillEmail, languages, logoPlace, placeholdersOf } from './fill.ts';
 
 const template: EmailTemplate = {
   subject: 'Welcome to {{product}}',
@@ -49,6 +49,42 @@ describe('fillEmail', () => {
     ).toThrow('The email has no place for name');
     expect(() => fillEmail(template, { product: 'Notes', link: 'javascript:alert(1)' })).toThrow(
       'starts with https:// or http://'
+    );
+  });
+
+  const withLogo: EmailTemplate = {
+    subject: 'Hello',
+    html: `<img src="${logoPlace}" alt="">`,
+    text: 'Hello from {{site}}',
+  };
+
+  it.each(['https://notes.zigordev.com', 'https://notes.zigordev.com/'])(
+    'takes the address of the site with or without its last slash: %s',
+    (site) => {
+      expect(fillEmail(withLogo, { site })).toEqual({
+        subject: 'Hello',
+        html: '<img src="https://notes.zigordev.com/logo/email.png" alt="">',
+        text: 'Hello from https://notes.zigordev.com',
+      });
+    }
+  );
+
+  it('keeps the port of a site on the laptop', () => {
+    expect(fillEmail(withLogo, { site: 'http://localhost:3000' }).html).toContain(
+      'src="http://localhost:3000/logo/email.png"'
+    );
+  });
+
+  it.each([
+    'notes.zigordev.com',
+    'ftp://notes.zigordev.com',
+    'javascript:alert(1)',
+    'https://notes.zigordev.com/app',
+    'https://notes.zigordev.com/?from=email',
+    '',
+  ])("refuses '%s' as the site, because it is no origin", (site) => {
+    expect(() => fillEmail(withLogo, { site })).toThrow(
+      'The site of an email is an origin such as https://app.example.com'
     );
   });
 });
