@@ -4,7 +4,7 @@ import { type Api, bearerToken, createApi } from '@zigordev/api';
 import { createLogger, isUntracedRequest } from '@zigordev/otel';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type LiveNotice, livePath } from './index.ts';
 import type { LiveHandlers, LiveListener } from './listener.ts';
 import { addLiveUpdates, type LiveUpdatesOptions, notifyChange } from './server.ts';
@@ -103,9 +103,9 @@ interface Client {
   readonly leave: () => void;
 }
 
-async function connect(base: string, user: string): Promise<Client> {
+async function connect(base: string, user: string, query = ''): Promise<Client> {
   const controller = new AbortController();
-  const response = await fetch(`${base}/api/v1/live`, {
+  const response = await fetch(`${base}/api/v1/live${query}`, {
     headers: { authorization: `Bearer ${user}` },
     signal: controller.signal,
   });
@@ -378,6 +378,189 @@ describe('the live route', () => {
 
     expect(Object.keys(document.paths)).not.toContain('/api/v1/live');
   });
+});
+
+describe('a page whose stream opens after it was drawn', () => {
+  const noon = Date.UTC(2026, 11, 30, 12);
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: noon });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function at(second: number): number {
+    const time = noon + second * 1_000;
+    vi.setSystemTime(time);
+    return time;
+  }
+
+  async function open(base: string, drawnAt?: number | string): Promise<Client> {
+    const client = await connect(base, 'u1', drawnAt === undefined ? '' : `?drawnAt=${drawnAt}`);
+    expect(client.response.status).toBe(200);
+    return client;
+  }
+
+  async function heardAtFirst(fake: FakeListener, client: Client): Promise<unknown[]> {
+    fake.notice(updated('last'));
+    await vi.waitFor(() => expect(client.events('change')).toHaveLength(1));
+    return client.frames.map(({ comment, event }) => comment ?? event).slice(0, -1);
+  }
+
+  it('hears at once that it missed a change', async () => {
+    const { base, fake } = await start();
+    const drawnAt = at(10);
+    at(11);
+    fake.notice(updated('n1'));
+    at(12);
+
+    const client = await open(base, drawnAt);
+
+    expect(await heardAtFirst(fake, client)).toEqual(['ready', 'resync']);
+    expect(client.events('resync')).toEqual([{}]);
+  });
+
+  it('leaves the pages that are open already alone when it catches up', async () => {
+    const { base, fake } = await start();
+    const other = await open(base);
+    const drawnAt = at(10);
+    fake.notice(updated('n1'));
+
+    const client = await open(base, drawnAt);
+
+    expect(await heardAtFirst(fake, client)).toEqual(['ready', 'resync']);
+    await vi.waitFor(() => expect(other.events('change')).toHaveLength(2));
+    expect(other.events('resync')).toEqual([]);
+  });
+
+  it('hears of a change in the very moment it was drawn', async () => {
+    const { base, fake } = await start();
+    const drawnAt = at(10);
+    fake.notice(updated('n1'));
+
+    const client = await open(base, drawnAt);
+
+    expect(await heardAtFirst(fake, client)).toEqual(['ready', 'resync']);
+  });
+
+  it('reads nothing twice when its channels were quiet since then', async () => {
+    const { base, fake } = await start();
+    at(9);
+    fake.notice(updated('n1'));
+    const drawnAt = at(10);
+    at(11);
+    fake.notice(updated('n2', 'notes:u2'));
+    at(300);
+
+    const client = await open(base, drawnAt);
+
+    expect(await heardAtFirst(fake, client)).toEqual(['ready']);
+  });
+
+  it('hears nothing about the past when it does not say when it was drawn', async () => {
+    const { base, fake } = await start();
+    at(11);
+    fake.notice(updated('n1'));
+
+    const client = await open(base);
+
+    expect(await heardAtFirst(fake, client)).toEqual(['ready']);
+  });
+
+  it('catches up when it was drawn before the service listened', async () => {
+    const slow = fakeListener();
+    const listener: LiveListener = {
+      ...slow.listener,
+      start: async (handlers) => {
+        at(10);
+        await slow.listener.start(handlers);
+      },
+    };
+    const { base } = await start({ listener });
+    at(20);
+
+    const client = await open(base, noon + 5_000);
+
+    expect(await heardAtFirst(slow, client)).toEqual(['ready', 'resync']);
+  });
+
+  it('catches up when it was drawn while the listener was away', async () => {
+    const { base, fake } = await start();
+    const drawnAt = at(10);
+    at(11);
+    fake.reconnect();
+    at(20);
+
+    const client = await open(base, drawnAt);
+
+    expect(await heardAtFirst(fake, client)).toEqual(['ready', 'resync']);
+  });
+
+  it('catches up when the listener was away and an older change was forgotten since', async () => {
+    const { base, fake } = await start({ maxRememberedChannels: 1 });
+    at(5);
+    fake.notice(updated('n1', 'notes:u2'));
+    const drawnAt = at(10);
+    at(11);
+    fake.reconnect();
+    at(20);
+    fake.notice(updated('n2', 'notes:u3'));
+
+    const client = await open(base, drawnAt);
+
+    expect(await heardAtFirst(fake, client)).toEqual(['ready', 'resync']);
+  });
+
+  it('catches up when it was drawn before the oldest change the service still remembers', async () => {
+    const { base, fake } = await start({ maxRememberedChannels: 2 });
+    for (const [second, user] of [
+      [10, 'u2'],
+      [20, 'u3'],
+      [30, 'u4'],
+    ] as const) {
+      at(second);
+      fake.notice(updated('n1', `notes:${user}`));
+    }
+    at(40);
+
+    const older = await open(base, noon + 5_000);
+    const newer = await open(base, noon + 15_000);
+
+    await vi.waitFor(() => expect(older.events('resync')).toEqual([{}]));
+    expect(await heardAtFirst(fake, newer)).toEqual(['ready']);
+  });
+
+  it('counts a channel that changes again as one of the newest', async () => {
+    const { base, fake } = await start({ maxRememberedChannels: 2 });
+    for (const [second, user] of [
+      [10, 'u1'],
+      [20, 'u2'],
+      [30, 'u1'],
+      [40, 'u3'],
+      [50, 'u4'],
+    ] as const) {
+      at(second);
+      fake.notice(updated('n1', `notes:${user}`));
+    }
+    at(60);
+
+    const client = await open(base, noon + 25_000);
+
+    expect(await heardAtFirst(fake, client)).toEqual(['ready', 'resync']);
+  });
+
+  it.each(['yesterday', '', '1&drawnAt=2', 'Infinity'])(
+    'catches up when the time it says, "%s", is not a time',
+    async (drawnAt) => {
+      const { base, fake } = await start();
+
+      const client = await open(base, drawnAt);
+
+      expect(await heardAtFirst(fake, client)).toEqual(['ready', 'resync']);
+    }
+  );
 });
 
 class TestReader extends MetricReader {

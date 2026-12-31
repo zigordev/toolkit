@@ -87,6 +87,43 @@ describe('checkCss', () => {
     expect(messages('/* padding: 3px; */ margin: 0;')).toEqual([]);
   });
 
+  const inLayer = (rules: string) =>
+    checkCss(`@layer ds.components {\n${rules}\n}`, 'ds.components').map(
+      ({ line, message }) => `${line}: ${message}`
+    );
+  const tint = '{ background-color: var(--ds-color-bg-hover); }';
+
+  it('accepts a hover look for devices that hover, with the same look for a press', () => {
+    expect(
+      inLayer(
+        `.x:is(a, button):active > .y,\n.x[data-popup-open] > .y ${tint}\n@media (hover: hover) { .x:is(a, button):hover > .y ${tint} }`
+      )
+    ).toEqual([]);
+    expect(
+      inLayer(
+        `@media (width >= 52.5rem) { .x:active ${tint} @media (hover: hover) { .x:hover ${tint} } }`
+      )
+    ).toEqual([]);
+  });
+
+  it('rejects a hover look outside (hover: hover), which a phone keeps after a tap', () => {
+    expect(inLayer(`.x:active ${tint}\n.x:hover,\n.y ${tint}`)).toEqual([
+      '3: .x:hover outside @media (hover: hover); a touch screen keeps it after a tap',
+    ]);
+  });
+
+  it('rejects a hover look that a press does not show, or shows in another way or place', () => {
+    const problem = '.x:hover without the same look for .x:active; a tap shows nothing';
+    const hover = `@media (hover: hover) { .x:hover ${tint} }`;
+    expect(inLayer(hover)).toEqual([`2: ${problem}`]);
+    expect(inLayer(`.x:active { background-color: transparent; }\n${hover}`)).toEqual([
+      `3: ${problem}`,
+    ]);
+    expect(inLayer(`@media (pointer: coarse) { .x:active ${tint} }\n${hover}`)).toEqual([
+      `3: ${problem}`,
+    ]);
+  });
+
   it('requires the whole file inside its layer', () => {
     expect(checkCss('.x { margin: 0; }', 'ds.components')).toEqual([
       { line: 1, message: 'everything must sit inside @layer ds.components { ... }' },
@@ -99,7 +136,9 @@ describe('the CSS sources', () => {
     ['reset.css', 'ds.reset'],
     ['base.css', 'ds.base'],
     ['button.css', 'ds.components'],
+    ['google-button.css', 'ds.components'],
     ['text-field.css', 'ds.components'],
+    ['divider.css', 'ds.components'],
     ['code-input.css', 'ds.components'],
     ['select.css', 'ds.components'],
     ['number-stepper.css', 'ds.components'],
@@ -110,6 +149,7 @@ describe('the CSS sources', () => {
     ['alert.css', 'ds.components'],
     ['pill.css', 'ds.components'],
     ['badge.css', 'ds.components'],
+    ['movement.css', 'ds.components'],
     ['progress.css', 'ds.components'],
     ['prose.css', 'ds.components'],
     ['page.css', 'ds.components'],
@@ -127,12 +167,16 @@ describe('the CSS sources', () => {
     ['open-layer.css', 'ds.components'],
     ['disclosure.css', 'ds.components'],
     ['hero.css', 'ds.components'],
+    ['points.css', 'ds.components'],
+    ['app-picture.css', 'ds.components'],
     ['avatar.css', 'ds.components'],
     ['segmented-control.css', 'ds.components'],
     ['icon.css', 'ds.components'],
     ['icon-tile.css', 'ds.components'],
     ['company-logo.css', 'ds.components'],
     ['app-shell.css', 'ds.components'],
+    ['site-foot.css', 'ds.components'],
+    ['sign-in-frame.css', 'ds.components'],
     ['app-nav.css', 'ds.components'],
     ['command-palette.css', 'ds.components'],
     ['search-bar.css', 'ds.components'],
@@ -140,6 +184,7 @@ describe('the CSS sources', () => {
     ['nav-drawer.css', 'ds.components'],
     ['breadcrumbs.css', 'ds.components'],
     ['page-tabs.css', 'ds.components'],
+    ['pager.css', 'ds.components'],
     ['account-menu.css', 'ds.components'],
     ['language-selector.css', 'ds.components'],
     ['header-nav.css', 'ds.components'],

@@ -3,7 +3,7 @@ name: Sign in, write a note, stay signed in after a restart, and sign out
 ---
 - runFlow: steps/start-clean.yaml
 - tapOn:
-    id: notes
+    id: start-sign-in
 - runFlow:
     file: steps/sign-in.yaml
     env:
@@ -35,8 +35,4 @@ name: Sign in, write a note, stay signed in after a restart, and sign out
 - tapOn:
     id: sign-out
 - assertVisible:
-    id: greeting
-- tapOn:
-    id: account
-- assertVisible:
-    id: email
+    id: start-sign-in

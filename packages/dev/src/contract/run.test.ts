@@ -49,6 +49,7 @@ interface World {
   production: object;
   productionFails: boolean;
   healthTest: string[] | null;
+  nextFiles: Record<string, string[]>;
   drainIgnored: boolean;
   tmpReadOnly: boolean;
   drained: Set<string>;
@@ -63,6 +64,8 @@ const unhealthy: Answer = {
 };
 const version = `\${VERSION:-local}`;
 const drainCheck = 'test ! -e /tmp/drain && wget -q -T 4 -O /dev/null http://127.0.0.1:3000/health';
+const nextPackage =
+  '/app/node_modules/.pnpm/next@16.5.3_react@19.3.1/node_modules/next/package.json';
 
 function app(name: string): {
   image: string;
@@ -164,6 +167,7 @@ beforeEach(() => {
     },
     productionFails: false,
     healthTest: ['CMD-SHELL', drainCheck],
+    nextFiles: { 'gpool-web-id': ['/app/.next/BUILD_ID', nextPackage] },
     drainIgnored: false,
     tmpReadOnly: false,
     drained: new Set(),
@@ -226,6 +230,13 @@ const docker: Run = (command, args) => {
   }
   if (call.startsWith(`exec ${container} wget `)) {
     return ok;
+  }
+  if (call.startsWith(`exec ${container} find / -xdev `)) {
+    return {
+      status: 1,
+      stdout: (world.nextFiles[container] ?? []).map((file) => `${file}\n`).join(''),
+      stderr: 'find: /root: Permission denied\n',
+    };
   }
   if (call.startsWith('version ')) {
     return world.dockerDown
@@ -668,11 +679,27 @@ describe('the contract command', () => {
     );
   });
 
+  it("finds promise 1 broken when an API's image holds Next.js, and takes it in the web app's", () => {
+    world.nextFiles['gpool-api-id'] = [nextPackage];
+
+    expect(run()).toBe(1);
+
+    expect(called(/ find /)).toEqual([
+      'docker exec gpool-api-id find / -xdev -path */node_modules/next/package.json -o -path */.next/BUILD_ID',
+      'docker exec gpool-web-id find / -xdev -path */node_modules/next/package.json -o -path */.next/BUILD_ID',
+    ]);
+    expect(output).toContain('gpool-api\n  broken  1  the image holds Next.js but no pages');
+    expect(output).toContain('gpool-web\n  kept    1  an arm64 image');
+    expect(output.endsWith('zigordev contract: 1 promise is broken\n')).toBe(true);
+  });
+
   it('drains each routed app the way docker-rollout does, and puts it back', () => {
     run();
 
     expect(
-      called(/^docker (inspect --format \{\{json \S+ gpool-api-id|exec gpool-api-id )/)
+      called(
+        /^docker (inspect --format \{\{json \S+ gpool-api-id|exec gpool-api-id (\/bin\/sh|touch|rm) )/
+      )
     ).toEqual([
       'docker inspect --format {{json .Config.Healthcheck.Test}} gpool-api-id',
       `docker exec gpool-api-id /bin/sh -c ${drainCheck}`,

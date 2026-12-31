@@ -51,6 +51,7 @@ export interface Scenario {
 export interface StepOptions {
   readonly env: Readonly<Record<string, string>>;
   readonly scenario?: Scenario;
+  readonly tools?: Readonly<Record<string, string>>;
   readonly cwd: string;
 }
 
@@ -162,6 +163,9 @@ export function runStep(script: string, options: StepOptions): StepRun {
       join(bin, 'sleep'),
       '#!/bin/bash\nread -r now <"$STAND_IN/clock"\nread -r factor <"$STAND_IN/sleep-factor"\necho $((now + $1 * factor)) >"$STAND_IN/clock"\n'
     );
+    for (const [tool, content] of Object.entries(options.tools ?? {})) {
+      executable(join(bin, tool), content);
+    }
     lay(folder, options.scenario ?? {});
     writeFileSync(join(folder, 'step.sh'), script);
     const ran = spawnSync(

@@ -182,6 +182,10 @@ export class Browser {
     }
   }
 
+  protected origin(): Record<string, string> {
+    return { origin: appUrl };
+  }
+
   private headers(extra: Record<string, string> = {}): Record<string, string> {
     const cookie = this.cookieHeader();
     return {
@@ -200,7 +204,7 @@ export class Browser {
     const response = await this.app.inject({
       method: 'POST',
       url: path,
-      headers: this.headers({ origin: appUrl, 'content-type': 'application/json', ...extra }),
+      headers: this.headers({ ...this.origin(), 'content-type': 'application/json', ...extra }),
       payload: JSON.stringify(body),
     });
     this.store(setCookies(response));
@@ -220,6 +224,12 @@ export class Browser {
   async visit(url: string): Promise<LightMyRequestResponse> {
     const target = new URL(url, appUrl);
     return this.get(`${target.pathname}${target.search}`);
+  }
+}
+
+export class PhoneApp extends Browser {
+  protected override origin(): Record<string, string> {
+    return { 'expo-origin': 'template://' };
   }
 }
 

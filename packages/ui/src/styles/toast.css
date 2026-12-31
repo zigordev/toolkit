@@ -134,8 +134,14 @@
     cursor: pointer;
   }
 
-  .ds-toast__action:hover {
+  .ds-toast__action:active {
     text-decoration: underline;
+  }
+
+  @media (hover: hover) {
+    .ds-toast__action:hover {
+      text-decoration: underline;
+    }
   }
 
   .ds-toast__action:focus-visible {

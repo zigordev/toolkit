@@ -27,9 +27,15 @@
     transition-timing-function: var(--ds-easing-standard);
   }
 
-  .ds-language-selector__trigger:hover,
+  .ds-language-selector__trigger:active,
   .ds-language-selector__trigger[data-popup-open] {
     background-color: var(--ds-color-bg-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-language-selector__trigger:hover {
+      background-color: var(--ds-color-bg-hover);
+    }
   }
 
   .ds-language-selector__trigger:focus-visible {

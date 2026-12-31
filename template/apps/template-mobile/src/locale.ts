@@ -18,3 +18,7 @@ export function pickLocale(preferred: readonly string[]): Locale {
 export function deviceLocale(): Locale {
   return pickLocale([Intl.DateTimeFormat().resolvedOptions().locale]);
 }
+
+export function webPath(path: string, locale: Locale): string {
+  return locale === defaultLocale ? path : `/${locale}${path}`;
+}

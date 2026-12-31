@@ -110,7 +110,9 @@ describe.each([
         phone
       );
       expect(text('pnpm-workspace.yaml').includes('\n  expo: ')).toBe(phone);
-      expect(messages.map((path) => 'push' in JSON.parse(text(path)))).toEqual([phone, phone]);
+      for (const group of ['phone', 'push']) {
+        expect(messages.map((path) => group in JSON.parse(text(path)))).toEqual([phone, phone]);
+      }
     }
   );
 
@@ -121,6 +123,12 @@ describe.each([
     expect(text('logo/mark.svg')).toBe(square);
     expect(pages.filter(([, page]) => page.includes('In toolkit,')).map(([path]) => path)).toEqual(
       []
+    );
+  });
+
+  it('tells its API its own name, which its emails take their colours and their logo from', () => {
+    expect(text('apps/my-shop-api/src/product.ts')).toBe(
+      "export const product = { name: 'my-shop', displayName: 'My shop' } as const;\n"
     );
   });
 

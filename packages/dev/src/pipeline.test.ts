@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { repo, sandbox } from '../test/sandbox.ts';
 import { runStep, type StepRun, stepScript } from '../test/workflow.ts';
 
 function read(path: string): string {
@@ -607,6 +609,37 @@ describe('the Journeys job', () => {
 
 describe('the screen tests of a mobile app', () => {
   const screens = ['screens-ios', 'screens-android'];
+  const question = stepScript(workflow, 'Ask whether the changes reach the mobile app');
+  const command = fileURLToPath(new URL('../bin/zigordev.js', import.meta.url));
+  const pnpm = `#!/bin/sh\n[ "$1 $2" = "exec zigordev" ] || exit 1\nshift 2\nexec "${process.execPath}" "${command}" "$@"\n`;
+
+  function asked(own: Readonly<Record<string, string>>): {
+    readonly ran: StepRun;
+    readonly main: string;
+  } {
+    const box = sandbox({ 'app/screen.tsx': 'export default 1;\n', 'docs/page.md': '# Page\n' });
+    const add = (files: Readonly<Record<string, string>>, message: string) => {
+      for (const [path, content] of Object.entries(files)) {
+        box.write(path, content);
+      }
+      box.git('add', '--all');
+      box.commit(message);
+      return box.git('rev-parse', 'HEAD');
+    };
+    try {
+      repo(box);
+      add({}, 'feat: start');
+      box.git('switch', '-q', '-c', 'feature');
+      add(own, 'feat: change one thing');
+      box.git('switch', '-q', 'main');
+      const main = add({ 'app/screen.tsx': 'export default 2;\n' }, 'feat: change the app');
+      box.git('merge', '-q', '--no-ff', '--no-edit', 'feature');
+      const env = { MOBILE_APP: 'app' };
+      return { ran: runStep(question, { cwd: box.root, env, tools: { pnpm } }), main };
+    } finally {
+      box.remove();
+    }
+  }
 
   it('look for changes only for a repo that names its mobile app, and only on a pull request', () => {
     expect(workflow).toContain('      mobile-app:\n');
@@ -615,18 +648,35 @@ describe('the screen tests of a mobile app', () => {
     );
   });
 
-  it('ask zigordev affected whether the changes since the base of the pull request reach the app, or the workflows that test it', () => {
+  it('are asked for by a job that reads the merge GitHub made, and not the base that the event names, which can be older', () => {
     const steps = job(workflow, 'mobile-changes');
 
     expect(steps).toContain('          fetch-depth: 0\n');
-    expect(steps).toContain(`          BASE: \${{ github.event.pull_request.base.sha }}\n`);
-    expect(steps).toContain(
-      '          pnpm exec zigordev affected --base "$BASE" "$MOBILE_APP" .github/workflows/ci.yml .github/workflows/check.yml > "$RUNNER_TEMP/affected.txt"\n'
-    );
-    expect(steps).toContain(
-      '          tail -n 1 "$RUNNER_TEMP/affected.txt" >> "$GITHUB_OUTPUT"\n'
-    );
+    expect(steps).not.toMatch(/^ +ref:/m);
+    expect(workflow).not.toContain('pull_request.base.sha');
     expect(steps).toContain(`      affected: \${{ steps.affected.outputs.affected }}\n`);
+  });
+
+  it('are not asked for by a change to the app that somebody else merged into main in the meantime', () => {
+    const { ran, main } = asked({ 'docs/page.md': '# Another title\n' });
+
+    expect(ran.code, ran.stderr).toBe(0);
+    expect(ran.stdout).toContain(
+      `No change since ${main} reaches app, .github/workflows/ci.yml, .github/workflows/check.yml\n`
+    );
+    expect(ran.outputs).toEqual({ affected: 'false' });
+  });
+
+  it("are asked for by the pull request's own change to the app, or to the workflows that test it", () => {
+    for (const file of ['app/menu.tsx', '.github/workflows/check.yml']) {
+      const { ran, main } = asked({ [file]: 'changed: true\n' });
+
+      expect(ran.code, ran.stderr).toBe(0);
+      expect(ran.stdout).toContain(
+        `Changed in the folders: ${file}\nSo the changes since ${main} reach app, `
+      );
+      expect(ran.outputs).toEqual({ affected: 'true' });
+    }
   });
 
   it('run on the iPhone and on Android only when the answer is yes', () => {

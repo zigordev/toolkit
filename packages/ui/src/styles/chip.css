@@ -1,5 +1,6 @@
 @layer ds.components {
   .ds-chip-group {
+    display: flow-root;
     min-inline-size: 0;
     margin: 0;
     padding: 0;
@@ -7,6 +8,8 @@
   }
 
   .ds-chip-group__label {
+    float: inline-start;
+    inline-size: 100%;
     margin-block-end: var(--ds-space-1);
     padding: 0;
     color: var(--ds-color-fg-default);
@@ -16,6 +19,7 @@
   }
 
   .ds-chip-group__chips {
+    clear: both;
     display: flex;
     flex-wrap: wrap;
     gap: var(--ds-space-2);
@@ -65,8 +69,14 @@
     cursor: not-allowed;
   }
 
-  .ds-chip:enabled:hover {
+  .ds-chip:enabled:active {
     background-color: var(--ds-color-bg-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-chip:enabled:hover {
+      background-color: var(--ds-color-bg-hover);
+    }
   }
 
   .ds-chip__lead,
@@ -141,12 +151,22 @@
     background-color: var(--ds-color-bg-disabled);
   }
 
-  .ds-toggle-chip:hover > .ds-toggle-chip__input:enabled {
+  .ds-toggle-chip:active > .ds-toggle-chip__input:enabled {
     background-color: var(--ds-color-bg-hover);
   }
 
-  .ds-toggle-chip:hover > .ds-toggle-chip__input:checked:enabled {
+  .ds-toggle-chip:active > .ds-toggle-chip__input:checked:enabled {
     background-color: var(--ds-color-accent-soft-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-toggle-chip:hover > .ds-toggle-chip__input:enabled {
+      background-color: var(--ds-color-bg-hover);
+    }
+
+    .ds-toggle-chip:hover > .ds-toggle-chip__input:checked:enabled {
+      background-color: var(--ds-color-accent-soft-hover);
+    }
   }
 
   .ds-toggle-chip__input:checked ~ .ds-toggle-chip__check {

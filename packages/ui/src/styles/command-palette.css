@@ -24,8 +24,14 @@
     transition-timing-function: var(--ds-easing-standard);
   }
 
-  .ds-command-palette__trigger:hover {
+  .ds-command-palette__trigger:active {
     background-color: var(--ds-color-bg-hover);
+  }
+
+  @media (hover: hover) {
+    .ds-command-palette__trigger:hover {
+      background-color: var(--ds-color-bg-hover);
+    }
   }
 
   .ds-command-palette__trigger:focus-visible {

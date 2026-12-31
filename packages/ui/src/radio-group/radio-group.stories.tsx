@@ -2,12 +2,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CSSProperties } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, fn, waitFor } from 'storybook/test';
+import { contrast, seenWhen } from '../../.storybook/looks.ts';
 import { Avatar } from '../avatar/avatar.tsx';
 import { Button } from '../button/button.tsx';
 import { Card } from '../card/card.tsx';
 import { Icon, type IconName } from '../icon/icon.tsx';
 import { List } from '../list/list.tsx';
-import { RadioCard, RadioGroup, RadioRow } from './radio-group.tsx';
+import { RadioCard } from './radio-card.tsx';
+import { RadioGroup, RadioRow } from './radio-group.tsx';
 
 const submitted = fn();
 const handedOver = fn();
@@ -181,6 +183,9 @@ export const KindOfHome: Story = {
     await expectNotChosen(radio('Flat share'));
 
     const legend = one(group, '.ds-radio-group__label');
+    await expect(getComputedStyle(group).display).toBe('flow-root');
+    await expect(getComputedStyle(legend).cssFloat).toBe('inline-start');
+    await expect(box(legend).width).toBe(box(group).width);
     const couple = cardOf(radio('Couple'));
     const share = cardOf(radio('Flat share'));
     const family = cardOf(radio('Family'));
@@ -206,6 +211,91 @@ export const KindOfHome: Story = {
 
     await userEvent.click(canvas.getByRole('button', { name: 'Continue' }));
     await expect(submitted).toHaveBeenCalledWith('coliving');
+  },
+};
+
+const rules: { value: string; title: string; detail: string }[] = [
+  { value: 'exact', title: 'Exact score', detail: '3 points for the score, 1 for the winner' },
+  { value: 'winner', title: 'Winner only', detail: '1 point for the winner or the draw' },
+  {
+    value: 'own',
+    title: 'Our own points',
+    detail:
+      'You say what each guess is worth: the winner, the score, the goals of each team and the winner on penalties',
+  },
+];
+
+export const WithADetail: Story = {
+  render: () => (
+    <RadioGroup label="How are points given?">
+      {rules.map(({ value, title, detail }) => (
+        <RadioCard
+          key={value}
+          name="rules"
+          value={value}
+          defaultChecked={value === 'exact'}
+          lead={value === 'own' ? <Icon name="settings" /> : null}
+          detail={detail}
+        >
+          {title}
+        </RadioCard>
+      ))}
+    </RadioGroup>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await settled();
+    const muted = tokenColour('--ds-color-fg-muted');
+    const parts = (control: HTMLElement) => {
+      const card = cardOf(control);
+      return {
+        card,
+        title: one(card, '.ds-radio-card__title'),
+        detail: one(card, '.ds-radio-card__detail'),
+      };
+    };
+    for (const { title: name, detail: line } of rules) {
+      const control = canvas.getByRole('radio', { name });
+      await expect(control).toHaveAccessibleDescription(line);
+      const { card, title, detail } = parts(control);
+      await expect(detail).toHaveTextContent(line);
+      await expect(box(detail).left).toBe(box(title).left);
+      await expect(box(detail).right).toBeLessThanOrEqual(box(control).left - 8);
+      await expect(box(detail).top).toBeCloseTo(box(title).bottom, 0);
+      await expect(box(card).bottom - box(detail).bottom).toBeCloseTo(
+        box(title).top - box(card).top,
+        0
+      );
+      await expect(box(control).top + 10).toBeCloseTo(box(card).top + box(card).height / 2, 0);
+      const style = getComputedStyle(detail);
+      await expect(style.color).toBe(muted);
+      await expect(style.fontSize).toBe(tokenValue('font-size', '--ds-font-size-sm'));
+      await expect(style.fontWeight).toBe(tokenValue('font-weight', '--ds-font-weight-regular'));
+    }
+    const exact = canvas.getByRole('radio', { name: 'Exact score' });
+    const winner = canvas.getByRole('radio', { name: 'Winner only' });
+    const own = parts(canvas.getByRole('radio', { name: 'Our own points' }));
+    await expect(box(own.detail).height).toBeGreaterThan(box(parts(exact).detail).height * 1.5);
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+
+    await userEvent.click(parts(winner).detail);
+    await settled();
+    await expect(winner).toBeChecked();
+    await expect(exact).not.toBeChecked();
+    await expect(getComputedStyle(parts(winner).title).color).toBe(
+      tokenColour('--ds-color-accent-text')
+    );
+    await expect(getComputedStyle(parts(exact).title).color).toBe(
+      tokenColour('--ds-color-fg-default')
+    );
+    for (const control of [winner, exact]) {
+      const { card, detail } = parts(control);
+      const plate = one(card, '.ds-radio-card__box');
+      const readable = () =>
+        contrast(getComputedStyle(detail).color, getComputedStyle(plate).backgroundColor);
+      await expect(getComputedStyle(detail).color).toBe(muted);
+      await expect(readable()).toBeGreaterThanOrEqual(4.5);
+      await expect(seenWhen('under a mouse', card, readable)).toBeGreaterThanOrEqual(4.5);
+    }
   },
 };
 
@@ -297,7 +387,13 @@ export const Disabled: Story = {
         <RadioCard name="kind" value="couple" lead={<Icon name="heart" />}>
           Couple
         </RadioCard>
-        <RadioCard name="kind" value="share" defaultChecked lead={<Icon name="building" />}>
+        <RadioCard
+          name="kind"
+          value="share"
+          defaultChecked
+          lead={<Icon name="building" />}
+          detail="Friends or strangers"
+        >
           Flat share
         </RadioCard>
       </RadioGroup>
@@ -349,6 +445,8 @@ export const Disabled: Story = {
       await expect(getComputedStyle(control).cursor).toBe('not-allowed');
       const title = getComputedStyle(one(card, '.ds-radio-card__title'));
       await expect(title.color).toBe(disabled);
+      const detail = card.querySelector('.ds-radio-card__detail');
+      if (detail) await expect(getComputedStyle(detail).color).toBe(disabled);
       await expect(title.cursor).toBe('not-allowed');
       await expect(getComputedStyle(one(card, '.ds-radio-card__lead')).color).toBe(disabled);
     }
@@ -439,12 +537,29 @@ export const ServerMarkup: Story = {
         <RadioCard name="kind" value="other" className="mine" lead={false}>
           Other
         </RadioCard>
+        <RadioCard name="kind" value="family" detail="Everyone under one roof">
+          Family
+        </RadioCard>
       </RadioGroup>
     );
     await expect(cards).not.toContain('style=');
-    await expect(cards).toBe(
-      `<fieldset class="ds-radio-group mine"><legend class="ds-radio-group__label">What kind of home?</legend><div class="ds-radio-group__options" data-columns="2"><label class="ds-radio-card"><input type="radio" class="ds-radio-card__input" name="kind" checked="" value="share"/><span class="ds-radio-card__box"></span><span class="ds-radio-card__lead" aria-hidden="true">${building}</span><span class="ds-radio-card__title">Flat share</span></label><label class="ds-radio-card mine"><input type="radio" class="ds-radio-card__input" name="kind" value="other"/><span class="ds-radio-card__box"></span><span class="ds-radio-card__title">Other</span></label></div></fieldset>`
+    await expect(cards.replaceAll(/_R_\w+_/g, 'id')).toBe(
+      `<fieldset class="ds-radio-group mine"><legend class="ds-radio-group__label">What kind of home?</legend><div class="ds-radio-group__options" data-columns="2"><label class="ds-radio-card"><input type="radio" class="ds-radio-card__input" name="kind" checked="" value="share"/><span class="ds-radio-card__box"></span><span class="ds-radio-card__lead" aria-hidden="true">${building}</span><span class="ds-radio-card__text"><span class="ds-radio-card__title">Flat share</span></span></label><label class="ds-radio-card mine"><input type="radio" class="ds-radio-card__input" name="kind" value="other"/><span class="ds-radio-card__box"></span><span class="ds-radio-card__text"><span class="ds-radio-card__title">Other</span></span></label><label class="ds-radio-card"><input type="radio" class="ds-radio-card__input" aria-labelledby="id-title" aria-describedby="id-detail" name="kind" value="family"/><span class="ds-radio-card__box"></span><span class="ds-radio-card__text"><span class="ds-radio-card__title" id="id-title">Family</span><span class="ds-radio-card__detail" id="id-detail">Everyone under one roof</span></span></label></div></fieldset>`
     );
+    const ownWords = renderToStaticMarkup(
+      <RadioCard
+        name="kind"
+        value="share"
+        aria-label="Flat share, for friends"
+        aria-describedby="hint"
+        detail="Friends or strangers"
+      >
+        Flat share
+      </RadioCard>
+    );
+    await expect(ownWords).toContain('aria-label="Flat share, for friends"');
+    await expect(ownWords).not.toContain('aria-labelledby');
+    await expect(ownWords).toMatch(/aria-describedby="hint _R_\w+_-detail"/);
     const rows = renderToStaticMarkup(
       <RadioGroup aria-label="To">
         <List>

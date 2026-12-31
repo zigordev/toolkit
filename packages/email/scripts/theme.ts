@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { transform } from 'lightningcss';
-import type { EmailTheme } from '../src/theme.ts';
+import type { EmailColors, EmailTheme } from '../src/theme.ts';
 
 export type Declarations = Record<string, string>;
 
 const blockPattern = /(:root(?:\[data-[a-z]+="[^"]+"\])?)\s*\{([^{}]*)\}/g;
 const declarationPattern = /(--[\w-]+)\s*:\s*([^;]+);/g;
 const variablePattern = /var\((--[\w-]+)\)/g;
+const productPattern = /^:root\[data-product="([^"]+)"\]$/;
 
 export function tokensCss(): string {
   const require = createRequire(import.meta.url);
@@ -65,25 +66,41 @@ export function pixels(value: string, rootSize = 16): string {
   return `${Math.round(amount * 100) / 100}px`;
 }
 
-export function emailTheme(css: string): EmailTheme {
+export function productsIn(css: string): string[] {
+  return [...parseBlocks(css).keys()].flatMap(
+    (selector) => productPattern.exec(selector)?.[1] ?? []
+  );
+}
+
+function lightDeclarations(css: string, product?: string): Declarations {
   const blocks = parseBlocks(css);
-  const declarations: Declarations = {
+  return {
     ...blocks.get(':root'),
     ...blocks.get(':root[data-mode="light"]'),
+    ...(product === undefined ? {} : blocks.get(`:root[data-product="${product}"]`)),
   };
+}
+
+export function emailColors(css: string, product?: string): EmailColors {
+  const declarations = lightDeclarations(css, product);
   const colour = (name: string) => hex(resolve(`--ds-color-${name}`, declarations));
+  return {
+    page: colour('bg-page'),
+    raised: colour('bg-raised'),
+    text: colour('fg-default'),
+    muted: colour('fg-muted'),
+    border: colour('border-subtle'),
+    accent: colour('accent-solid'),
+    accentOn: colour('accent-on'),
+    accentText: colour('accent-text'),
+  };
+}
+
+export function emailTheme(css: string): EmailTheme {
+  const declarations = lightDeclarations(css);
   const length = (name: string) => pixels(resolve(`--ds-${name}`, declarations));
   return {
-    colors: {
-      page: colour('bg-page'),
-      raised: colour('bg-raised'),
-      text: colour('fg-default'),
-      muted: colour('fg-muted'),
-      border: colour('border-subtle'),
-      accent: colour('accent-solid'),
-      accentOn: colour('accent-on'),
-      accentText: colour('accent-text'),
-    },
+    colors: emailColors(css),
     font: resolve('--ds-font-family-sans', declarations),
     fontSize: {
       sm: length('font-size-sm'),
@@ -97,10 +114,15 @@ export function emailTheme(css: string): EmailTheme {
 }
 
 export function themeModule(css: string): string {
+  const colors = Object.fromEntries(
+    productsIn(css).map((product) => [product, emailColors(css, product)])
+  );
   return [
-    "import type { EmailTheme } from '../theme.ts';",
+    "import type { EmailColors, EmailTheme } from '../theme.ts';",
     '',
     `export const theme: EmailTheme = ${JSON.stringify(emailTheme(css), null, 2)};`,
+    '',
+    `export const productColors: Readonly<Record<string, EmailColors>> = ${JSON.stringify(colors, null, 2)};`,
     '',
   ].join('\n');
 }

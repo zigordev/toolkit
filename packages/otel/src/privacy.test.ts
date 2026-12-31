@@ -54,6 +54,36 @@ describe('removePersonalData', () => {
     });
   });
 
+  it('hides the token that the link for a new password carries in its path', () => {
+    const link = '/api/auth/reset-password/AbCdEfGhIjKlMnOpQrStUvWx';
+    const attributes = {
+      'url.full': `https://api.example.com${link}?callbackURL=%2Freset-password`,
+      'url.path': link,
+      'http.url': `https://api.example.com${link}?callbackURL=%2Freset-password`,
+      'http.target': `${link}?callbackURL=%2Freset-password`,
+    };
+
+    removePersonalData(attributes);
+
+    expect(attributes).toEqual({
+      'url.full': 'https://api.example.com/api/auth/reset-password/:token',
+      'url.path': '/api/auth/reset-password/:token',
+      'http.url': 'https://api.example.com/api/auth/reset-password/:token',
+      'http.target': '/api/auth/reset-password/:token',
+    });
+  });
+
+  it.each(['/es/reset-password', '/api/auth/reset-password', '/api/auth/request-password-reset'])(
+    'keeps %s, which carries no token',
+    (path) => {
+      const attributes = { 'url.path': path };
+
+      removePersonalData(attributes);
+
+      expect(attributes).toEqual({ 'url.path': path });
+    }
+  );
+
   it('leaves an address without a query, and a value that is not text, as they are', () => {
     const attributes = { 'url.full': 'https://api.example.com/v1/users', 'http.target': 404 };
 
