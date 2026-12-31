@@ -748,6 +748,8 @@ Each component has a `*.stories.tsx` beside it. A story is one state of the comp
 
 Storybook's Vitest addon turns every story into a browser test, which runs in Chromium through Playwright eight times: in the template's colours and in those of gpool, trading-bot and the CV, each in light and in dark. After each story, axe checks the page, and any finding fails the story, contrast included. The run measures coverage of `src` against the floor of 90%.
 
+The fonts are there before the first story, in the tests and in the showroom. `.storybook/preview.tsx` loads every font it imports and waits for them, so a story can measure text at once, with no wait of its own. Without that, a busy machine can draw a story in a stand-in font, whose letters have another size, and the story then fails by a pixel. The story Fonts, under Utilities, fails when a font was not loaded in time.
+
 | Where        | What runs                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
 | This Mac     | `pnpm --dir packages/ui run test:browser` in `toolkit`, and Storybook itself with `pnpm --dir packages/ui run storybook` |
