@@ -94,7 +94,7 @@ Each entry of `params.errors` has a code too. Most come from Zod, such as `too_s
 | `zero_byte`        | A text holds the character U+0000. The first 20 fields that hold one are named |
 | `invalid_cursor`   | The list did not give out this cursor for this sort order                      |
 
-Zero bytes are looked for once Zod accepts a body, a query or a path, in the values that the route is about to get. A route needs no line of its own for it. Nothing is looked for in a part that has no schema, since nobody can tell whether the route reads it. When a route does read one, and PostgreSQL refuses the zero byte in it, the error handler gives the same 400. The sign-in routes of [`@zigordev/auth`](../auth/README.md) read their requests themselves, so none of this covers them.
+Zero bytes are looked for once Zod accepts a body, a query or a path, in the values that the route is about to get. A route needs no line of its own for it. Nothing is looked for in a part that has no schema, since nobody can tell whether the route reads it. When a route does read one, and PostgreSQL refuses the zero byte in it, the error handler gives the same 400. The sign-in routes of [`@zigordev/auth`](../auth/README.md) read their requests themselves, so none of this covers them. That package gives a zero byte its own 400, in Better Auth's error format.
 
 ### The rate limit
 
