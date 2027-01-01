@@ -142,6 +142,30 @@ describe('libraryLogger', () => {
     expect(JSON.stringify(records)).not.toMatch(/ada@example\.com/);
   });
 
+  it('takes an error, or whatever was thrown, in the place of the message', () => {
+    const { records, log } = setup();
+
+    log.log('error', new TypeError('no sessions of ada@example.com'));
+    log.log('warn', undefined);
+
+    expect(records).toEqual([
+      expect.objectContaining({
+        event: 'auth.library_error',
+        message: 'TypeError',
+        error: {
+          name: 'TypeError',
+          message: 'no sessions of [email]',
+          stack: expect.stringMatching(/^TypeError: no sessions of \[email\]\n {4}at /),
+        },
+      }),
+      expect.objectContaining({
+        event: 'auth.library_warning',
+        message: 'Error',
+        error: { name: 'Error', message: 'undefined' },
+      }),
+    ]);
+  });
+
   it('keeps the beginning and the end of a long message', () => {
     const { records, log } = setup();
 

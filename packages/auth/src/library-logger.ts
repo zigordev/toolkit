@@ -43,15 +43,23 @@ export function maskedError(error: unknown): MaskedError {
   return { name: 'Error', message: loggedText(String(error)) };
 }
 
+function fieldsOf(message: unknown, args: readonly unknown[]) {
+  if (typeof message !== 'string') {
+    const error = maskedError(message);
+    return { message: error.name, error };
+  }
+  const cause = args.find((arg) => arg instanceof Error);
+  return {
+    message: loggedText(message),
+    ...(cause === undefined ? {} : { error: maskedError(cause) }),
+  };
+}
+
 export function libraryLogger(logger: Logger) {
   return {
     level: 'debug' as const,
-    log(level: LibraryLogLevel, message: string, ...args: unknown[]): void {
-      const cause = args.find((arg): arg is Error => arg instanceof Error);
-      const fields = {
-        message: loggedText(message),
-        ...(cause === undefined ? {} : { error: maskedError(cause) }),
-      };
+    log(level: LibraryLogLevel, message: unknown, ...args: unknown[]): void {
+      const fields = fieldsOf(message, args);
       if (level === 'error') {
         logger.error({ event: 'auth.library_error', ...fields });
       } else if (level === 'warn') {
