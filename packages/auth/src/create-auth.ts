@@ -20,6 +20,7 @@ import {
 import { authEventHooks } from './events.ts';
 import { googleStandIn } from './google.ts';
 import { libraryLogger } from './library-logger.ts';
+import { requestFaults } from './request-faults.ts';
 import { type AuthSession, parseSession } from './session.ts';
 import { createAuthTelemetry } from './telemetry.ts';
 
@@ -123,6 +124,7 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
     baseUrl: config.AUTH_URL,
     cookiePrefix: appName,
   });
+  const faults = requestFaults();
   const secondFactor = email && (options.twoFactor ?? true);
 
   async function deliver(message: AuthEmail): Promise<void> {
@@ -152,12 +154,14 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
     ...(nativeOrigins.length === 0 ? {} : { trustedOrigins: nativeOrigins }),
     basePath: authBasePath,
     secret: config.AUTH_SECRET,
-    database: drizzleAdapter(db, {
-      provider: 'pg',
-      schema: authTables,
-      usePlural: true,
-      transaction: true,
-    }),
+    database: faults.watch(
+      drizzleAdapter(db, {
+        provider: 'pg',
+        schema: authTables,
+        usePlural: true,
+        transaction: true,
+      })
+    ),
     telemetry: { enabled: false },
     logger: libraryLogger(logger),
     emailAndPassword: email
@@ -267,6 +271,7 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
     },
     databaseHooks: events.databaseHooks,
     plugins: [
+      faults.plugin,
       ...(nativeOrigins.length === 0 ? [] : [appOrigin()]),
       ...(nativeOrigins.length === 0 || !google ? [] : [appSignIn(nativeOrigins)]),
       ...(passkeys
@@ -296,7 +301,7 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
     ],
   });
 
-  return { instance, tasks, telemetry };
+  return { instance, faults, tasks, telemetry };
 }
 
 export type BetterAuthInstance = ReturnType<typeof buildAuth>['instance'];
@@ -316,7 +321,7 @@ export interface AppAuth {
 export function createAuth<TSchema extends Record<string, unknown>>(
   options: CreateAuthOptions<TSchema>
 ): AppAuth {
-  const { instance, tasks, telemetry } = buildAuth(options);
+  const { instance, faults, tasks, telemetry } = buildAuth(options);
   return {
     appName: options.appName,
     basePath: authBasePath,
@@ -324,7 +329,7 @@ export function createAuth<TSchema extends Record<string, unknown>>(
     methods: options.methods,
     betterAuth: instance,
     async handler(request) {
-      const response = await instance.handler(request);
+      const response = await faults.follow(() => instance.handler(request));
       if (response.status === 429) {
         telemetry.rateLimited(routeOf(request.url));
       }

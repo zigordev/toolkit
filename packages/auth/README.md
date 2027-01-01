@@ -71,6 +71,21 @@ The package never renders or delivers mail. It calls the app's `sendEmail` with 
 
 Every message has `to`, `name`, `idempotencyKey` and the `request`, whose headers give the language. The key comes from the link's token, or from the user and a 10-minute window for `account-exists`, so a retry never sends twice. The app renders the message with [`@zigordev/email`](../email/README.md) and sends it to the notifications service as a request event, as [record 0042](../../docs/adr/0042-notifications-takes-requests-and-gives-outcomes-over-kafka.md) says. A sender that throws is logged as `auth.email_failed` and counted, and closing the app waits for emails still being sent.
 
+### Broken requests
+
+PostgreSQL stores no zero byte, the character U+0000, in a text, and takes nothing but a UUID for an id. No page or app sends anything else, but a request made by hand can. That is no failure of the service, so it does not end in a 500:
+
+- A zero byte gets a 400 with `VALIDATION_ERROR`, and the message names the field: `[body.token] holds a zero byte (U+0000), which no text may hold`.
+- An `id` that is no UUID gets the answer of an unknown passkey, a 404 with `PASSKEY_NOT_FOUND`.
+
+`src/request-faults.ts` does it where Better Auth's queries go to the database, and only once PostgreSQL has refused a value. So it covers every route, in Fastify and in Next.js alike, without a list of them, and whatever a route checks first still answers first: a stranger gets a 401, with a zero byte or without. It leaves three things alone:
+
+- A password may hold a zero byte. It is hashed before it is stored, so PostgreSQL never sees it, and nobody is locked out.
+- When PostgreSQL refuses a value that the request does not hold, the service itself is at fault. The answer stays a 500, with its `auth.library_error` line, so that the alerts see it.
+- A sign-up with a zero byte in the name or the image gets Better Auth's own answer to an account that it could not create, a 422 with `FAILED_TO_CREATE_USER`.
+
+`src/every-route.db.test.ts` asks Better Auth for its routes and sends a zero byte in every text that they declare, so it also covers a route that an update adds.
+
 ### What it reports
 
 | Event                                        | Level       | When                                                                                   |
