@@ -2,13 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod';
-import {
-  defaultRetry,
-  nextDelay,
-  stableAfterMs,
-  type UseLiveUpdatesOptions,
-  useLiveUpdates,
-} from './react.client.ts';
+import { stableAfterMs, type UseLiveUpdatesOptions, useLiveUpdates } from './react.client.ts';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -310,15 +304,5 @@ describe('useLiveUpdates', () => {
 describe('the browser entry', () => {
   it('switches zod to jitless, so a strict content security policy reports nothing', () => {
     expect(z.config().jitless).toBe(true);
-  });
-});
-
-describe('nextDelay', () => {
-  it('doubles the pause after each failed try, up to the most, with a random half', () => {
-    expect(nextDelay(defaultRetry, 0, 0)).toBe(500);
-    expect(nextDelay(defaultRetry, 0, 1)).toBe(1_000);
-    expect(nextDelay(defaultRetry, 3, 1)).toBe(8_000);
-    expect(nextDelay(defaultRetry, 10, 1)).toBe(30_000);
-    expect(nextDelay(defaultRetry, 10, 0)).toBe(15_000);
   });
 });

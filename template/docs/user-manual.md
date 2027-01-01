@@ -40,6 +40,8 @@ The page for a forgotten password says the same for every address, so nobody lea
 
 A form sent while its page is still loading waits until the page is ready, and then goes once, with what was typed when the person sent it. Until then nothing shows that it waits, and nothing of it shows in the page's address. What the person types in between is lost.
 
+When the connection drops, an open page of the notes stays as it is, with what the person has typed on it, and shows what changed once the connection is back. A link pressed without a connection ends on the browser's own page, and what was typed is lost.
+
 On `/notes`, "New note" sits at the end of the page's title. Before the first note, the page says that there are no notes yet where the list would be. A search or a filter that finds nothing says that no note matches, and suggests another search or all the notes.
 
 A page that could not load says so. "Try again" on it asks for the page once more.

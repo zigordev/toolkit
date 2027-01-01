@@ -22,6 +22,10 @@
     "./react": {
       "types": "./dist/react.client.d.ts",
       "default": "./dist/react.client.js"
+    },
+    "./refresh": {
+      "types": "./dist/refresh.client.d.ts",
+      "default": "./dist/refresh.client.js"
     }
   },
   "scripts": {
