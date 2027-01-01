@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { BetterAuthOptions, BetterAuthPlugin, DBAdapter } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
+import * as z from 'zod';
 
 type Database = (options: BetterAuthOptions) => DBAdapter<BetterAuthOptions>;
 
@@ -14,6 +15,36 @@ interface Sent {
   readonly query: unknown;
   readonly params: unknown;
 }
+
+interface Call {
+  readonly path: string;
+  readonly sent: Sent;
+}
+
+interface Unjudged {
+  readonly model: string;
+  readonly body: z.ZodType;
+}
+
+const writes = new Set(['create', 'update']);
+
+const unjudged: Readonly<Record<string, Unjudged>> = {
+  '/update-user': {
+    model: 'user',
+    body: z.object({ name: z.string().optional(), image: z.string().nullish() }),
+  },
+  '/two-factor/enable': {
+    model: 'twoFactor',
+    body: z.object({
+      issuer: z
+        .string()
+        .refine((issuer) => issuer.isWellFormed(), {
+          error: 'holds half a character (a lone surrogate), which no text may hold',
+        })
+        .optional(),
+    }),
+  },
+};
 
 const zeroByteRefused = '22021';
 const uuidRefused = '22P02';
@@ -39,6 +70,12 @@ function textsIn(value: unknown): string[] {
   return values.filter((inside) => typeof inside === 'string');
 }
 
+function refusalOf(problems: readonly string[]): APIError | undefined {
+  return problems.length === 0
+    ? undefined
+    : new APIError('BAD_REQUEST', { message: problems.join('; '), code: 'VALIDATION_ERROR' });
+}
+
 function zeroByteFault(sent: Sent): APIError | undefined {
   const problems = Object.entries(sent)
     .flatMap(([part, fields]) =>
@@ -48,9 +85,18 @@ function zeroByteFault(sent: Sent): APIError | undefined {
     .filter(({ value }) => textsIn(value).some((text) => text.includes('\0')))
     .slice(0, mostNamed)
     .map(({ field }) => `[${field}] holds a zero byte (U+0000), which no text may hold`);
-  return problems.length === 0
-    ? undefined
-    : new APIError('BAD_REQUEST', { message: problems.join('; '), code: 'VALIDATION_ERROR' });
+  return refusalOf(problems);
+}
+
+function unjudgedFault({ path, sent }: Call, query: Query): APIError | undefined {
+  const route = unjudged[path];
+  if (route === undefined || route.model !== query.model) {
+    return undefined;
+  }
+  const { error } = route.body.safeParse(sent.body);
+  return refusalOf(
+    (error?.issues ?? []).map((issue) => `[body.${issue.path.join('.')}] ${issue.message}`)
+  );
 }
 
 function looksUpTextOf(sent: Sent, query: Query): boolean {
@@ -59,11 +105,19 @@ function looksUpTextOf(sent: Sent, query: Query): boolean {
 }
 
 export function requestFaults() {
-  const requests = new AsyncLocalStorage<{ sent?: Sent }>();
+  const requests = new AsyncLocalStorage<{ call?: Call }>();
+
+  function judge(method: string, query: Query): void {
+    const call = requests.getStore()?.call;
+    const fault = call !== undefined && writes.has(method) ? unjudgedFault(call, query) : undefined;
+    if (fault !== undefined) {
+      throw fault;
+    }
+  }
 
   function answerTo(error: unknown, method: string, query: Query): null {
     const refusal = refusalBehind(error);
-    const sent = requests.getStore()?.sent;
+    const sent = requests.getStore()?.call?.sent;
     if (sent === undefined) {
       throw error;
     }
@@ -81,6 +135,7 @@ export function requestFaults() {
     for (const [method, run] of Object.entries(adapter)) {
       if (typeof run === 'function' && method !== 'transaction') {
         Reflect.set(adapter, method, async (query: Query, ...rest: unknown[]) => {
+          judge(method, query);
           try {
             return await run(query, ...rest);
           } catch (error) {
@@ -98,10 +153,10 @@ export function requestFaults() {
       before: [
         {
           matcher: () => requests.getStore() !== undefined,
-          handler: createAuthMiddleware(async ({ body, query, params }) => {
+          handler: createAuthMiddleware(async ({ path, body, query, params }) => {
             const request = requests.getStore();
             if (request !== undefined) {
-              request.sent ??= { body, query, params };
+              request.call ??= { path, sent: { body, query, params } };
             }
           }),
         },

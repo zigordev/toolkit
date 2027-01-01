@@ -73,18 +73,23 @@ Every message has `to`, `name`, `idempotencyKey` and the `request`, whose header
 
 ### Broken requests
 
-PostgreSQL stores no zero byte, the character U+0000, in a text, and takes nothing but a UUID for an id. No page or app sends anything else, but a request made by hand can. That is no failure of the service, so it does not end in a 500:
+PostgreSQL stores no zero byte, the character U+0000, in a text, and takes nothing but a UUID for an id. An HTTP header holds no letter beyond U+00FF, such as `日`. No page or app sends such a value, but a request made by hand can. That is no failure of the service, so it does not end in a 500:
 
 - A zero byte gets a 400 with `VALIDATION_ERROR`, and the message names the field: `[body.token] holds a zero byte (U+0000), which no text may hold`.
 - An `id` that is no UUID gets the answer of an unknown passkey, a 404 with `PASSKEY_NOT_FOUND`.
+- On `/update-user`, a `name` or an `image` that is no text gets the 400 that a sign-up gives it: `[body.name] Invalid input: expected string, received null`. An `image` may be `null`, which takes the picture away.
+- On `/two-factor/enable`, half a character in the `issuer`, such as half an emoji, gets a 400 as well. The issuer is the name that a person reads in the authenticator app.
+- Letters beyond ASCII in an address to go back to, such as a `callbackURL`, are written as a browser writes them. So `/ñandú` becomes `/%C3%B1and%C3%BA`, in the `Location` of the answer and in its `url`.
 
-`src/request-faults.ts` does it where Better Auth's queries go to the database, and only once PostgreSQL has refused a value. So it covers every route, in Fastify and in Next.js alike, without a list of them, and whatever a route checks first still answers first: a stranger gets a 401, with a zero byte or without. It leaves three things alone:
+`src/request-faults.ts` does the first four where Better Auth's queries go to the database. So it works in Fastify and in Next.js alike, and whatever a route checks first still answers first: a stranger gets a 401, with a broken value or without. It looks for a zero byte and a wrong id only once PostgreSQL has refused a value, so it covers every route without a list of them. For the name, the image and the issuer it holds the rules that Better Auth lacks, and applies them just before the value is stored. It leaves three things alone:
 
 - A password may hold a zero byte. It is hashed before it is stored, so PostgreSQL never sees it, and nobody is locked out.
 - When PostgreSQL refuses a value that the request does not hold, the service itself is at fault. The answer stays a 500, with its `auth.library_error` line, so that the alerts see it.
 - A sign-up with a zero byte in the name or the image gets Better Auth's own answer to an account that it could not create, a 422 with `FAILED_TO_CREATE_USER`.
 
-`src/every-route.db.test.ts` asks Better Auth for its routes and sends a zero byte in every text that they declare, so it also covers a route that an update adds.
+`src/return-addresses.ts` does the last one, before a route reads the address. The written address leads to the same place, and an address of another site is still refused. Better Auth also refuses a control character, such as a line break, except in a full address of the app's own site. That address is written as a browser writes it, too.
+
+`src/every-route.db.test.ts` asks Better Auth for its routes and sends each of these broken values in every text that they declare, so it also covers a route that an update adds.
 
 ### What it reports
 
