@@ -21,6 +21,8 @@ import {
   type Page,
 } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { defaultLocale, type Locale, locales } from '../src/i18n/locales.ts';
+import { otherLocale } from '../test/locale.ts';
 import { textsIn } from '../test/texts.ts';
 
 declare global {
@@ -93,15 +95,14 @@ const visits: readonly Visit[] = [
   { path: '/no-such-page', signedIn: false, status: 404 },
 ];
 
-const locales = ['en', 'es'] as const;
+const schemes = ['light', 'dark'] as const;
 
-function addressIn(locale: (typeof locales)[number], path: string): string {
-  if (locale === 'en') {
+function addressIn(locale: Locale, path: string): string {
+  if (locale === defaultLocale) {
     return path;
   }
   return path === '/' ? `/${locale}` : `/${locale}${path}`;
 }
-const schemes = ['light', 'dark'] as const;
 
 interface Live {
   visitor?: string;
@@ -320,7 +321,7 @@ describe('every page', () => {
         if (status === 200) {
           const { pathname } = new URL(path, base);
           expect(response?.headers().link).toContain(
-            `<${base}${addressIn('es', pathname)}>; rel="alternate"; hreflang="es"`
+            `<${base}${addressIn(otherLocale, pathname)}>; rel="alternate"; hreflang="${otherLocale}"`
           );
           expect(response?.headers().link).toContain(
             `<${base}${pathname}>; rel="alternate"; hreflang="x-default"`
@@ -346,9 +347,14 @@ describe('every page', () => {
   );
 });
 
-function titleOf(locale: (typeof locales)[number], page: string): string {
+function titleOf(locale: Locale, page: string): string {
   const t = textsIn(locale);
   return t('app.pageTitle', { page, product: t('app.name') });
+}
+
+function selectorIn(locale: Locale): string {
+  const t = textsIn(locale);
+  return `${t('language.label')} ${t(`language.${locale}`)}`;
 }
 
 async function firstTitles(path: string, signedIn: boolean): Promise<string[]> {
@@ -381,22 +387,22 @@ describe('the title of a page', () => {
   });
 
   it('follows each move by a link, and a screen reader hears it', async () => {
-    const context = await watchedContext({ locale: 'en' });
+    const context = await watchedContext({ locale: defaultLocale });
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
     const page = await context.newPage();
-    const t = textsIn('en');
+    const t = textsIn(defaultLocale);
     const heard = page.locator('#__next-route-announcer__');
     try {
       await page.goto(`${base}/account`, { waitUntil: 'networkidle' });
       expect(await heard.textContent()).toBe('');
 
       await page.getByRole('link', { name: t('nav.notes') }).click();
-      await heard.getByText(titleOf('en', t('notes.title')), { exact: true }).waitFor();
-      expect(await page.title()).toBe(titleOf('en', t('notes.title')));
+      await heard.getByText(titleOf(defaultLocale, t('notes.title')), { exact: true }).waitFor();
+      expect(await page.title()).toBe(titleOf(defaultLocale, t('notes.title')));
 
       await page.getByRole('link', { name: note.title }).click();
-      await heard.getByText(titleOf('en', note.title), { exact: true }).waitFor();
-      expect(await page.title()).toBe(titleOf('en', note.title));
+      await heard.getByText(titleOf(defaultLocale, note.title), { exact: true }).waitFor();
+      expect(await page.title()).toBe(titleOf(defaultLocale, note.title));
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
       await context.close();
@@ -450,24 +456,24 @@ describe('the pages for a visitor', () => {
 });
 
 const retried = [
-  { path: '/sign-in', opens: '/account', heading: textsIn('en')('account.title') },
-  { path: '/account', opens: '/account', heading: textsIn('en')('account.title') },
+  { path: '/sign-in', opens: '/account', heading: textsIn(defaultLocale)('account.title') },
+  { path: '/account', opens: '/account', heading: textsIn(defaultLocale)('account.title') },
   { path: `/notes/${note.id}`, opens: `/notes/${note.id}`, heading: note.title },
 ];
 
 describe('a page that could not load', () => {
   it.each(retried)('says so at $path, and loads on a new try', async ({ path, opens, heading }) => {
-    const context = await watchedContext({ locale: 'en' });
+    const context = await watchedContext({ locale: defaultLocale });
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
     const page = await context.newPage();
-    const t = textsIn('en');
+    const t = textsIn(defaultLocale);
     sessions.refused = true;
     try {
       const response = await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
 
       expect(response?.status()).toBe(500);
       await page.getByRole('heading', { level: 1, name: t('failure.title') }).waitFor();
-      expect(await page.title()).toBe(titleOf('en', t('failure.title')));
+      expect(await page.title()).toBe(titleOf(defaultLocale, t('failure.title')));
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.map((violation) => violation.id)).toEqual([]);
 
@@ -476,7 +482,7 @@ describe('a page that could not load', () => {
 
       await page.getByRole('heading', { level: 1, name: heading }).waitFor();
       expect(page.url()).toBe(`${base}${opens}`);
-      expect(await page.title()).toBe(titleOf('en', heading));
+      expect(await page.title()).toBe(titleOf(defaultLocale, heading));
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
       sessions.refused = false;
@@ -658,12 +664,12 @@ describe('the policy', () => {
 
 describe('the logo', () => {
   it('shows in the top bar, is named in the head, and every file of it is served', async () => {
-    const context = await watchedContext({ locale: 'en', colorScheme: 'light' });
+    const context = await watchedContext({ locale: defaultLocale, colorScheme: 'light' });
     const page = await context.newPage();
     try {
       await page.goto(`${base}/`, { waitUntil: 'networkidle' });
 
-      const t = textsIn('en');
+      const t = textsIn(defaultLocale);
       const logo = page.getByRole('link', { name: t('app.home') }).locator('img');
       expect(
         await logo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)
@@ -711,7 +717,7 @@ const arrivals = [
   { search: '?next=/notes&next=/account', opens: '/notes' },
 ].flatMap((arrival) => locales.map((locale) => ({ ...arrival, locale })));
 
-async function sendSignIn(page: Page, locale: (typeof locales)[number], email: string) {
+async function sendSignIn(page: Page, locale: Locale, email: string) {
   const t = textsIn(locale);
   await page.getByRole('textbox', { name: t('signIn.email') }).fill(email);
   await page.getByLabel(t('signIn.password')).fill('correct horse battery staple');
@@ -817,7 +823,7 @@ describe('a forgotten password', () => {
 describe('the main navigation', () => {
   it('sits at the bottom of a phone, marks the current place and follows the person', async () => {
     const context = await watchedContext({
-      locale: 'en',
+      locale: defaultLocale,
       colorScheme: 'dark',
       viewport: { width: 390, height: 844 },
     });
@@ -826,7 +832,7 @@ describe('the main navigation', () => {
     try {
       await page.goto(`${base}/notes`, { waitUntil: 'networkidle' });
 
-      const t = textsIn('en');
+      const t = textsIn(defaultLocale);
       const nav = page.getByRole('navigation', { name: t('nav.label') });
       const box = await nav.boundingBox();
       expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(844);
@@ -856,13 +862,13 @@ describe('the main navigation', () => {
 
 describe('the account menu', () => {
   it('turns the page dark and keeps it, and signs out, under the policy', async () => {
-    const context = await watchedContext({ locale: 'en', colorScheme: 'light' });
+    const context = await watchedContext({ locale: defaultLocale, colorScheme: 'light' });
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
     const page = await context.newPage();
     try {
       await page.goto(`${base}/account`, { waitUntil: 'networkidle' });
 
-      const t = textsIn('en');
+      const t = textsIn(defaultLocale);
       const label = t('accountMenu.label', { name: session.user.name });
       expect(await page.getAttribute('html', 'data-mode')).toBe('system');
       await page.getByRole('button', { name: label }).click();
@@ -895,9 +901,7 @@ describe('the account menu', () => {
       ]);
       await menu.getByRole('menuitem', { name: t('account.signOut') }).click();
       await page.waitForURL(`${base}/`);
-      await page
-        .getByRole('button', { name: `${t('language.label')} ${t('language.en')}` })
-        .waitFor();
+      await page.getByRole('button', { name: selectorIn(defaultLocale) }).waitFor();
       expect(await page.getByRole('button', { name: label }).count()).toBe(0);
       expect((await context.cookies()).some((c) => c.name === sessionCookie)).toBe(false);
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
@@ -909,19 +913,19 @@ describe('the account menu', () => {
 
 describe('the breadcrumbs', () => {
   it('lead from a note back to the list, and shrink to the way back on a phone', async () => {
-    const context = await watchedContext({ locale: 'es', colorScheme: 'light' });
+    const context = await watchedContext({ locale: otherLocale, colorScheme: 'light' });
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
     const page = await context.newPage();
     try {
-      await page.goto(`${base}/es/notes/${note.id}`, { waitUntil: 'networkidle' });
+      await page.goto(`${base}/${otherLocale}/notes/${note.id}`, { waitUntil: 'networkidle' });
 
-      const t = textsIn('es');
+      const t = textsIn(otherLocale);
       const trail = page.getByRole('navigation', { name: t('nav.breadcrumbs') });
       const current = trail.getByText(note.title);
       const back = trail.getByRole('link', { name: t('nav.notes') });
       expect(await current.getAttribute('aria-current')).toBe('page');
       expect(await current.isVisible()).toBe(true);
-      expect(await back.getAttribute('href')).toBe('/es/notes');
+      expect(await back.getAttribute('href')).toBe(`/${otherLocale}/notes`);
 
       await page.setViewportSize({ width: 390, height: 844 });
       expect(await current.isVisible()).toBe(false);
@@ -929,7 +933,7 @@ describe('the breadcrumbs', () => {
       expect((await back.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(32);
 
       await back.click();
-      await page.waitForURL(`${base}/es/notes`);
+      await page.waitForURL(`${base}/${otherLocale}/notes`);
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
       await context.close();
@@ -939,13 +943,13 @@ describe('the breadcrumbs', () => {
 
 describe('the notes', () => {
   it('make a new note through the form, through the API, under the policy', async () => {
-    const context = await watchedContext({ locale: 'en' });
+    const context = await watchedContext({ locale: defaultLocale });
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
     const page = await context.newPage();
     try {
       await page.goto(`${base}/notes/new`, { waitUntil: 'networkidle' });
 
-      const t = textsIn('en');
+      const t = textsIn(defaultLocale);
       await page.getByRole('textbox', { name: t('notes.titleLabel') }).fill('Bake bread');
       await page.getByRole('button', { name: t('notes.save') }).click();
       await page.waitForURL(`${base}/notes/${created.id}`);
@@ -960,7 +964,7 @@ describe('the notes', () => {
 
 describe('the notes list', () => {
   it('reads no note before somebody opens it', async () => {
-    const context = await watchedContext({ locale: 'en' });
+    const context = await watchedContext({ locale: defaultLocale });
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
     const page = await context.newPage();
     asked.notes = 0;
@@ -977,13 +981,13 @@ describe('the notes list', () => {
   });
 
   it('counts the notes in tiles, filters them through links, and opens a note from its card', async () => {
-    const context = await watchedContext({ locale: 'en', colorScheme: 'light' });
+    const context = await watchedContext({ locale: defaultLocale, colorScheme: 'light' });
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
     const page = await context.newPage();
     try {
       await page.goto(`${base}/notes`, { waitUntil: 'networkidle' });
 
-      const t = textsIn('en');
+      const t = textsIn(defaultLocale);
       expect(await page.getByRole('term').allTextContents()).toEqual([
         t('notes.countAll'),
         t('notes.countOpen'),
@@ -1019,16 +1023,14 @@ describe('the notes list', () => {
 });
 
 describe('the language selector', () => {
-  it('turns the page Spanish for someone signed out, under the policy', async () => {
-    const context = await watchedContext({ locale: 'en', colorScheme: 'dark' });
+  it('turns the page into the other language for someone signed out, under the policy', async () => {
+    const context = await watchedContext({ locale: defaultLocale, colorScheme: 'dark' });
     const page = await context.newPage();
     try {
       await page.goto(`${base}/`, { waitUntil: 'networkidle' });
 
-      const t = textsIn('en');
-      await page
-        .getByRole('button', { name: `${t('language.label')} ${t('language.en')}` })
-        .click();
+      const t = textsIn(defaultLocale);
+      await page.getByRole('button', { name: selectorIn(defaultLocale) }).click();
       const menu = page.getByRole('menu', { name: t('language.label') });
       await menu.waitFor();
       await page.waitForFunction(() => document.getAnimations().length === 0);
@@ -1040,17 +1042,16 @@ describe('the language selector', () => {
         )
       ).toEqual([]);
       expect(
-        await menu.getByRole('menuitem', { name: t('language.en') }).getAttribute('aria-current')
+        await menu
+          .getByRole('menuitem', { name: t(`language.${defaultLocale}`) })
+          .getAttribute('aria-current')
       ).toBe('page');
 
-      await menu.getByRole('menuitem', { name: t('language.es') }).click();
-      await page.waitForURL(`${base}/es`);
-      expect(await page.getAttribute('html', 'lang')).toBe('es');
+      await menu.getByRole('menuitem', { name: t(`language.${otherLocale}`) }).click();
+      await page.waitForURL(`${base}/${otherLocale}`);
+      expect(await page.getAttribute('html', 'lang')).toBe(otherLocale);
 
-      const es = textsIn('es');
-      await page
-        .getByRole('button', { name: `${es('language.label')} ${es('language.es')}` })
-        .waitFor();
+      await page.getByRole('button', { name: selectorIn(otherLocale) }).waitFor();
       expect(await context.cookies()).toEqual([]);
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
@@ -1058,23 +1059,21 @@ describe('the language selector', () => {
     }
   });
 
-  it('sits in the top bar beside the account menu on a phone, as an icon, and turns the page English', async () => {
+  it('sits in the top bar beside the account menu on a phone, as an icon, and goes back to the first language', async () => {
     const context = await watchedContext({
-      locale: 'es',
+      locale: otherLocale,
       colorScheme: 'light',
       viewport: { width: 390, height: 844 },
     });
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
     const page = await context.newPage();
     try {
-      await page.goto(`${base}/es/notes`, { waitUntil: 'networkidle' });
+      await page.goto(`${base}/${otherLocale}/notes`, { waitUntil: 'networkidle' });
 
-      const es = textsIn('es');
-      const selector = page.getByRole('button', {
-        name: `${es('language.label')} ${es('language.es')}`,
-      });
+      const t = textsIn(otherLocale);
+      const selector = page.getByRole('button', { name: selectorIn(otherLocale) });
       const account = page.getByRole('button', {
-        name: es('accountMenu.label', { name: session.user.name }),
+        name: t('accountMenu.label', { name: session.user.name }),
       });
       const own = await selector.boundingBox();
       const beside = await account.boundingBox();
@@ -1086,14 +1085,11 @@ describe('the language selector', () => {
       expect(await page.locator('.ds-language-selector__current').isVisible()).toBe(false);
 
       await selector.click();
-      const menu = page.getByRole('menu', { name: es('language.label') });
-      await menu.getByRole('menuitem', { name: es('language.en') }).click();
+      const menu = page.getByRole('menu', { name: t('language.label') });
+      await menu.getByRole('menuitem', { name: t(`language.${defaultLocale}`) }).click();
       await page.waitForURL(`${base}/notes`);
-      expect(await page.getAttribute('html', 'lang')).toBe('en');
-      const t = textsIn('en');
-      await page
-        .getByRole('button', { name: `${t('language.label')} ${t('language.en')}` })
-        .waitFor();
+      expect(await page.getAttribute('html', 'lang')).toBe(defaultLocale);
+      await page.getByRole('button', { name: selectorIn(defaultLocale) }).waitFor();
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
       await context.close();
@@ -1102,20 +1098,20 @@ describe('the language selector', () => {
 });
 
 describe('the language in the address', () => {
-  it('stays English for a Spanish browser, and drops the English prefix', async () => {
-    const context = await watchedContext({ locale: 'es', colorScheme: 'light' });
+  it('stays the first one for a browser in the other, and drops the prefix of the first', async () => {
+    const context = await watchedContext({ locale: otherLocale, colorScheme: 'light' });
     const page = await context.newPage();
     try {
       const start = await page.goto(`${base}/`, { waitUntil: 'networkidle' });
 
       expect(start?.request().redirectedFrom()).toBeNull();
       expect(page.url()).toBe(`${base}/`);
-      expect(await page.getAttribute('html', 'lang')).toBe('en');
+      expect(await page.getAttribute('html', 'lang')).toBe(defaultLocale);
 
-      await page.goto(`${base}/en/sign-in`, { waitUntil: 'networkidle' });
+      await page.goto(`${base}/${defaultLocale}/sign-in`, { waitUntil: 'networkidle' });
 
       expect(page.url()).toBe(`${base}/sign-in`);
-      expect(await page.getAttribute('html', 'lang')).toBe('en');
+      expect(await page.getAttribute('html', 'lang')).toBe(defaultLocale);
       expect(await context.cookies()).toEqual([]);
       expect(await page.evaluate(() => window.blockedByPolicy)).toEqual([]);
     } finally {
@@ -1126,7 +1122,7 @@ describe('the language in the address', () => {
 
 async function asLiveVisitor(visitor: string, visit: (page: Page) => Promise<void>): Promise<void> {
   live.visitor = visitor;
-  const context = await watchedContext({ locale: 'en' });
+  const context = await watchedContext({ locale: defaultLocale });
   await context.addCookies([{ name: sessionCookie, value: visitor, url: base }]);
   const page = await context.newPage();
   try {
@@ -1180,7 +1176,7 @@ describe('live updates', () => {
       await page.getByText('Buy oat milk').waitFor({ timeout: 10_000 });
       await page.waitForTimeout(500);
       expect(await page.evaluate(() => window.titles)).toEqual([
-        titleOf('en', textsIn('en')('notes.title')),
+        titleOf(defaultLocale, textsIn(defaultLocale)('notes.title')),
       ]);
     });
   });
@@ -1188,7 +1184,7 @@ describe('live updates', () => {
   it('give an open note its new title, and a deleted one that of a missing page', async () => {
     await asLiveVisitor('live-note', async (page) => {
       const heading = page.getByRole('heading', { level: 1 });
-      const missing = textsIn('en')('notFound.title');
+      const missing = textsIn(defaultLocale)('notFound.title');
       await page.goto(`${base}/notes/${note.id}`, { waitUntil: 'domcontentloaded' });
       await watchTitles(page);
 
@@ -1201,7 +1197,7 @@ describe('live updates', () => {
       await heading.getByText(missing).waitFor({ timeout: 10_000 });
 
       expect(await page.evaluate(() => window.titles)).toEqual(
-        [note.title, 'Buy oat milk', missing].map((title) => titleOf('en', title))
+        [note.title, 'Buy oat milk', missing].map((title) => titleOf(defaultLocale, title))
       );
     });
   });
@@ -1246,7 +1242,7 @@ describe('a page that refreshes itself just as the network drops', () => {
       const dropped = Promise.withResolvers<void>();
       await page.goto(address, { waitUntil: 'domcontentloaded' });
       await expect.poll(() => live.streams.size, { timeout: 10_000 }).toBe(1);
-      const body = page.getByRole('textbox', { name: textsIn('en')('notes.bodyLabel') });
+      const body = page.getByRole('textbox', { name: textsIn(defaultLocale)('notes.bodyLabel') });
       await body.fill(typed);
       await page.route(
         ({ pathname }) => pathname === `/notes/${note.id}`,
@@ -1276,7 +1272,7 @@ describe('a page that refreshes itself just as the network drops', () => {
 
 describe('browser monitoring', () => {
   it('never sends the words of a note, which stand in its title', async () => {
-    const context = await watchedContext({ locale: 'en' });
+    const context = await watchedContext({ locale: defaultLocale });
     await context.addCookies([{ name: sessionCookie, value: 'stand-in', url: base }]);
     const posts: string[] = [];
     await context.route(`${base}/rum`, async (route) => {
@@ -1286,7 +1282,7 @@ describe('browser monitoring', () => {
     const page = await context.newPage();
     try {
       await page.goto(`${base}/notes/${note.id}`, { waitUntil: 'networkidle' });
-      expect(await page.title()).toBe(titleOf('en', note.title));
+      expect(await page.title()).toBe(titleOf(defaultLocale, note.title));
       await expect.poll(() => posts.length, { timeout: 10_000 }).toBeGreaterThan(0);
 
       expect(posts.join('\n')).toContain(note.id);

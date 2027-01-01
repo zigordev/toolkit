@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from '../../../../../test/render.tsx';
 import { textsIn } from '../../../../../test/texts.ts';
+import { defaultLocale } from '../../../../i18n/locales.ts';
 import { TwoFactorForm } from './two-factor-form.client.tsx';
 
 const auth = vi.hoisted(() => ({
@@ -20,7 +21,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const t = textsIn('en');
+const t = textsIn(defaultLocale);
 
 describe('the two-factor form', () => {
   it('asks for a code before it sends anything', async () => {

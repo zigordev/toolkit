@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from '../../../../../test/render.tsx';
 import { textsIn } from '../../../../../test/texts.ts';
+import { defaultLocale } from '../../../../i18n/locales.ts';
 import { ForgotPasswordForm } from './forgot-password-form.client.tsx';
 
 const auth = vi.hoisted(() => ({ requestPasswordReset: vi.fn() }));
@@ -15,7 +16,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const t = textsIn('en');
+const t = textsIn(defaultLocale);
 
 async function askFor(email: string): Promise<void> {
   await userEvent.fill(page.getByRole('textbox', { name: t('forgotPassword.email') }), email);

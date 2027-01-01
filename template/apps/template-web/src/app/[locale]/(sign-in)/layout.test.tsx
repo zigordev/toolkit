@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { testLocale } from '../../../../test/locale.ts';
 import { linksIn, markupOf } from '../../../../test/markup.tsx';
 import { asHtml, textsIn } from '../../../../test/texts.ts';
+import { defaultLocale } from '../../../i18n/locales.ts';
 import Failure from '../error.tsx';
 import SignInLayout from './layout.tsx';
 
@@ -28,7 +29,7 @@ describe('the frame of the sign-in pages', () => {
 
 describe('the page for a failure outside the app', () => {
   it('says that something went wrong on a card, and offers to try again', () => {
-    const t = textsIn('en');
+    const t = textsIn(defaultLocale);
 
     const html = markupOf(<Failure retry={() => undefined} />);
 

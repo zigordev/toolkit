@@ -6,6 +6,7 @@ import { hash } from '../logo/run.ts';
 import { isPublished, type Run } from '../release.ts';
 import { sample } from '../rules/logo.ts';
 import { copyOf } from './copy.ts';
+import { addressesIn, type FirstLanguage, firstLanguages } from './language.ts';
 import { namesOf } from './names.ts';
 import type { Pin } from './root.ts';
 
@@ -25,6 +26,7 @@ interface Wanted {
   readonly logo: string;
   readonly port: string | undefined;
   readonly phone: boolean;
+  readonly firstLanguage: string | undefined;
 }
 
 const templatePort = 5433;
@@ -39,7 +41,14 @@ export function wantedFrom(args: readonly string[]): Wanted | undefined {
     return undefined;
   }
   const [folder, ...more] = parsed.positionals;
-  const { 'shown-name': shown, description, logo, port, phone = false } = parsed.values;
+  const {
+    'shown-name': shown,
+    description,
+    logo,
+    port,
+    phone = false,
+    'first-language': firstLanguage,
+  } = parsed.values;
   if (
     folder === undefined ||
     more.length > 0 ||
@@ -49,7 +58,16 @@ export function wantedFrom(args: readonly string[]): Wanted | undefined {
   ) {
     return undefined;
   }
-  return { folder, name: basename(resolve(folder)), shown, description, logo, port, phone };
+  return {
+    folder,
+    name: basename(resolve(folder)),
+    shown,
+    description,
+    logo,
+    port,
+    phone,
+    firstLanguage,
+  };
 }
 
 function parse(args: readonly string[]) {
@@ -62,6 +80,7 @@ function parse(args: readonly string[]) {
       logo: { type: 'string' },
       port: { type: 'string' },
       phone: { type: 'boolean' },
+      'first-language': { type: 'string' },
     },
   });
 }
@@ -153,6 +172,16 @@ function portOf(
   return port;
 }
 
+function firstLanguageOf(wanted = 'en'): FirstLanguage {
+  const known = firstLanguages.find((language) => language === wanted);
+  if (known === undefined) {
+    throw new Error(
+      `"${wanted}" is no language of the template. Use ${firstLanguages.join(' or ')}`
+    );
+  }
+  return known;
+}
+
 function hasColours(toolkit: string, name: string): boolean {
   const { modifiers } = JSON.parse(
     readFileSync(join(toolkit, 'packages/tokens/src/tokens/resolver.json'), 'utf8')
@@ -175,6 +204,7 @@ export function newProduct(wanted: Wanted, io: NewProductIo): void {
   const names = namesOf(wanted.name, wanted.shown);
   const description = descriptionOf(wanted.description);
   const mark = markOf(resolve(io.cwd, wanted.logo));
+  const firstLanguage = firstLanguageOf(wanted.firstLanguage);
   const port = portOf(
     wanted.port,
     portsBeside(folder),
@@ -195,6 +225,7 @@ export function newProduct(wanted: Wanted, io: NewProductIo): void {
       description,
       port,
       phone: wanted.phone,
+      firstLanguage,
       date: new Date(io.now()).toISOString().slice(0, 10),
       from: pin,
     },
@@ -220,6 +251,7 @@ export function newProduct(wanted: Wanted, io: NewProductIo): void {
     [
       `zigordev new-product: ${names.shown} is in ${folder}, ${files.size} files, from toolkit v${pin.release}`,
       `  ${wanted.phone ? 'an API, a web app and a phone app' : 'an API and a web app, with no phone app'}`,
+      `  its pages: ${addressesIn(firstLanguage).replaceAll('`', '')}`,
       `  its PostgreSQL listens on 127.0.0.1:${port} on the laptop`,
       ...(hasColours(toolkit, names.name)
         ? []

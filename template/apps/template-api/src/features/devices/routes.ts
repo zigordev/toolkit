@@ -72,7 +72,7 @@ export const devices: ApiPlugin<DevicesOptions> = async (app, options) => {
       schema: {
         summary: 'Send a test push to your phones',
         description:
-          "Asks the notifications service to send one push to each phone of the person who is signed in, in the language that Accept-Language names, or English. A person may ask once a minute. The answer comes before the push: a phone shows it within seconds, and the outcome reaches only the API's log.",
+          "Asks the notifications service to send one push to each phone of the person who is signed in, in the language that Accept-Language names, or in the product's first language. A person may ask once a minute. The answer comes before the push: a phone shows it within seconds, and the outcome reaches only the API's log.",
         tags,
         operationId: 'sendTestPush',
         response: { 202: testPushSchema, ...problemResponses(401, 403, 409, 429) },

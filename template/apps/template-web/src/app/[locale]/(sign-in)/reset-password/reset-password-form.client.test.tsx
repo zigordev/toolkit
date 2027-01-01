@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from '../../../../../test/render.tsx';
 import { textsIn } from '../../../../../test/texts.ts';
+import { defaultLocale } from '../../../../i18n/locales.ts';
 import { ResetPasswordForm } from './reset-password-form.client.tsx';
 
 const auth = vi.hoisted(() => ({ resetPassword: vi.fn() }));
@@ -17,7 +18,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const t = textsIn('en');
+const t = textsIn(defaultLocale);
 
 async function choose(password: string): Promise<void> {
   await userEvent.fill(page.getByLabelText(t('resetPassword.password')), password);

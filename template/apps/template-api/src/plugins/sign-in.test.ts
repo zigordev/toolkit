@@ -4,6 +4,7 @@ import { createLogger } from '@zigordev/otel';
 import { captureLogs } from '@zigordev/test/app';
 import type { FastifyRequest } from 'fastify';
 import { describe, expect, it } from 'vitest';
+import { firstLanguage } from '../product.ts';
 import { requestIdOf } from './emails.ts';
 import {
   anyOf,
@@ -60,8 +61,15 @@ describe('languageOf', () => {
 
     expect(languageOf(asking('es-ES,es;q=0.9,en;q=0.8'))).toBe('es');
     expect(languageOf(asking('fr-FR, en-GB;q=0.7'))).toBe('en');
-    expect(languageOf(asking('de'))).toBe('en');
-    expect(languageOf(undefined)).toBe('en');
+  });
+
+  it("writes in the product's first language when the browser asks for neither", () => {
+    const asking = new Request('http://template.localhost', {
+      headers: { 'accept-language': 'de' },
+    });
+
+    expect(languageOf(asking)).toBe(firstLanguage);
+    expect(languageOf(undefined)).toBe(firstLanguage);
   });
 });
 
@@ -69,14 +77,14 @@ describe('languageFrom', () => {
   it('reads an Accept-Language header as a Fastify request carries it', () => {
     expect(languageFrom('es')).toBe('es');
     expect(languageFrom('pt-BR,es;q=0.5')).toBe('es');
-    expect(languageFrom(undefined)).toBe('en');
-    expect(languageFrom(null)).toBe('en');
+    expect(languageFrom(undefined)).toBe(firstLanguage);
+    expect(languageFrom(null)).toBe(firstLanguage);
   });
 });
 
 describe('emailOf', () => {
   it('builds each of the four messages, in the language of the request', () => {
-    expect(emailOf(message('verify-email'), product).subject).toBe(
+    expect(emailOf(message('verify-email', 'en'), product).subject).toBe(
       'Confirm your email address for Template'
     );
     expect(emailOf(message('reset-password', 'es'), product).subject).toBe(

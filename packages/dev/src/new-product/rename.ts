@@ -11,7 +11,7 @@ const steps: readonly Step[] = [
   [/Template(?=ApiClient\b)/g, ({ pascal }) => pascal],
   [/\bcom\.zigordev\.template\b/g, ({ bare }) => `com.zigordev.${bare}`],
   [
-    /\btemplate(?=:\/\/|-[a-z]|\.(?:localhost|zigordev\.com|greetings|session_token|mode)\b)/g,
+    /(?<!\bgrid-)\btemplate(?=:\/\/|-[a-z]|\.(?:localhost|zigordev\.com|greetings|session_token|mode)\b)/g,
     ({ name }) => name,
   ],
   [/\btemplate_/g, ({ snake }) => `${snake}_`],
@@ -31,7 +31,7 @@ const steps: readonly Step[] = [
 ];
 
 const own =
-  /\b(?:templateUrl|postgresTemplateUrl)\b|\btemplate: (?:'[a-z-]+'|message\.kind)|\b(?:tags|line)\.template\b|(?:(?:requestId|deviceId)`, |labels )`template`|`template on this Mac`/g;
+  /\bgrid-template\b|\b(?:templateUrl|postgresTemplateUrl)\b|\btemplate: (?:'[a-z-]+'|message\.kind)|\b(?:tags|line)\.template\b|(?:(?:requestId|deviceId)`, |labels )`template`|`template on this Mac`/g;
 
 export function renamed(text: string, names: Names): string {
   return text

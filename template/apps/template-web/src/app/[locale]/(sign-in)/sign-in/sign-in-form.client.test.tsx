@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from '../../../../../test/render.tsx';
 import { textsIn } from '../../../../../test/texts.ts';
+import { defaultLocale } from '../../../../i18n/locales.ts';
 import { SignInForm } from './sign-in-form.client.tsx';
 
 const auth = vi.hoisted(() => ({
@@ -24,7 +25,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const t = textsIn('en');
+const t = textsIn(defaultLocale);
 
 async function signIn(email: string, password: string): Promise<void> {
   await userEvent.fill(page.getByRole('textbox', { name: t('signIn.email') }), email);

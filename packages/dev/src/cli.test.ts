@@ -299,5 +299,6 @@ describe('the new-product command', () => {
   it('explains itself when something is missing', () => {
     expect(run(['new-product', ...asked])).toBe(2);
     expect(output).toContain('zigordev new-product <folder> --shown-name <name>');
+    expect(output).toContain('[--first-language <en|es>]');
   });
 });

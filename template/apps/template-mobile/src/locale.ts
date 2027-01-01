@@ -1,8 +1,6 @@
-export const locales = ['en', 'es'] as const;
+import { defaultLocale, type Locale, locales } from '../../template-web/src/i18n/locales';
 
-export type Locale = (typeof locales)[number];
-
-export const defaultLocale: Locale = 'en';
+export { defaultLocale, type Locale, locales };
 
 export function pickLocale(preferred: readonly string[]): Locale {
   for (const tag of preferred) {

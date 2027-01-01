@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from '../../../../../test/render.tsx';
 import { textsIn } from '../../../../../test/texts.ts';
+import { defaultLocale } from '../../../../i18n/locales.ts';
 import { NoteForm } from './note-form.client.tsx';
 
 const api = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn() }));
@@ -21,7 +22,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const t = textsIn('en');
+const t = textsIn(defaultLocale);
 const note = {
   id: '01938c2e-0000-7000-8000-0000000000aa',
   title: 'Buy milk',

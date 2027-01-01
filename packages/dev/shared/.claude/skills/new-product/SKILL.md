@@ -1,6 +1,6 @@
 ---
 name: new-product
-description: Make a new product from the template in toolkit, and take it live. Asks the owner for the name, the apps, the logo and the colours, creates the repo, makes the copy with one command, opens the first pull request, prepares the one change in platform and the line in notifications, and later goes through what is left before the first deploy. Use when a new product starts, and when one is about to go live.
+description: Make a new product from the template in toolkit, and take it live. Asks the owner for the name, the apps, the first language, the logo and the colours, creates the repo, makes the copy with one command, opens the first pull request, prepares the one change in platform and the line in notifications, and later goes through what is left before the first deploy. Use when a new product starts, and when one is about to go live.
 ---
 
 # Make a new product
@@ -16,10 +16,11 @@ Creating a repo waits for the owner. Settle these first, one at a time, with a p
 1. **The names:** the technical one, in lower case letters, digits and dashes, and the one that people read. Neither may hold the word "template".
 2. **One line** that says what the product is.
 3. **The apps:** an API and a web app, with or without a phone app.
-4. **The logo:** the file `mark.svg` with the shape that the owner chose. The template's sample is refused, so without a shape the product does not start.
-5. **The colours:** whether `products` in toolkit's `packages/tokens/src/index.ts` names the product. If not, its colours come first, in a toolkit change and its release, as `packages/tokens/README.md` says.
-6. **Room on the server.** Platform's `docs/catalog.md` says how much of the memory is free, and a product with the template's limits takes 896 MiB. When it does not fit, put both ways out to the owner: smaller limits, or the next size of the server with its price.
-7. **The repo:** `zigordev/<name>`, public like all of them.
+4. **The first language:** English or Spanish. Its pages have no prefix in their address, and the other language's start with its code. Every product speaks both, and a later change would turn every saved link around.
+5. **The logo:** the file `mark.svg` with the shape that the owner chose. The template's sample is refused, so without a shape the product does not start.
+6. **The colours:** whether `products` in toolkit's `packages/tokens/src/index.ts` names the product. If not, its colours come first, in a toolkit change and its release, as `packages/tokens/README.md` says.
+7. **Room on the server.** Platform's `docs/catalog.md` says how much of the memory is free, and a product with the template's limits takes 896 MiB. When it does not fit, put both ways out to the owner: smaller limits, or the next size of the server with its price.
+8. **The repo:** `zigordev/<name>`, public like all of them.
 
 ## The repo and the copy
 
@@ -27,7 +28,7 @@ Creating a repo waits for the owner. Settle these first, one at a time, with a p
 2. **The repo.** `gh repo create zigordev/<name> --public --add-readme --description "<the line>"`. The README gives `main` its first commit, so the first pull request has a base. Note its id, `gh api repos/zigordev/<name> --jq .id`, for platform.
 3. **The clone,** in the workspace folder, beside toolkit. Set `git config user.name zigordev` and `git config user.email zigordev@gmail.com` in it, and read both back in a command of their own. Then `git switch -c feat/<name>-from-the-template origin/main` and `git branch --unset-upstream`: the repo has no ruleset and no hooks yet, so a bare `git push` could reach `main`.
 4. **The release.** `gh release list --repo zigordev/toolkit --limit 1` names the newest one. npm lags a few minutes behind it, so wait until `npm view @zigordev/dev version` prints it too.
-5. **The copy.** Clone toolkit at that release into the scratchpad, never into the workspace. Run the command inside that clone, because `mise x` takes the version of Node.js from there, and write the product's folder and the shape as full paths. Add `--phone` for a phone app:
+5. **The copy.** Clone toolkit at that release into the scratchpad, never into the workspace. Run the command inside that clone, because `mise x` takes the version of Node.js from there, and write the product's folder and the shape as full paths. Add `--phone` for a phone app, and `--first-language es` when Spanish is the first language:
 
    ```bash
    git clone --depth 1 --branch vX.Y.Z https://github.com/zigordev/toolkit.git <scratchpad>/toolkit

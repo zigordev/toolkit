@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, symlinkSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,7 @@ import { links } from '../rules/links.ts';
 import { texts } from '../rules/texts.ts';
 import { sync } from '../shared.ts';
 import { copyOf } from './copy.ts';
+import type { FirstLanguage } from './language.ts';
 import { namesOf } from './names.ts';
 import { json, type Manifest } from './root.ts';
 import type { Product } from './texts.ts';
@@ -61,15 +63,18 @@ function catalogsIn(yaml: string): Map<string, string[]> {
   return catalogs;
 }
 
-describe.each([
-  { kind: 'an API and a web app', phone: false },
-  { kind: 'a phone app too', phone: true },
-])("a product made from this checkout's template, with $kind", ({ phone }) => {
+describe.each<{ kind: string; phone: boolean; firstLanguage: FirstLanguage }>([
+  { kind: 'an API and a web app', phone: false, firstLanguage: 'en' },
+  { kind: 'a phone app too', phone: true, firstLanguage: 'en' },
+  { kind: 'a phone app too, and Spanish first', phone: true, firstLanguage: 'es' },
+])("a product made from this checkout's template, with $kind", ({ phone, firstLanguage }) => {
+  const other = firstLanguage === 'en' ? 'es' : 'en';
   const product: Product = {
     names: namesOf('my-shop', 'My shop'),
     description: 'A shop for hand-made goods',
     port: 5437,
     phone,
+    firstLanguage,
     date: '2026-12-26',
     from: pin,
   };
@@ -127,9 +132,39 @@ describe.each([
   });
 
   it('tells its API its own name, which its emails take their colours and their logo from', () => {
-    expect(text('apps/my-shop-api/src/product.ts')).toBe(
+    expect(text('apps/my-shop-api/src/product.ts')).toContain(
       "export const product = { name: 'my-shop', displayName: 'My shop' } as const;\n"
     );
+  });
+
+  it('starts in its first language in every app', () => {
+    const both = [firstLanguage, other];
+
+    expect(text(`${web}/src/i18n/locales.ts`)).toContain(
+      `export const locales = ['${firstLanguage}', '${other}'] as const;\n`
+    );
+    expect(JSON.parse(text(`${web}/project.inlang/settings.json`))).toMatchObject({
+      baseLocale: firstLanguage,
+      locales: both,
+    });
+    expect(text('apps/my-shop-api/src/product.ts')).toContain(
+      `export const firstLanguage: Language = '${firstLanguage}';\n`
+    );
+    if (phone) {
+      expect(JSON.parse(text('apps/my-shop-mobile/app.json'))).toMatchObject({
+        expo: { ios: { infoPlist: { CFBundleLocalizations: both } } },
+      });
+    }
+  });
+
+  it('gives each page its address in both languages, the first one without a prefix', () => {
+    const named = (address: string): string[] =>
+      pages.filter(([, page]) => page.includes(address)).map(([path]) => path);
+
+    expect(named(`\`/${other}/notes\``)).toEqual(
+      expect.arrayContaining(['README.md', 'docs/user-manual.md', 'CLAUDE.md', record])
+    );
+    expect(named(`/${firstLanguage}/`)).toEqual([]);
   });
 
   it('listens on its own port on the laptop, wherever the port stands', () => {
@@ -192,6 +227,13 @@ describe.each([
     expect([links, docs, comments, flags, texts].flatMap((rule) => rule.run(context))).toEqual([]);
   });
 
+  it('passes the linter before anybody has touched it', () => {
+    const biome = join(toolkit, 'node_modules/.bin/biome');
+    const { status, stderr } = spawnSync(biome, ['lint', '.'], { cwd: box.root, encoding: 'utf8' });
+
+    expect(status, stderr).toBe(0);
+  });
+
   it('fails on a text that no code uses', () => {
     const context = { root: box.root, files: [`${web}/project.inlang/settings.json`], env: {} };
     for (const path of messages) {
@@ -205,7 +247,7 @@ describe.each([
     expect(found).toEqual([
       {
         rule: 'texts',
-        path: `${web}/messages/en.json`,
+        path: `${web}/messages/${firstLanguage}.json`,
         line: expect.any(Number),
         message: 'no code uses the text "unused": use it, or remove it from every language',
       },

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from '../../../../../test/render.tsx';
 import { textsIn } from '../../../../../test/texts.ts';
+import { defaultLocale } from '../../../../i18n/locales.ts';
 import { AccountActions } from './account-actions.client.tsx';
 
 const auth = vi.hoisted(() => ({
@@ -23,7 +24,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const t = textsIn('en');
+const t = textsIn(defaultLocale);
 const totpURI = 'otpauth://totp/Notes:ada?secret=ABC';
 
 describe('the account actions', () => {

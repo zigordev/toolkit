@@ -1,3 +1,4 @@
+import { addressesIn, type FirstLanguage, languageName } from './language.ts';
 import type { Names } from './names.ts';
 import type { Pin } from './root.ts';
 
@@ -6,6 +7,7 @@ export interface Product {
   readonly description: string;
   readonly port: number;
   readonly phone: boolean;
+  readonly firstLanguage: FirstLanguage;
   readonly date: string;
   readonly from: Pin;
 }
@@ -46,7 +48,8 @@ To add one, use the \`write-decision-record\` skill, or copy [its template](../.
 `;
 }
 
-export function firstRecord({ names, description, port, phone, date, from }: Product): string {
+export function firstRecord(product: Product): string {
+  const { names, description, port, phone, firstLanguage, date, from } = product;
   const { name, shown } = names;
   const apps = phone
     ? 'It takes the API, the web app and the phone app.'
@@ -68,6 +71,7 @@ ${shown} is a new product of the zigordev platform. ${description}. Every produc
 
 - ${shown} is the public repo \`zigordev/${name}\`, made on ${date} by \`zigordev new-product\` from the template at v${from.release}, toolkit's commit ${from.commit.slice(0, 7)}.
 - ${apps}
+- ${languageName[firstLanguage]} is its first language: ${addressesIn(firstLanguage)}. Toolkit's [record 0115](${toolkit}/blob/main/docs/adr/0115-a-product-chooses-its-first-language.md) says what follows from that.
 - Its PostgreSQL listens on \`127.0.0.1:${port}\` on the laptop, a port that no other product uses.
 - Its pipeline has no Deploy job until ${shown} may be seen, as [How ${shown} reaches production](../cloud-first-deploy.md) says.
 
@@ -84,7 +88,7 @@ ${alternatives}`;
 }
 
 export function claudeFile(product: Product): string {
-  const { names, description, port, phone, date, from } = product;
+  const { names, description, port, phone, firstLanguage, date, from } = product;
   const { name, shown } = names;
   const phoneCommands = phone
     ? `- \`pnpm --dir apps/${name}-mobile run ios\`, or \`run android\`, builds the phone app and opens it on this Mac's simulator or emulator. \`run test:screens\` walks its screens with Maestro.\n`
@@ -118,6 +122,7 @@ ${noPhone}- The repo keeps the template's shape. A change that the template shou
 - The PostgreSQL of this product listens on \`127.0.0.1:${port}\` on the laptop. No other product uses that port.
 - Browser monitoring sends from every page to \`/rum\`. A new interaction joins \`apps/${name}-web/src/lib/interactions.ts\` in the pull request that records it.
 - A write that changes what a page shows sends its notice through \`notifyChange\` of \`@zigordev/live\`, inside the same transaction, as the notes repository does. The page that shows it takes the time before its first read and hands it to its live component as \`drawnAt\`, as the notes pages do.
+- ${languageName[firstLanguage]} is the first language: ${addressesIn(firstLanguage)}. The order of \`locales\` in \`apps/${name}-web/src/i18n/locales.ts\` decides it, and tests hold the code to that list. The README, the user manual and this file say it in words, which no test reads.
 - A text of the web app changes in every file of \`apps/${name}-web/messages/\` together. A commit that changes only files in a \`messages/\` folder may come from Fink, the translators' editor, and keeps its translator as author.
 - A shared file is changed in toolkit, never here. \`pnpm check\` fails while a copy differs.
 `;
