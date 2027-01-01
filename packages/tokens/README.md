@@ -10,7 +10,7 @@ A design token is one named design value, such as `--ds-color-accent-solid` or `
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `tokens.css`              | Every token as a CSS custom property, in the layer `ds.tokens`                                                                      |
 | `modes`                   | `['light', 'dark']`                                                                                                                 |
-| `products`                | `['gpool', 'trading-bot', 'cv']`, the products that wear their own colours                                                          |
+| `products`                | `['gpool', 'trading-bot', 'cv', 'kini']`, the products that wear their own colours                                                  |
 | `defaultTheme`            | `{ mode: 'dark' }`: dark, in the template's colours                                                                                 |
 | `themeAttributes`         | `{ mode: 'data-mode', product: 'data-product' }`, the attributes on the page's root that choose the mode and the colours            |
 | `@zigordev/tokens/native` | The same tokens as JavaScript values for React Native: `nativeTokens`, `nativeTheme({ mode, product })` and the type `NativeTokens` |
@@ -27,8 +27,9 @@ Every app shares one set of components, with the same type, spacing and corners:
 | gpool                    | Pine, a dark green-grey       | Mint                  |
 | trading-bot              | Plum, an aubergine grey       | Copper                |
 | cv                       | Graphite, a near-black grey   | Cobalt, a strong blue |
+| kini                     | Ash, a plain grey             | Scarlet, a strong red |
 
-Cobalt is the owner's choice of 2026-12-29 for the CV. It took the place of an ink without colour.
+Cobalt is the owner's choice of 2026-12-29 for the CV. It took the place of an ink without colour. Ash and scarlet are the owner's choice of 2026-12-15 for Kini, a product that is planned and not built yet.
 
 Without the tokens, each app would copy the values, and the copies would drift.
 
@@ -71,9 +72,9 @@ A drawing takes two more roles of the accent, and each mode points them at a ste
 - `--ds-color-accent-line` is a line on the page or on a card, such as an arrow, at 3:1 or more against both. In light it is step 11, because step 9 of a pale accent such as mint gets lost on a white page. In dark it is step 9.
 - `--ds-color-accent-solid-side` is the side of a solid shape that has a thickness, such as a layer of `LayerStack`. It is step 11 in light and step 7 in dark.
 
-So contrast holds by construction. Where an accent sits close to a status colour, that status colour moves for that product: gpool's success is a leaf green, and trading-bot's danger leans toward crimson. The generator does its colour maths itself, with no library, and makes November's colours exactly.
+So contrast holds by construction. Where an accent sits close to a status colour, that status colour moves for that product: gpool's success is a leaf green, trading-bot's danger leans toward crimson, and kini's danger is a raspberry, so an error there does not look like something a person chose. The generator does its colour maths itself, with no library, and makes November's colours exactly.
 
-In the dark, steps 1 to 7 of the backgrounds sit on a lighter curve than those of the accents and the states. A soft fill of an accent or a state shows there because of its colour. The CV's graphite starts lower on that curve than the other three, so its pages are closer to black.
+In the dark, steps 1 to 7 of the backgrounds sit on a lighter curve than those of the accents and the states. A soft fill of an accent or a state shows there because of its colour. The CV's graphite starts lower on that curve than the other four, so its pages are closer to black.
 
 Google decides the colours of its sign-in button, so they are the same in every product and follow the mode only: `--ds-color-google-bg`, `--ds-color-google-border` and `--ds-color-google-fg`. A test holds the three to the exact values of [Google's page](https://developers.google.com/identity/branding-guidelines). `--ds-color-google-bg-hover` is the fill under the mouse: the 8% veil that Google's own button tool lays over it, as one flat colour.
 

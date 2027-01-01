@@ -136,6 +136,7 @@ describe('the status colours', () => {
   it('move away from the accent of a product where they would look alike', () => {
     expect(palettes.gpool.status.success.seed.h).toBe(135);
     expect(palettes['trading-bot'].status.danger.seed.h).toBe(12);
+    expect(palettes.kini.status.danger.seed.h).toBe(350);
     expect(palettes.default.status.success.seed.h).toBe(155);
     expect(palettes.default.status.danger.seed.h).toBe(18);
   });

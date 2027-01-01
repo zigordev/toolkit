@@ -67,6 +67,14 @@
           {
             "$ref": "color/cv/palette-status.tokens.json"
           }
+        ],
+        "kini": [
+          {
+            "$ref": "color/kini/palette-brand.tokens.json"
+          },
+          {
+            "$ref": "color/kini/palette-status.tokens.json"
+          }
         ]
       },
       "default": "default"
