@@ -92,8 +92,23 @@ const feature: FastifyPluginAsyncZod = async (app) => {
   app.get('/failing', { ...open, schema: { hide: true } }, async () =>
     app.db.insert(things).values({ name: 'made by the service\0' })
   );
-  app.get('/failing/otherwise', { ...open, schema: { hide: true } }, async () =>
-    app.db.execute(sql`select ${'x'}::text::integer`)
+  app.get('/failing/half', { ...open, schema: { hide: true } }, async () =>
+    app.db.execute(sql`select ${JSON.stringify('😀'.slice(0, 1))}::jsonb`)
+  );
+  app.route({
+    method: ['GET', 'POST'],
+    url: '/failing/otherwise',
+    ...open,
+    schema: { hide: true },
+    handler: async () => app.db.execute(sql`select ${'x'}::text::integer`),
+  });
+  app.post('/failing/json', { ...open, schema: { hide: true } }, async () =>
+    app.db.execute(sql`select ${'{'}::jsonb`)
+  );
+  app.post('/failing/twice', { ...open, schema: { hide: true } }, async () =>
+    app.db.execute(
+      sql`do $$ begin raise unique_violation using detail = 'Key (name)=(surrogate) already exists.'; end $$`
+    )
   );
 };
 
@@ -132,6 +147,15 @@ function zeroByte(location: string, pointer: string) {
     pointer,
     code: 'zero_byte',
     detail: 'holds a zero byte (U+0000), which no text may hold',
+  };
+}
+
+function loneSurrogate(pointer: string) {
+  return {
+    in: 'body',
+    pointer,
+    code: 'lone_surrogate',
+    detail: 'holds half a character (a lone surrogate), which no text may hold',
   };
 }
 
@@ -239,11 +263,78 @@ describe('a zero byte in a request', () => {
   });
 });
 
+describe('half a character in a request', () => {
+  it.each([
+    ['the first half of an emoji', { name: 'a\ud83d' }, '/name'],
+    ['the second half of an emoji', { name: '\ude00b' }, '/name'],
+    ['both halves the wrong way round', { name: '\ude00\ud83d' }, '/name'],
+    ['half an emoji in an object inside', { name: 'a', owner: { name: '\ud83d' } }, '/owner/name'],
+    ['half an emoji in a list', { name: 'a', tags: ['b', 'c\ud83d'] }, '/tags/1'],
+    [
+      'half an emoji deep in free data',
+      { name: 'a', settings: { themes: [{ color: '\ud83dred' }] } },
+      '/settings/themes/0/color',
+    ],
+    [
+      'half an emoji in a name in free data',
+      { name: 'a', settings: { 'a\ud83d': 1 } },
+      '/settings/a\ud83d',
+    ],
+  ])('is refused as %s, and the answer names the field', async (_name, body, pointer) => {
+    const response = await send('/things', body);
+
+    const problem = expectProblem(response, { status: 400, code: 'request.invalid' });
+    expect(problem.params).toEqual({ errors: [loneSurrogate(pointer)] });
+  });
+
+  it('is refused in a body that is one text', async () => {
+    const response = await send('/title', '"a\\ud83d"');
+
+    const problem = expectProblem(response, { status: 400, code: 'request.invalid' });
+    expect(problem.params).toEqual({ errors: [loneSurrogate('')] });
+  });
+
+  it('is refused before a text column stores another text in its place', async () => {
+    const response = await send('/things', { name: 'cut\ud83d' });
+    const stored = await read(`/things?name=${encodeURIComponent('cut\ufffd')}`);
+
+    expectProblem(response, { status: 400, code: 'request.invalid' });
+    expect(stored.json()).toEqual([]);
+  });
+
+  it('is refused in a body that the route reads without a schema', async () => {
+    const response = await send('/unchecked/a', { data: { tags: ['b', 'c\ud83d'] } });
+
+    const problem = expectProblem(response, { status: 400, code: 'request.invalid' });
+    expect(problem.params).toEqual({ errors: [loneSurrogate('/data/tags/1')] });
+  });
+
+  it('is told apart from a zero byte, which counts first in a text that holds both', async () => {
+    const response = await send('/things', { name: '\ud83d', tags: ['\0', '\ud83d\0'] });
+
+    const problem = expectProblem(response, { status: 400, code: 'request.invalid' });
+    expect(problem.params).toEqual({
+      errors: [loneSurrogate('/name'), zeroByte('body', '/tags/0'), zeroByte('body', '/tags/1')],
+    });
+  });
+
+  it('never ends in a failure of the service', async () => {
+    logs.clear();
+
+    await send('/things', { name: 'a', settings: { color: '\ud83d' } });
+    await send('/unchecked/a', { data: '\ud83d' });
+
+    expect(logs.find('request.failed')).toEqual([]);
+  });
+});
+
 describe('every other answer', () => {
   it.each([
     ['the text \\u0000, spelled out', 'a\\u0000b'],
+    ['the text \\ud83d, spelled out', 'a\\ud83d'],
     ['other control characters', '\u0001\u0008\t\n\u001f\u007f\u0080'],
     ['the replacement character and an emoji', '\ufffd 😀 \u200d'],
+    ['emojis made of several characters', '👩‍👧 🇪🇸 👍🏽'],
   ])('stays for %s', async (_name, name) => {
     const response = await send('/things', { name, tags: [name], settings: { [name]: name } });
 
@@ -306,11 +397,26 @@ describe('every other answer', () => {
 
   it.each([
     ['the service itself made the zero byte', '/failing'],
+    ['the service itself cut an emoji in half', '/failing/half'],
+    ['the zero byte beside it is not what the database refused', '/failing/half?page=%00'],
     ['the database refused another value', '/failing/otherwise?page=%00'],
   ])('stays a 500 that the log explains when %s', async (_name, url) => {
     logs.clear();
 
     const response = await read(url);
+
+    expectProblem(response, { status: 500, code: 'server.error' });
+    expect(logs.find('request.failed')).toHaveLength(1);
+  });
+
+  it.each([
+    ['another value', '/failing/otherwise'],
+    ['JSON that the service wrote wrongly', '/failing/json'],
+    ['a second row with the name surrogate', '/failing/twice'],
+  ])('stays a 500 when the database refused %s beside half an emoji', async (_name, url) => {
+    logs.clear();
+
+    const response = await send(url, { name: 'a\ud83d' });
 
     expectProblem(response, { status: 500, code: 'server.error' });
     expect(logs.find('request.failed')).toHaveLength(1);
