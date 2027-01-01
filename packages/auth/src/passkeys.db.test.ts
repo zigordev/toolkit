@@ -8,6 +8,7 @@ import {
   registerVerified,
   startHarness,
 } from '../test/harness.ts';
+import { littleWork, measured } from '../test/work.ts';
 import {
   createSoftwarePasskey,
   type PasskeyCreationOptions,
@@ -111,6 +112,39 @@ describe('passkeys', () => {
 
     expect(response.statusCode).toBe(400);
     expect(browser.cookie('toolkit.session_token')).toBeUndefined();
+  });
+
+  it('refuses a passkey of a very long type with little work, and logs how it came there', async () => {
+    const options = await owner.get('/api/auth/passkey/generate-register-options');
+    const response = createSoftwarePasskey().register(
+      options.json() as PasskeyCreationOptions,
+      appUrl
+    );
+    const logged = harness.logs.length;
+
+    const { result, milliseconds } = await measured(() =>
+      owner.post('/api/auth/passkey/verify-registration', {
+        response: { ...response, type: 'a'.repeat(40_000) },
+      })
+    );
+
+    expect(result.statusCode).toBe(400);
+    expect(milliseconds).toBeLessThan(littleWork);
+    expect(harness.logs.slice(logged)).toEqual([
+      expect.objectContaining({
+        event: 'auth.library_error',
+        message: 'Failed to verify registration',
+        error: {
+          name: 'Error',
+          message: expect.stringMatching(
+            /^Unexpected credential type a+\[\d+ characters cut\]a+, expected "public-key"$/
+          ),
+          stack: expect.stringMatching(
+            /, expected "public-key"\n {4}at verifyRegistrationResponse /
+          ),
+        },
+      }),
+    ]);
   });
 
   it('needs a recent sign-in to add a passkey', async () => {

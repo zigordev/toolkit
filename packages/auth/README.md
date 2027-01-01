@@ -110,6 +110,13 @@ PostgreSQL stores no zero byte, the character U+0000, in a text, and takes nothi
 
 Events carry the user's id, a random UUID, and never an email, a name, an IP address or a user agent. The counters `auth.user.sign_ins` (`method`, `outcome`), `auth.user.sign_ups` (`method`) and `auth.email.sends` (`kind`, `outcome`) start at zero for every method the app turns on, and `auth.user.deletions` when deletion is on.
 
+Better Auth repeats parts of a request in its messages and errors, such as a callback address that it refuses, and a stranger can send one as long as a request may be, 1 MiB. So two things hold for every text that `src/library-logger.ts` logs:
+
+- Masking takes a few milliseconds, even for 1 MiB, so one long address does not hold up everybody else's requests.
+- A text longer than 8,192 characters is cut. It keeps its first and its last 4,096, with the number of the others between them, as in `[31858 characters cut]`. That is more than the library's own texts need, and an error keeps the calls that led to it, because they stand at the end. Email addresses are masked before the cut, so that no piece of one is left.
+
+`src/every-route.db.test.ts` also sends a long text in every field that Better Auth's routes declare. It fails when a route works on one for more than half a second, or writes it into the log whole.
+
 ## How to use it
 
 Add the package and its peers:

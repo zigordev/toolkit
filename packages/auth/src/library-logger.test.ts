@@ -1,6 +1,7 @@
 import { createLogger } from '@zigordev/otel';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
+import { littleWork, measured } from '../test/work.ts';
 import { libraryLogger, maskEmails, maskedError } from './library-logger.ts';
 
 function setup() {
@@ -25,6 +26,28 @@ describe('maskEmails', () => {
     expect(maskEmails('Invalid origin: https://evil.example.net')).toBe(
       'Invalid origin: https://evil.example.net'
     );
+  });
+
+  it.each([
+    ['x@ada@example.com', 'x@[email]'],
+    ['ada@example.com@x', '[email]@x'],
+    ['https://x.dev/?to=ada@example.com&from=a', 'https:[email]'],
+    ['ada@example', 'ada@example'],
+    ['ada@example.', 'ada@example.'],
+    ['ada @example.com', 'ada @example.com'],
+    ['Ñandú@例え.jp\u00a0and the rest', '[email]\u00a0and the rest'],
+  ])('reads %s as %s', (text, masked) => {
+    expect(maskEmails(text)).toBe(masked);
+  });
+
+  it.each([
+    ['a long address', `https://evil.example/${'a/b.c-d_e+f%41?é=~&'.repeat(4000)}`],
+    ['a long name before an @', `${'a'.repeat(80_000)}@`],
+    ['a long host without a dot', `ada@${'a'.repeat(80_000)}`],
+  ])('reads %s with little work', async (_shape, text) => {
+    const { milliseconds } = await measured(() => maskEmails(text));
+
+    expect(milliseconds).toBeLessThan(littleWork);
   });
 });
 
@@ -63,10 +86,31 @@ describe('maskedError', () => {
     expect(maskedError(error)).toEqual({ name: 'Error', message: 'no stack' });
   });
 
-  it('describes a thrown value that is not an Error', () => {
+  it('describes a thrown value that is not an Error, and cuts it when it is long', () => {
     expect(maskedError('failed for ada@example.com')).toEqual({
       name: 'Error',
       message: 'failed for [email]',
+    });
+    expect(maskedError('a'.repeat(8292)).message).toMatch(/^a{4096}\[100 characters cut\]a{4096}$/);
+  });
+
+  it('cuts a long message, and keeps the calls that led to the error', () => {
+    const masked = maskedError(new Error(`Unexpected type ${'a'.repeat(40_000)}`));
+
+    expect(masked.message).toMatch(/^Unexpected type a+\[31824 characters cut\]a+$/);
+    expect(masked.stack).toMatch(
+      /^Error: Unexpected type a+\[\d+ characters cut\]a+\n {4}at .*library-logger\.test\.ts/
+    );
+    expect(masked.stack?.length).toBeLessThan(8300);
+  });
+
+  it('keeps an error of ordinary length whole', () => {
+    const error = new Error(`Failed query: select ${'"a_column", '.repeat(100)}"id" from "users"`);
+
+    expect(maskedError(error)).toEqual({
+      name: 'Error',
+      message: error.message,
+      stack: maskEmails(error.stack ?? ''),
     });
   });
 });
@@ -96,5 +140,41 @@ describe('libraryLogger', () => {
       error: { message: 'dup [email]' },
     });
     expect(JSON.stringify(records)).not.toMatch(/ada@example\.com/);
+  });
+
+  it('keeps the beginning and the end of a long message', () => {
+    const { records, log } = setup();
+
+    log.log('error', `Invalid callbackURL: https://evil.example/${'a'.repeat(40_000)}/the-end`);
+    log.log('error', 'b'.repeat(8192));
+
+    expect(records[0]?.message).toMatch(
+      /^Invalid callbackURL: https:\/\/evil\.example\/a+\[31858 characters cut\]a+\/the-end$/
+    );
+    expect(records[1]?.message).toBe('b'.repeat(8192));
+  });
+
+  it('masks an address before it cuts, so no piece of one is left', () => {
+    const { records, log } = setup();
+    const addresses = 'ada@example.com '.repeat(2000);
+
+    for (let moved = 0; moved < 16; moved += 1) {
+      log.log('error', `${'-'.repeat(moved)} ${addresses}`);
+    }
+
+    expect(records).toHaveLength(16);
+    for (const { message } of records) {
+      expect(message).toMatch(/characters cut/);
+      expect(message).not.toMatch(/ada|example/);
+    }
+  });
+
+  it('leaves no half of an emoji where it cuts', () => {
+    const { records, log } = setup();
+
+    log.log('error', '\u{1f600}'.repeat(10_000));
+    log.log('error', `a${'\u{1f600}'.repeat(10_000)}`);
+
+    expect(records.map(({ message }) => (message as string).isWellFormed())).toEqual([true, true]);
   });
 });

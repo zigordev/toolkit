@@ -10,6 +10,7 @@ import {
   startHarness,
   strongPassword,
 } from '../test/harness.ts';
+import { littleWork, measured } from '../test/work.ts';
 import { createSoftwarePasskey, type PasskeyCreationOptions } from './testing.ts';
 
 interface Route {
@@ -32,6 +33,15 @@ interface Schema {
 }
 
 type Values = Readonly<Record<string, unknown>>;
+
+interface Answer {
+  readonly place: string;
+  readonly signedIn: boolean;
+  readonly status: number;
+  readonly body: string;
+  readonly milliseconds: number;
+  readonly longestLine: number;
+}
 
 const readUndeclared: Readonly<Record<string, readonly string[][]>> = {
   '/update-user': [
@@ -56,16 +66,16 @@ function textsOf(schema: Schema, place: readonly string[] = []): string[][] {
   ];
 }
 
-function withZeroByte(value: unknown, [name, ...rest]: readonly string[]): unknown {
+function withText(text: string, value: unknown, [name, ...rest]: readonly string[]): unknown {
   if (name === undefined) {
-    return 'a\0b';
+    return text;
   }
   return name === '0'
-    ? [withZeroByte(undefined, rest)]
-    : { ...(value as Values), [name]: withZeroByte((value as Values | undefined)?.[name], rest) };
+    ? [withText(text, undefined, rest)]
+    : { ...(value as Values), [name]: withText(text, (value as Values | undefined)?.[name], rest) };
 }
 
-function brokenRequestsTo({ path, options }: Route, usual: Values) {
+function requestsWith(text: string, { path, options }: Route, usual: Values) {
   const [method = ''] = [options.method].flat() as string[];
   const parts = { body: schemaOf(options.body), query: schemaOf(options.query) };
   const needed = Object.fromEntries(
@@ -76,7 +86,7 @@ function brokenRequestsTo({ path, options }: Route, usual: Values) {
   );
   const places = [...textsOf({ properties: parts }), ...(readUndeclared[path] ?? [])];
   return places.map((place) => {
-    const { body, query } = withZeroByte(needed, place) as Record<'body' | 'query', Values>;
+    const { body, query } = withText(text, needed, place) as Record<'body' | 'query', Values>;
     const search = new URLSearchParams(query as Record<string, string>);
     return {
       place: `${method} ${path} ${place.join('.')}`,
@@ -95,6 +105,31 @@ let usual: Values;
 
 async function signInAgain(): Promise<void> {
   await harness.query('insert into sessions table kept_sessions on conflict do nothing');
+}
+
+async function answersTo(text: string): Promise<Answer[]> {
+  const endpoints = Object.values(harness.auth.betterAuth.api) as unknown as readonly Route[];
+  const routes = endpoints.filter(({ path }) => path !== undefined);
+  const answers: Answer[] = [];
+  for (const { place, send } of routes.flatMap((route) => requestsWith(text, route, usual))) {
+    for (const cookies of [[], signedInCookies]) {
+      const phone = new PhoneApp(harness.app);
+      phone.store(cookies);
+      await signInAgain();
+      const logged = harness.logs.length;
+      const { result, milliseconds } = await measured(() => send(phone));
+      const lines = harness.logs.slice(logged).map((line) => JSON.stringify(line).length);
+      answers.push({
+        place,
+        signedIn: cookies.length > 0,
+        status: result.statusCode,
+        body: result.body,
+        milliseconds,
+        longestLine: Math.max(0, ...lines),
+      });
+    }
+  }
+  return answers;
 }
 
 beforeAll(async () => {
@@ -131,19 +166,7 @@ afterAll(async () => {
 
 describe('a zero byte in any text that a route of sign-in declares', () => {
   it('is never a failure of the service, for a stranger and for a signed-in user', async () => {
-    const endpoints = Object.values(harness.auth.betterAuth.api) as unknown as readonly Route[];
-    const routes = endpoints.filter(({ path }) => path !== undefined);
-    const answers: { place: string; signedIn: boolean; status: number; body: string }[] = [];
-
-    for (const { place, send } of routes.flatMap((route) => brokenRequestsTo(route, usual))) {
-      for (const cookies of [[], signedInCookies]) {
-        const phone = new PhoneApp(harness.app);
-        phone.store(cookies);
-        await signInAgain();
-        const { statusCode: status, body } = await send(phone);
-        answers.push({ place, signedIn: cookies.length > 0, status, body });
-      }
-    }
+    const answers = await answersTo('a\0b');
 
     const failures = answers.filter(({ status }) => status >= 500);
     const signedOut = answers.filter(
@@ -165,6 +188,28 @@ describe('a zero byte in any text that a route of sign-in declares', () => {
         'POST /revoke-session body.token',
         'POST /update-user body.image',
         'POST /update-user body.name',
+      ])
+    );
+  });
+});
+
+describe('a long text in any field that a route of sign-in declares', () => {
+  it('takes little work and leaves a short line in the log, for a stranger too', async () => {
+    const answers = await answersTo('a'.repeat(40_000));
+
+    const slow = answers.filter(({ milliseconds }) => milliseconds > littleWork);
+    const long = answers.filter(({ longestLine }) => longestLine > 10_000);
+    const refused = answers.filter(({ body }) => body.includes('"INVALID_CALLBACK_URL"'));
+    expect(slow).toEqual([]);
+    expect(long).toEqual([]);
+    expect(refused.filter(({ signedIn }) => !signedIn).map(({ place }) => place)).toEqual(
+      expect.arrayContaining([
+        'GET /reset-password/:token query.callbackURL',
+        'GET /verify-email query.callbackURL',
+        'POST /sign-in/email body.callbackURL',
+        'POST /sign-in/social body.callbackURL',
+        'POST /sign-out body.callbackURL',
+        'POST /sign-up/email body.callbackURL',
       ])
     );
   });
