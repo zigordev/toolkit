@@ -1,4 +1,4 @@
-import { SpanKind } from '@opentelemetry/api';
+import { type Span, SpanKind, type SpanOptions, SpanStatusCode } from '@opentelemetry/api';
 import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
@@ -97,23 +97,99 @@ describe('removePersonalData', () => {
 });
 
 describe('privacySpanProcessor', () => {
-  it('cleans a span before the next processor exports it', async () => {
+  async function exported(use: (span: Span) => void, options: SpanOptions = {}) {
     const exporter = new InMemorySpanExporter();
     const provider = new TracerProvider({
       spanProcessors: [privacySpanProcessor, new SimpleSpanProcessor({ exporter })],
     });
-    const span = provider.getTracer('test').startSpan('GET /v1/users', {
+    const span = provider.getTracer('test').startSpan('GET /v1/users', options);
+    use(span);
+    span.end();
+    await provider.forceFlush();
+    const [finished] = exporter.getFinishedSpans().map(({ attributes, status, events }) => ({
+      attributes,
+      status,
+      events: events.map(({ name, attributes: details }) => ({ name, attributes: details })),
+    }));
+    await provider.shutdown();
+    return finished;
+  }
+
+  it('cleans a span before the next processor exports it', async () => {
+    const span = await exported((open) => open.setAttribute('url.query', 'email=ada@example.com'), {
       kind: SpanKind.SERVER,
       attributes: { 'client.address': '203.0.113.9', 'url.path': '/v1/users' },
     });
-    span.setAttribute('url.query', 'email=ada@example.com');
 
-    span.end();
-    await provider.forceFlush();
+    expect(span?.attributes).toEqual({ 'url.path': '/v1/users' });
+  });
 
-    expect(exporter.getFinishedSpans().map((finished) => finished.attributes)).toEqual([
-      { 'url.path': '/v1/users' },
+  it('redacts the values of a failed query, in the status and in the recorded error', async () => {
+    const failure = new Error('Failed query: select $1\nparams: ada@example.com');
+
+    const span = await exported((open) => {
+      open.recordException(failure);
+      open.setStatus({ code: SpanStatusCode.ERROR, message: failure.message });
+    });
+
+    expect(JSON.stringify(span)).not.toContain('ada@example.com');
+    expect(span?.status).toEqual({
+      code: SpanStatusCode.ERROR,
+      message: 'Failed query: select $1\nparams: [redacted]',
+    });
+    expect(span?.events).toEqual([
+      {
+        name: 'exception',
+        attributes: {
+          'exception.type': 'Error',
+          'exception.message': 'Failed query: select $1\nparams: [redacted]',
+          'exception.stacktrace': expect.stringMatching(
+            /^Error: Failed query: select \$1\nparams: \[redacted\]\n {4}at /
+          ),
+        },
+      },
     ]);
-    await provider.shutdown();
+  });
+
+  it('leaves out the stack of a failed query when it holds more than the message', async () => {
+    const failure = new Error('Failed query: select $1\nparams: ada@example.com');
+    failure.stack = `Error: an older text on ada@example.com\n    at somewhere`;
+
+    const span = await exported((open) => open.recordException(failure));
+
+    expect(span?.events[0]?.attributes).toEqual({
+      'exception.type': 'Error',
+      'exception.message': 'Failed query: select $1\nparams: [redacted]',
+    });
+  });
+
+  it('leaves every other error, status and event as it is', async () => {
+    const failure = new TypeError('boom');
+
+    const span = await exported((open) => {
+      open.recordException(failure);
+      open.recordException('said in words');
+      open.addEvent('retried', { times: 2 });
+      open.addEvent('gave up');
+      open.setStatus({ code: SpanStatusCode.ERROR, message: 'boom' });
+    });
+
+    expect(span).toEqual({
+      attributes: {},
+      status: { code: SpanStatusCode.ERROR, message: 'boom' },
+      events: [
+        {
+          name: 'exception',
+          attributes: {
+            'exception.type': 'TypeError',
+            'exception.message': 'boom',
+            'exception.stacktrace': failure.stack,
+          },
+        },
+        { name: 'exception', attributes: { 'exception.message': 'said in words' } },
+        { name: 'retried', attributes: { times: 2 } },
+        { name: 'gave up', attributes: undefined },
+      ],
+    });
   });
 });

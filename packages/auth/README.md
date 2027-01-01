@@ -110,6 +110,15 @@ PostgreSQL stores no zero byte, the character U+0000, in a text, and takes nothi
 
 Events carry the user's id, a random UUID, and never an email, a name, an IP address or a user agent. The counters `auth.user.sign_ins` (`method`, `outcome`), `auth.user.sign_ups` (`method`) and `auth.email.sends` (`kind`, `outcome`) start at zero for every method the app turns on, and `auth.user.deletions` when deletion is on.
 
+A route that fails, as when a table is away, answers an empty 500 and leaves one `auth.library_error` line, with the error's name, message and stack. Nothing else reaches the output. Better Auth on its own would print the error a second time, with the failed query's values in it: an email address, a password's hash, a session's token. So `src/route-failures.ts` has the library throw the error (`onAPIError.throw`), logs it and gives the answer that the library would have given. Two kinds of failure do not pass through it:
+
+- When Better Auth answers a failure by itself, such as `FAILED_TO_GET_SESSION`, its own code has logged it, through the same logger.
+- A failure before the route, such as the database's while it counts the requests for the rate limit, goes on to the app. Fastify logs it as `request.failed` and answers it in its own form.
+
+Better Auth also records the error on its spans, and an app that reads the session inside Next.js has Next.js print it. [`@zigordev/otel`](../otel/README.md#the-rules-it-keeps) takes the values out of both, in every service that starts with `--import @zigordev/otel/register`, as the template's containers do.
+
+`src/every-route.db.test.ts` takes each table away in turn and calls every route. It fails when a failure has no line, when a line holds a value of the request, or when anything is printed beside the lines. `src/route-failures.e2e.db.test.ts` starts a service the way a container does, and looks for the same in its two outputs and in its traces.
+
 Better Auth repeats parts of a request in its messages and errors, such as a callback address that it refuses, and a stranger can send one as long as a request may be, 1 MiB. So two things hold for every text that `src/library-logger.ts` logs:
 
 - Masking takes a few milliseconds, even for 1 MiB, so one long address does not hold up everybody else's requests.

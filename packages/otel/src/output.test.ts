@@ -99,6 +99,33 @@ describe('captureOutput', () => {
     expect(record?.message).toMatch(/^Error: boom\n {4}at /);
   });
 
+  it.each([
+    ['alone', (failure: Error) => failure],
+    ['as the cause of another error', (cause: Error) => new Error('No session', { cause })],
+    ['among the errors of an AggregateError', (failure: Error) => new AggregateError([failure])],
+    ['in a field of an object', (error: Error) => ({ error })],
+    ['in a list', (failure: Error) => [failure]],
+    ['by its message, in an object', ({ message }: Error) => ({ message })],
+    ['by its message, as JSON', ({ message }: Error) => JSON.stringify({ message })],
+  ])('redacts the values of a failed query that a library prints %s', (_place, holding) => {
+    const { logger, output } = setup();
+    restore = captureOutput(logger);
+    const cause = Object.assign(new Error('duplicate key'), { detail: 'Key (name)=(Ada) exists.' });
+    const failure = Object.assign(new Error('Failed query: select $1\nparams: Ada', { cause }), {
+      query: 'select $1',
+      params: ['Ada'],
+    });
+
+    printer.error('Could not answer', holding(failure));
+
+    const [record] = records(output);
+    expect(output.lines).toHaveLength(1);
+    expect(output.lines[0]).not.toContain('Ada');
+    expect(record?.message).toMatch(
+      /^Could not answer .*Failed query: select \$1.+params: \[redacted\]$/s
+    );
+  });
+
   it('writes a trace with the stack of the caller, at the level debug', () => {
     const { logger, output } = setup();
     restore = captureOutput(logger);

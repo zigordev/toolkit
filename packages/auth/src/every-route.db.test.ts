@@ -1,6 +1,8 @@
 import { useTestDatabase } from '@zigordev/test/postgres';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { getTableName } from 'drizzle-orm';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod';
+import { watchConsole } from '../test/console.ts';
 import {
   appUrl,
   Browser,
@@ -9,8 +11,10 @@ import {
   registerVerified,
   startHarness,
   strongPassword,
+  whileAway,
 } from '../test/harness.ts';
 import { littleWork, measured } from '../test/work.ts';
+import { authTables } from './drizzle.ts';
 import { createSoftwarePasskey, type PasskeyCreationOptions } from './testing.ts';
 
 interface Route {
@@ -41,6 +45,11 @@ interface Answer {
   readonly body: string;
   readonly milliseconds: number;
   readonly longestLine: number;
+}
+
+interface Failure {
+  readonly route: string;
+  readonly events: readonly unknown[];
 }
 
 const readUndeclared: Readonly<Record<string, readonly string[][]>> = {
@@ -75,7 +84,7 @@ function withText(text: string, value: unknown, [name, ...rest]: readonly string
     : { ...(value as Values), [name]: withText(text, (value as Values | undefined)?.[name], rest) };
 }
 
-function requestsWith(text: string, { path, options }: Route, usual: Values) {
+function requestTo({ path, options }: Route, usual: Values) {
   const [method = ''] = [options.method].flat() as string[];
   const parts = { body: schemaOf(options.body), query: schemaOf(options.query) };
   const needed = Object.fromEntries(
@@ -84,18 +93,27 @@ function requestsWith(text: string, { path, options }: Route, usual: Values) {
       Object.fromEntries(required.map((name) => [name, usual[name] ?? 'abc'])),
     ])
   );
-  const places = [...textsOf({ properties: parts }), ...(readUndeclared[path] ?? [])];
-  return places.map((place) => {
-    const { body, query } = withText(text, needed, place) as Record<'body' | 'query', Values>;
-    const search = new URLSearchParams(query as Record<string, string>);
-    return {
-      place: `${method} ${path} ${place.join('.')}`,
-      send: (browser: Browser) =>
-        method === 'GET'
-          ? browser.get(`/api/auth${path}?${search}`)
-          : browser.post(`/api/auth${path}?${search}`, body),
-    };
-  });
+  return {
+    route: `${method} ${path}`,
+    parts,
+    needed,
+    async send(browser: Browser, sent: unknown) {
+      const { body, query } = sent as Record<'body' | 'query', Values>;
+      const search = new URLSearchParams(query as Record<string, string>);
+      return method === 'GET'
+        ? browser.get(`/api/auth${path}?${search}`)
+        : browser.post(`/api/auth${path}?${search}`, body);
+    },
+  };
+}
+
+function requestsWith(text: string, route: Route, usual: Values) {
+  const request = requestTo(route, usual);
+  const places = [...textsOf({ properties: request.parts }), ...(readUndeclared[route.path] ?? [])];
+  return places.map((place) => ({
+    place: `${request.route} ${place.join('.')}`,
+    send: (browser: Browser) => request.send(browser, withText(text, request.needed, place)),
+  }));
 }
 
 const database = useTestDatabase();
@@ -107,11 +125,15 @@ async function signInAgain(): Promise<void> {
   await harness.query('insert into sessions table kept_sessions on conflict do nothing');
 }
 
-async function answersTo(text: string): Promise<Answer[]> {
+function everyRoute(): Route[] {
   const endpoints = Object.values(harness.auth.betterAuth.api) as unknown as readonly Route[];
-  const routes = endpoints.filter(({ path }) => path !== undefined);
+  return endpoints.filter(({ path }) => path !== undefined);
+}
+
+async function answersTo(text: string): Promise<Answer[]> {
   const answers: Answer[] = [];
-  for (const { place, send } of routes.flatMap((route) => requestsWith(text, route, usual))) {
+  const requests = everyRoute().flatMap((route) => requestsWith(text, route, usual));
+  for (const { place, send } of requests) {
     for (const cookies of [[], signedInCookies]) {
       const phone = new PhoneApp(harness.app);
       phone.store(cookies);
@@ -130,6 +152,27 @@ async function answersTo(text: string): Promise<Answer[]> {
     }
   }
   return answers;
+}
+
+async function failuresWithout(table: string): Promise<Failure[]> {
+  const failures: Failure[] = [];
+  for (const request of everyRoute().map((route) => requestTo(route, usual))) {
+    for (const cookies of [[], signedInCookies]) {
+      const browser = new Browser(harness.app);
+      browser.store(cookies);
+      if (table !== 'sessions') {
+        await signInAgain();
+      }
+      const logged = harness.logs.length;
+      const { statusCode } = await request.send(browser, request.needed);
+      await harness.auth.settle();
+      if (statusCode >= 500) {
+        const events = harness.logs.slice(logged).map(({ event }) => event);
+        failures.push({ route: request.route, events });
+      }
+    }
+  }
+  return failures;
 }
 
 beforeAll(async () => {
@@ -213,4 +256,29 @@ describe('a long text in any field that a route of sign-in declares', () => {
       ])
     );
   });
+});
+
+describe('a table that is away, under every route of sign-in', () => {
+  const personal = /ada@example\.com|grace@example\.com|10\.\d+\.\d+\.\d+|params: (?!\[redacted\])/;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each(Object.values(authTables).map((table) => getTableName(table)))(
+    'is told by the lines of our logger alone, with no value of the request: %s',
+    async (table) => {
+      const printed = watchConsole();
+      const logged = harness.logs.length;
+
+      const failures = await whileAway(harness, table, () => failuresWithout(table));
+
+      const told = table === 'rate_limits' ? 'request.failed' : 'auth.library_error';
+      const lines = harness.logs.slice(logged).map((line) => JSON.stringify(line));
+      expect(failures).not.toEqual([]);
+      expect(failures.filter(({ events }) => !events.includes(told))).toEqual([]);
+      expect(printed).toEqual([]);
+      expect(lines.filter((line) => personal.test(line))).toEqual([]);
+    }
+  );
 });

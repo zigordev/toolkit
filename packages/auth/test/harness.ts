@@ -136,6 +136,19 @@ export async function startHarness(options: HarnessOptions): Promise<Harness> {
   };
 }
 
+export async function whileAway<T>(
+  { query }: Harness,
+  table: string,
+  work: () => Promise<T>
+): Promise<T> {
+  await query(`alter table ${table} rename to away`);
+  try {
+    return await work();
+  } finally {
+    await query(`alter table away rename to ${table}`);
+  }
+}
+
 function setCookies(response: LightMyRequestResponse): string[] {
   const header = response.headers['set-cookie'];
   if (header === undefined) {
