@@ -83,6 +83,8 @@ export async function startPostgres(options: StartPostgresOptions = {}): Promise
       'synchronous_commit=off',
       '-c',
       'full_page_writes=off',
+      '-c',
+      'max_connections=500',
     ])
     .start();
   const templateUrl = container.getConnectionUri();

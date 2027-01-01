@@ -153,6 +153,24 @@ describe('postgresGlobalSetup', () => {
 });
 
 describe('startPostgres', () => {
+  it('has room for the connections of many test files at once', async () => {
+    const clients = Array.from(
+      { length: 250 },
+      () => new pg.Client({ connectionString: database.url })
+    );
+    try {
+      await Promise.all(clients.map((client) => client.connect()));
+
+      const [row] = await query<{ open: number }>(
+        database.url,
+        'SELECT count(*)::int AS open FROM pg_stat_activity WHERE datname = current_database()'
+      );
+      expect(row?.open).toBeGreaterThan(clients.length);
+    } finally {
+      await Promise.all(clients.map((client) => client.end()));
+    }
+  });
+
   it('closes what prepare left open, so copies never wait on it', async () => {
     let leftOpen: pg.Client | undefined;
     const server = await startPostgres({
