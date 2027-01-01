@@ -75,13 +75,16 @@ function textsOf(schema: Schema, place: readonly string[] = []): string[][] {
   ];
 }
 
-function withText(text: string, value: unknown, [name, ...rest]: readonly string[]): unknown {
+function withValue(given: unknown, value: unknown, [name, ...rest]: readonly string[]): unknown {
   if (name === undefined) {
-    return text;
+    return given;
   }
   return name === '0'
-    ? [withText(text, undefined, rest)]
-    : { ...(value as Values), [name]: withText(text, (value as Values | undefined)?.[name], rest) };
+    ? [withValue(given, undefined, rest)]
+    : {
+        ...(value as Values),
+        [name]: withValue(given, (value as Values | undefined)?.[name], rest),
+      };
 }
 
 function requestTo({ path, options }: Route, usual: Values) {
@@ -107,12 +110,12 @@ function requestTo({ path, options }: Route, usual: Values) {
   };
 }
 
-function requestsWith(text: string, route: Route, usual: Values) {
+function requestsWith(given: unknown, route: Route, usual: Values) {
   const request = requestTo(route, usual);
   const places = [...textsOf({ properties: request.parts }), ...(readUndeclared[route.path] ?? [])];
   return places.map((place) => ({
     place: `${request.route} ${place.join('.')}`,
-    send: (browser: Browser) => request.send(browser, withText(text, request.needed, place)),
+    send: (browser: Browser) => request.send(browser, withValue(given, request.needed, place)),
   }));
 }
 
@@ -130,9 +133,9 @@ function everyRoute(): Route[] {
   return endpoints.filter(({ path }) => path !== undefined);
 }
 
-async function answersTo(text: string): Promise<Answer[]> {
+async function answersTo(given: unknown): Promise<Answer[]> {
   const answers: Answer[] = [];
-  const requests = everyRoute().flatMap((route) => requestsWith(text, route, usual));
+  const requests = everyRoute().flatMap((route) => requestsWith(given, route, usual));
   for (const { place, send } of requests) {
     for (const cookies of [[], signedInCookies]) {
       const phone = new PhoneApp(harness.app);
@@ -233,6 +236,17 @@ describe('a zero byte in any text that a route of sign-in declares', () => {
         'POST /update-user body.name',
       ])
     );
+  });
+});
+
+describe('any other broken value in any text that a route of sign-in declares', () => {
+  it.each([
+    ['a text that no header can hold', 'http://localhost:3000/\u65e5\ud83d\u0001'],
+    ['no text at all', null],
+  ])('is never a failure of the service: %s', async (_kind, value) => {
+    const answers = await answersTo(value);
+
+    expect(answers.filter(({ status }) => status >= 500)).toEqual([]);
   });
 });
 

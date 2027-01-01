@@ -97,13 +97,6 @@ describe('a zero byte in a request', () => {
     expect(response.json()).toEqual(zeroByteIn(field));
   });
 
-  it('gets a 400 inside a list, which names the field that holds the list', async () => {
-    const response = await send(owner, 'POST /update-user', { name: ['a', 'b\0'] });
-
-    expect(response.statusCode).toBe(400);
-    expect(response.json()).toEqual(zeroByteIn('body.name'));
-  });
-
   it('gets a 400 in the new name of a passkey, also when the route trims it first', async () => {
     const names = ['a\0b', ' a\0b '];
 
@@ -247,6 +240,118 @@ describe('a zero byte in a request', () => {
   });
 });
 
+describe('a name or an image that is no text', () => {
+  const others = [5, true, { a: 1 }, ['a']];
+  const stored = () => harness.query('select name, image from users order by email');
+
+  it.each<[string, unknown]>([
+    ['name', null],
+    ...others.map((value): [string, unknown] => ['name', value]),
+    ...others.map((value): [string, unknown] => ['image', value]),
+  ])('gets the 400 that a sign-up gets, and is not stored: %s as %j', async (field, value) => {
+    const before = await stored();
+
+    const signUp = await send(new Browser(harness.app), 'POST /sign-up/email', {
+      email: 'odd@example.com',
+      password: strongPassword,
+      name: 'Odd',
+      [field]: value,
+    });
+    const response = await send(owner, 'POST /update-user', { [field]: value });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual(signUp.json());
+    expect(response.json()).toMatchObject({ code: 'VALIDATION_ERROR' });
+    expect(await stored()).toEqual(before);
+  });
+
+  it('is named with its type, in both fields at once', async () => {
+    const response = await send(owner, 'POST /update-user', {
+      name: null,
+      image: 5,
+      theme: 'dark',
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      code: 'VALIDATION_ERROR',
+      message:
+        '[body.name] Invalid input: expected string, received null; ' +
+        '[body.image] Invalid input: expected string, received number',
+    });
+  });
+
+  it('does not keep the same request from renewing the session', async () => {
+    const hoursLeft = async () =>
+      (
+        await harness.query<{ hours: number }>(
+          'select (extract(epoch from max(expires_at) - now()) / 3600)::int as hours from sessions'
+        )
+      )[0]?.hours;
+    await harness.query("update sessions set expires_at = now() + interval '25 hours'");
+    const before = await hoursLeft();
+
+    const response = await send(owner, 'POST /update-user', { name: null });
+
+    expect(response.statusCode).toBe(400);
+    expect([before, await hoursLeft()]).toEqual([25, 7 * 24]);
+  });
+
+  it('is no failure of the service in the log', async () => {
+    const errors = await errorsDuring(() => send(owner, 'POST /update-user', { name: null }));
+
+    expect(errors).toEqual([]);
+  });
+});
+
+describe('half an emoji in the name that an authenticator app shows', () => {
+  function enable(issuer: string, password = strongPassword) {
+    const browser = new Browser(harness.app);
+    browser.store(owner.cookieHeader().split('; '));
+    return send(browser, 'POST /two-factor/enable', { password, issuer });
+  }
+  const secrets = () => harness.query<{ secret: string }>('select secret from two_factors');
+
+  it('gets a 400 that names it, and no secret is kept', async () => {
+    let response: LightMyRequestResponse | undefined;
+
+    const errors = await errorsDuring(async () => {
+      response = await enable('Pools \ud83d');
+    });
+
+    expect(response?.statusCode).toBe(400);
+    expect(response?.json()).toEqual({
+      code: 'VALIDATION_ERROR',
+      message: '[body.issuer] holds half a character (a lone surrogate), which no text may hold',
+    });
+    expect(await secrets()).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  it('gets the 400 as well while another secret waits for its first code, which stays', async () => {
+    const begun = await enable('Pools \u{1f600}');
+    const before = await secrets();
+
+    const response = await enable('Pools \ud83d');
+
+    expect(begun.statusCode).toBe(200);
+    expect((begun.json() as { totpURI: string }).totpURI).toContain('Pools%20%F0%9F%98%80');
+    expect(response.statusCode).toBe(400);
+    expect(before).toHaveLength(1);
+    expect(await secrets()).toEqual(before);
+  });
+
+  it('counts after a wrong password, and after two-factor that is already on', async () => {
+    const wrong = await enable('\ud83d', 'not the password at all');
+    await harness.query('update two_factors set verified = true');
+    const on = await enable('\ud83d');
+
+    expect([wrong.statusCode, on.statusCode]).toEqual([400, 400]);
+    expect(wrong.json()).toMatchObject({ code: 'INVALID_PASSWORD' });
+    expect(on.json()).toMatchObject({ code: 'TOTP_ALREADY_ENABLED' });
+  });
+});
+
 describe('an id that is not a uuid', () => {
   const requests = [
     ['POST /passkey/update-passkey', { name: 'Phone' }],
@@ -303,6 +408,9 @@ describe('every other answer', () => {
     ['POST /passkey/delete-passkey', { id: '\0' }],
     ['POST /passkey/delete-passkey', { id: 'abc' }],
     ['POST /passkey/verify-registration', { response: {}, name: '\0' }],
+    ['POST /update-user', { name: null }],
+    ['POST /update-user', { image: { a: 1 } }],
+    ['POST /two-factor/enable', { password: strongPassword, issuer: '\ud83d' }],
   ])('stays for a stranger, who learns nothing from %s with %j', async (request, body) => {
     const response = await send(new Browser(harness.app), request, body);
 
@@ -343,6 +451,20 @@ describe('every other answer', () => {
       'nobody may set this field',
       'POST /update-user',
       { name: '\0', twoFactorEnabled: true },
+      400,
+      'FIELD_NOT_ALLOWED',
+    ],
+    [
+      'the email cannot change here, whatever the name is',
+      'POST /update-user',
+      { name: null, email: 'grace@example.com' },
+      400,
+      'EMAIL_CAN_NOT_BE_UPDATED',
+    ],
+    [
+      'nobody may set this field, whatever the name is',
+      'POST /update-user',
+      { name: null, twoFactorEnabled: true },
       400,
       'FIELD_NOT_ALLOWED',
     ],
@@ -408,6 +530,25 @@ describe('every other answer', () => {
 
     expect(response.statusCode).toBe(403);
     expect(response.json()).toMatchObject({ code: 'SESSION_NOT_FRESH' });
+  });
+
+  it.each([
+    { name: '', image: '/ada.png' },
+    { name: 'Ada', image: null },
+  ])('stays for a name and an image that are stored as they come: %j', async (fields) => {
+    const response = await send(owner, 'POST /update-user', fields);
+
+    expect(response.statusCode).toBe(200);
+    expect(
+      await harness.query(`select name, image from users where email = 'ada@example.com'`)
+    ).toEqual([fields]);
+  });
+
+  it('stays for a request that names no field of the account', async () => {
+    const response = await send(owner, 'POST /update-user', {});
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({ message: 'No fields to update' });
   });
 
   it('stays for a zero byte that no route reads', async () => {

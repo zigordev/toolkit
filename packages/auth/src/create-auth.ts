@@ -21,6 +21,7 @@ import { authEventHooks } from './events.ts';
 import { googleStandIn } from './google.ts';
 import { libraryLogger } from './library-logger.ts';
 import { requestFaults } from './request-faults.ts';
+import { returnAddresses } from './return-addresses.ts';
 import { routeFailures } from './route-failures.ts';
 import { type AuthSession, parseSession } from './session.ts';
 import { createAuthTelemetry } from './telemetry.ts';
@@ -275,6 +276,7 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
     databaseHooks: events.databaseHooks,
     plugins: [
       faults.plugin,
+      returnAddresses(),
       ...(nativeOrigins.length === 0 ? [] : [appOrigin()]),
       ...(nativeOrigins.length === 0 || !google ? [] : [appSignIn(nativeOrigins)]),
       ...(passkeys
