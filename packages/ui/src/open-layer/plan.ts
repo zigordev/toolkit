@@ -14,7 +14,6 @@ import {
   passes,
   type Way,
 } from '../flow-map/geometry.ts';
-import { type Slab, seen } from '../internal/isometry.ts';
 
 export interface Island {
   readonly name: string;
@@ -37,20 +36,24 @@ export interface PlanTexts {
 
 type Leg = readonly [from: Point, to: Point];
 
-export const pieceHeight = 15;
+export const front = 6;
+export const signRoom = front + 11;
 
 const mostRows = 4;
-const letter = 9.1;
 const signIndent = 2;
 const besideTheMiddle = 8;
 const roundCorner = 14;
-const pen = { corner: 11, head: { length: 8, width: 5 }, room: 3 } as const;
+const pen: Pen = { corner: 11, head: { length: 7, width: 5 }, room: 4 };
+
+function lengthOf(name: string): number {
+  return 12 + 7.2 * name.length;
+}
 
 export function signBoxOf({ name, box, signAt }: Island): Box {
   return {
     x: signAt - 6,
-    y: box.y + box.height - 32,
-    width: name.length * letter + 12,
+    y: box.y + box.height - signRoom - 18,
+    width: lengthOf(name) + 12,
     height: 26,
   };
 }
@@ -65,7 +68,7 @@ function islandOf(grid: Grid, { box, pieces }: Frame, name: string, ways: readon
   const [first = box.x] = indented;
   const [best = at(first)] = [
     first,
-    ...[...indented, ...beside].filter((x) => x + name.length * letter < box.x + box.width - 6),
+    ...[...indented, ...beside].filter((x) => x + lengthOf(name) < box.x + box.width - 6),
   ]
     .map(at)
     .sort((a, b) => crossed(a) - crossed(b));
@@ -148,27 +151,7 @@ export function planOf({ pieces, places, rows, flows }: PlanTexts): Plan {
   };
 }
 
-export function slabOf(box: Box, { width }: Grid, corner: number, level: number): Slab {
-  return {
-    x: box.y,
-    y: width - box.x - box.width,
-    width: box.height,
-    depth: box.width,
-    corner,
-    level,
-  };
-}
-
-export function depthOf({ x, y }: Box): number {
-  return y - x;
-}
-
-export function penFor(way: Way, { width }: Grid): Pen {
+export function penFor(way: Way): Pen {
   const [before, end] = endOf(way);
-  const behind = end[1] > before[1] || end[0] < before[0];
-  return {
-    ...pen,
-    room: behind ? pen.room + pieceHeight : pen.room,
-    spot: ([x, y]) => seen(y, width - x),
-  };
+  return end[1] < before[1] ? { ...pen, room: pen.room + front } : pen;
 }

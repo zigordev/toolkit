@@ -30,8 +30,7 @@
   .ds-open-layer__ground,
   .ds-open-layer__ground-side {
     stroke: var(--ds-color-fg-default);
-    stroke-width: 1.3;
-    stroke-linejoin: round;
+    stroke-width: 1.2;
   }
 
   .ds-open-layer__ground {
@@ -48,7 +47,7 @@
 
   .ds-open-layer__sign {
     fill: var(--ds-color-fg-muted);
-    font-size: calc(17 * var(--_unit));
+    font-size: calc(15 * var(--_unit));
     animation: ds-open-layer-show var(--ds-duration-slow) calc(2 * var(--ds-duration-base))
       backwards;
   }
@@ -61,14 +60,13 @@
   }
 
   .ds-open-layer__lift {
-    transform: translateY(calc(15 * var(--_unit)));
     transition: transform var(--ds-duration-slow) var(--ds-easing-standard);
   }
 
   .ds-open-layer__piece-top {
     fill: var(--ds-color-bg-page);
     stroke: var(--ds-color-border-field);
-    stroke-width: 1.15;
+    stroke-width: 1.1;
     transition:
       fill var(--ds-duration-base) var(--ds-easing-standard),
       stroke var(--ds-duration-base) var(--ds-easing-standard);
@@ -77,8 +75,7 @@
   .ds-open-layer__piece-side {
     fill: var(--ds-color-accent-solid-side);
     stroke: var(--ds-color-accent-solid-side);
-    stroke-width: 1.15;
-    stroke-linejoin: round;
+    stroke-width: 1.1;
     opacity: 0;
     transition: opacity var(--ds-duration-base) var(--ds-easing-standard);
   }
@@ -95,18 +92,18 @@
 
   .ds-open-layer__name {
     fill: currentcolor;
-    font-size: calc(16.5 * var(--_unit));
+    font-size: calc(15 * var(--_unit));
     font-weight: var(--ds-font-weight-semibold);
     letter-spacing: calc(0.75 * var(--ds-font-tracking-tight) * 1em);
   }
 
   .ds-open-layer__name[data-long] {
-    font-stretch: 88%;
+    font-stretch: 94%;
   }
 
   .ds-open-layer__number {
     fill: currentcolor;
-    font-size: calc(16 * var(--_unit));
+    font-size: calc(15 * var(--_unit));
     font-weight: var(--ds-font-weight-medium);
     font-variant-numeric: tabular-nums;
   }
@@ -115,12 +112,8 @@
     color: var(--ds-color-accent-on);
   }
 
-  .ds-open-layer__piece[data-lit] .ds-open-layer__lift {
-    transform: none;
-  }
-
   .ds-open-layer__piece[data-lit][data-now] .ds-open-layer__lift {
-    transform: translateY(calc(-9 * var(--_unit)));
+    transform: translateY(calc(-5 * var(--_unit)));
   }
 
   .ds-open-layer__piece[data-lit] .ds-open-layer__piece-top {
@@ -143,14 +136,14 @@
   .ds-open-layer__pulse {
     fill: none;
     stroke: var(--ds-color-accent-line);
-    stroke-width: 2.6;
+    stroke-width: 2.2;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
 
   .ds-open-layer__casing {
     stroke: var(--ds-color-bg-page);
-    stroke-width: 9;
+    stroke-width: 8;
   }
 
   .ds-open-layer__arrows {
@@ -364,41 +357,17 @@
   @container (inline-size >= 55rem) {
     .ds-open-layer__body {
       display: grid;
-      grid-template-rows: repeat(4, auto) 1fr auto;
-      grid-template-columns: minmax(0, 1fr) calc(
-          var(--ds-size-overlay-dialog-sm) +
-          var(--ds-space-4)
-        );
+      grid-template-rows: 1fr repeat(4, auto);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 4.1%;
     }
 
     .ds-open-layer__heading {
-      grid-area: 1 / 1 / 2 / 3;
-      max-inline-size: calc(var(--ds-size-overlay-dialog-sm) + var(--ds-space-8));
-    }
-
-    .ds-open-layer__body::before,
-    .ds-open-layer__body::after {
-      content: "";
-    }
-
-    .ds-open-layer__body::before {
-      grid-area: 1 / 1 / 2 / 3;
-      padding-block-start: calc(39.6% - var(--ds-size-column-md) - var(--ds-space-4));
-    }
-
-    .ds-open-layer__body::after {
-      grid-area: 2 / 1 / 3 / 3;
-      padding-block-start: calc(var(--ds-size-overlay-dialog-md) + var(--ds-space-6) - 19.1%);
-    }
-
-    .ds-open-layer__drawing {
-      display: block;
-      grid-area: 2 / 1 / 6 / 3;
-      margin-block-start: calc(var(--ds-size-column-md) + var(--ds-space-4) - 39.6%);
+      grid-area: 1 / 1 / 4 / 2;
     }
 
     .ds-open-layer__choice {
-      grid-area: 3 / 2;
+      grid-area: 2 / 2;
       gap: var(--ds-space-1);
       margin-block-start: 0;
       margin-inline-start: calc(-1 * var(--ds-space-3));
@@ -408,17 +377,33 @@
       border-color: transparent;
     }
 
-    .ds-open-layer__flow:not([hidden]) {
+    .ds-open-layer__flow {
       display: contents;
     }
 
     .ds-open-layer__says {
-      grid-area: 4 / 2;
+      grid-area: 3 / 2;
+      max-inline-size: calc(var(--ds-size-overlay-dialog-sm) + var(--ds-space-8));
+    }
+
+    .ds-open-layer__drawing {
+      display: block;
+      grid-area: 4 / 1 / 5 / 3;
+      margin-block-start: var(--ds-space-10);
     }
 
     .ds-open-layer__below {
-      grid-area: 6 / 1 / 7 / 3;
-      margin-block-start: var(--ds-space-10);
+      grid-area: 5 / 1 / 6 / 3;
+      margin-block-start: var(--ds-space-8);
+    }
+
+    .ds-open-layer__flow[hidden] {
+      display: contents;
+      visibility: hidden;
+    }
+
+    .ds-open-layer__flow[hidden] .ds-open-layer__below {
+      display: none;
     }
 
     .ds-open-layer__steps {
@@ -486,7 +471,11 @@
       color: CanvasText;
     }
 
-    .ds-open-layer__piece[data-lit] :is(.ds-open-layer__piece-top, .ds-open-layer__piece-side),
+    .ds-open-layer__piece-side {
+      display: none;
+    }
+
+    .ds-open-layer__piece[data-lit] .ds-open-layer__piece-top,
     .ds-open-layer__plate :is(.ds-open-layer__plate-top, .ds-open-layer__plate-side) {
       fill: Highlight;
       stroke: CanvasText;
@@ -509,7 +498,7 @@
 
   @keyframes ds-open-layer-open {
     from {
-      transform: scale(0.6);
+      transform: rotateX(54.7deg) rotateZ(-45deg) scale(0.6);
     }
   }
 

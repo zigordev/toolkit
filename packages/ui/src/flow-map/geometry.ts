@@ -56,7 +56,6 @@ export interface Pen {
   readonly corner: number;
   readonly head: { readonly length: number; readonly width: number };
   readonly room: number;
-  readonly spot: (point: Point) => string;
 }
 
 const scales: Readonly<Record<GridLayout, Scale>> = {
@@ -86,13 +85,13 @@ const scales: Readonly<Record<GridLayout, Scale>> = {
     side: 14 / 1122,
     gap: 46 / 1094,
     piece: 68,
-    between: 64,
+    between: 69,
     above: 14,
-    below: 36,
+    below: 42,
   },
 };
 
-const flat: Pen = { corner: 10, head: { length: 6, width: 4 }, room: 2, spot: written };
+const mapPen: Pen = { corner: 10, head: { length: 6, width: 4 }, room: 2 };
 
 function boxAt({ width, side, gap, columns, piece, between, above }: Scale, cell: number): Box {
   const inner = width * (1 - 2 * side);
@@ -301,25 +300,25 @@ function written([x, y]: Point): string {
   return `${Math.round(x * 100) / 100} ${Math.round(y * 100) / 100}`;
 }
 
-export function lineOf(way: Way, { corner, room, spot }: Pen = flat): string {
+export function lineOf(way: Way, { corner, room }: Pen = mapPen): string {
   const [before, end] = endOf(way);
   const points = [...way.slice(0, -1), towards(end, before, room + 1)];
   return points
     .map((point, index) => {
       const previous = points[index - 1];
       const next = points[index + 1];
-      if (previous === undefined) return `M ${spot(point)}`;
-      if (next === undefined) return `L ${spot(point)}`;
-      return `L ${spot(towards(point, previous, corner))} Q ${spot(point)} ${spot(towards(point, next, corner))}`;
+      if (previous === undefined) return `M ${written(point)}`;
+      if (next === undefined) return `L ${written(point)}`;
+      return `L ${written(towards(point, previous, corner))} Q ${written(point)} ${written(towards(point, next, corner))}`;
     })
     .join(' ');
 }
 
-export function headOf(way: Way, { head, room, spot }: Pen = flat): string {
+export function headOf(way: Way, { head, room }: Pen = mapPen): string {
   const [before, end] = endOf(way);
   const tip = towards(end, before, room);
   const back = towards(tip, before, head.length);
   const x = ((tip[0] - back[0]) / head.length) * head.width;
   const y = ((tip[1] - back[1]) / head.length) * head.width;
-  return `M ${spot([back[0] - y, back[1] + x])} L ${spot(tip)} L ${spot([back[0] + y, back[1] - x])}`;
+  return `M ${written([back[0] - y, back[1] + x])} L ${written(tip)} L ${written([back[0] + y, back[1] - x])}`;
 }

@@ -3,11 +3,11 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { Button } from '../button/button.tsx';
 import type { FlowMapFlow, FlowMapPiece, FlowMapPlace } from '../flow-map/flow-map.tsx';
-import { boxOf, headOf, lineOf, type Way } from '../flow-map/geometry.ts';
+import { type Box, boxOf, headOf, lineOf, type Way } from '../flow-map/geometry.ts';
 import { Icon } from '../icon/icon.tsx';
 import { classNames } from '../internal/class-names.ts';
-import { climbingAt, short, sideOf, topOf, widthOf } from '../internal/isometry.ts';
-import { depthOf, penFor, pieceHeight, planOf, slabOf } from './plan.ts';
+import { short } from '../internal/isometry.ts';
+import { front, penFor, planOf, signRoom } from './plan.ts';
 import { StepPlate } from './step-plate.tsx';
 
 export interface OpenLayerProps {
@@ -36,10 +36,17 @@ interface FlowProps extends Pointing, Pick<OpenLayerProps, 'pieces'> {
   readonly hidden: boolean;
 }
 
-const longName = 13;
+const longName = 14;
+const groundCorner = 14;
+const pieceCorner = 10;
+const indent = 13;
 
 function flag(is: boolean): '' | undefined {
   return is ? '' : undefined;
+}
+
+function rectOf({ x, y, width, height }: Box) {
+  return { x: short(x), y: short(y), width: short(width), height: short(height) };
 }
 
 function Drawing({ pieces, places, rows, flows, chosen, pointed, onPoint }: DrawingProps) {
@@ -48,33 +55,34 @@ function Drawing({ pieces, places, rows, flows, chosen, pointed, onPoint }: Draw
     [pieces, places, rows, flows]
   );
   const steps = arrows.get(chosen.id) ?? [];
-  const lineFor = (way: Way) => lineOf(way, penFor(way, grid));
-  const left = widthOf(grid.width, 0);
-  const width = widthOf(grid.width, grid.height);
-  const height = (grid.width + grid.height) / 2;
+  const lineFor = (way: Way) => lineOf(way, penFor(way));
   return (
     <svg
       className="ds-open-layer__drawing"
-      viewBox={`${short(-left - 1)} ${-pieceHeight - 6} ${short(width + 2)} ${short(height + pieceHeight + 19)}`}
+      viewBox={`0 -1 ${grid.width} ${grid.height + 2}`}
       aria-hidden="true"
     >
-      {islands
-        .toSorted((a, b) => depthOf(a.box) - depthOf(b.box))
-        .map(({ name, box, signAt }) => {
-          const slab = slabOf(box, grid, 14, 0);
-          return (
-            <g key={name}>
-              <path className="ds-open-layer__ground-side" d={sideOf(slab, 11)} />
-              <path className="ds-open-layer__ground" d={topOf(slab)} />
-              <text
-                className="ds-open-layer__sign"
-                transform={climbingAt(box.y + box.height - 12, grid.width - signAt, 0)}
-              >
-                {name}
-              </text>
-            </g>
-          );
-        })}
+      {islands.map(({ name, box, signAt }) => {
+        const ground = rectOf({ ...box, height: box.height - front });
+        return (
+          <g key={name}>
+            <rect
+              className="ds-open-layer__ground-side"
+              {...ground}
+              y={short(box.y + front)}
+              rx={groundCorner}
+            />
+            <rect className="ds-open-layer__ground" {...ground} rx={groundCorner} />
+            <text
+              className="ds-open-layer__sign"
+              x={short(signAt)}
+              y={short(box.y + box.height - signRoom)}
+            >
+              {name}
+            </text>
+          </g>
+        );
+      })}
       <g key={chosen.id} className="ds-open-layer__route">
         {steps.flatMap(({ ways }) =>
           ways.map((way) => (
@@ -87,7 +95,7 @@ function Drawing({ pieces, places, rows, flows, chosen, pointed, onPoint }: Draw
               {ways.map((way) => (
                 <g key={lineFor(way)}>
                   <path className="ds-open-layer__line" pathLength="1" d={lineFor(way)} />
-                  <path className="ds-open-layer__head" d={headOf(way, penFor(way, grid))} />
+                  <path className="ds-open-layer__head" d={headOf(way, penFor(way))} />
                   <path className="ds-open-layer__pulse" pathLength="1" d={lineFor(way)} />
                 </g>
               ))}
@@ -95,50 +103,52 @@ function Drawing({ pieces, places, rows, flows, chosen, pointed, onPoint }: Draw
           ))}
         </g>
       </g>
-      {pieces
-        .map((piece) => ({ ...piece, box: boxOf(grid, piece.id) }))
-        .sort((a, b) => depthOf(a.box) - depthOf(b.box))
-        .map(({ id, icon, name, box }) => {
-          const slab = slabOf(box, grid, 11, pieceHeight);
-          const at = (x: number, y: number) =>
-            climbingAt(box.y + y, grid.width - box.x - x, pieceHeight);
-          const number = steps.findIndex(({ piece }) => piece === id) + 1;
-          return (
-            <g
-              key={id}
-              className="ds-open-layer__piece"
-              data-piece={id}
-              data-lit={flag(number > 0)}
-              data-now={flag(id === pointed)}
-              onPointerEnter={() => onPoint(id)}
-              onPointerLeave={() => onPoint(undefined)}
-            >
-              <g className="ds-open-layer__lift">
-                <path className="ds-open-layer__piece-side" d={sideOf(slab, pieceHeight)} />
-                <path className="ds-open-layer__piece-top" d={topOf(slab)} />
-                <g transform={at(12, 10)}>
-                  <Icon name={icon} />
-                </g>
-                <text
-                  className="ds-open-layer__name"
-                  data-long={flag(name.length > longName)}
-                  transform={at(13, box.height - 15)}
-                >
-                  {name}
-                </text>
-                {number > 0 ? (
-                  <text
-                    className="ds-open-layer__number"
-                    textAnchor="end"
-                    transform={at(box.width - 13, 27)}
-                  >
-                    {number}
-                  </text>
-                ) : null}
+      {pieces.map(({ id, icon, name }) => {
+        const box = boxOf(grid, id);
+        const number = steps.findIndex(({ piece }) => piece === id) + 1;
+        return (
+          <g
+            key={id}
+            className="ds-open-layer__piece"
+            data-piece={id}
+            data-lit={flag(number > 0)}
+            data-now={flag(id === pointed)}
+            onPointerEnter={() => onPoint(id)}
+            onPointerLeave={() => onPoint(undefined)}
+          >
+            <g className="ds-open-layer__lift">
+              <rect
+                className="ds-open-layer__piece-side"
+                {...rectOf(box)}
+                y={short(box.y + front)}
+                rx={pieceCorner}
+              />
+              <rect className="ds-open-layer__piece-top" {...rectOf(box)} rx={pieceCorner} />
+              <g transform={`translate(${short(box.x + indent)} ${short(box.y + 10)})`}>
+                <Icon name={icon} />
               </g>
+              <text
+                className="ds-open-layer__name"
+                data-long={flag(name.length > longName)}
+                x={short(box.x + indent)}
+                y={short(box.y + box.height - 12)}
+              >
+                {name}
+              </text>
+              {number > 0 ? (
+                <text
+                  className="ds-open-layer__number"
+                  textAnchor="end"
+                  x={short(box.x + box.width - indent)}
+                  y={short(box.y + 26)}
+                >
+                  {number}
+                </text>
+              ) : null}
             </g>
-          );
-        })}
+          </g>
+        );
+      })}
     </svg>
   );
 }

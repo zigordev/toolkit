@@ -299,9 +299,20 @@ export const PrintedLayers: Story = {
 
 export const PrintedLayersOnWidePaper: Story = {
   render: () => <EngineInLayers width="62rem" />,
-  play: async ({ canvasElement }) => {
+  play: async ({ canvas, canvasElement }) => {
+    const shown = () =>
+      ['How a result comes back', 'Nobody copies it by hand.', 'Puts it on paper.'].filter(
+        (words) => canvas.getByText(words).checkVisibility({ visibilityProperty: true })
+      );
     await expect(one(canvasElement, '.ds-open-layer__drawing')).toBeVisible();
-    await whilePrinting(() => expectLayersOnPaper(canvasElement));
+    await expect(shown()).toEqual([]);
+    await whilePrinting(async () => {
+      await expectLayersOnPaper(canvasElement);
+      await expect(shown()).toHaveLength(3);
+      await expect(one(canvasElement, '.ds-open-layer__says').clientWidth).toBe(
+        one(canvasElement, '.ds-open-layer').clientWidth
+      );
+    });
     await expect(one(canvasElement, '.ds-open-layer__drawing')).toBeVisible();
   },
 };
