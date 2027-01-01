@@ -1,5 +1,6 @@
 import type { Attributes } from '@opentelemetry/api';
-import type { SpanProcessor } from '@opentelemetry/sdk-trace';
+import type { ReadableSpan, SpanProcessor } from '@opentelemetry/sdk-trace';
+import { errorFields, withoutQueryValues } from './logger.ts';
 
 const removed = [
   'client.address',
@@ -18,6 +19,9 @@ const removed = [
 
 const addresses = ['url.full', 'url.path', 'http.url', 'http.target'];
 
+const exceptionMessage = 'exception.message';
+const exceptionStack = 'exception.stacktrace';
+
 const queryOrFragment = /[?#].*$/s;
 const tokenOfResetLink = /(?<=\/reset-password\/)[^/]+/;
 
@@ -33,9 +37,31 @@ export function removePersonalData(attributes: Attributes): void {
   }
 }
 
+function removeQueryValues({ status, events }: ReadableSpan): void {
+  if (status.message !== undefined) {
+    status.message = withoutQueryValues(status.message);
+  }
+  for (const { attributes = {} } of events) {
+    const message = String(attributes[exceptionMessage]);
+    const stack = String(attributes[exceptionStack]);
+    const kept = errorFields({ name: '', message, stack });
+    if (kept.message !== message) {
+      attributes[exceptionMessage] = kept.message;
+      if (kept.stack === undefined) {
+        delete attributes[exceptionStack];
+      } else {
+        attributes[exceptionStack] = kept.stack;
+      }
+    }
+  }
+}
+
 export const privacySpanProcessor: SpanProcessor = {
   onStart: () => undefined,
-  onEnd: (span) => removePersonalData(span.attributes),
+  onEnd: (span) => {
+    removePersonalData(span.attributes);
+    removeQueryValues(span);
+  },
   forceFlush: () => Promise.resolve(),
   shutdown: () => Promise.resolve(),
 };

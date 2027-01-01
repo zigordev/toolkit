@@ -21,6 +21,7 @@ import { authEventHooks } from './events.ts';
 import { googleStandIn } from './google.ts';
 import { libraryLogger } from './library-logger.ts';
 import { requestFaults } from './request-faults.ts';
+import { routeFailures } from './route-failures.ts';
 import { type AuthSession, parseSession } from './session.ts';
 import { createAuthTelemetry } from './telemetry.ts';
 
@@ -125,6 +126,7 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
     cookiePrefix: appName,
   });
   const faults = requestFaults();
+  const failures = routeFailures(telemetry.routeFailed);
   const secondFactor = email && (options.twoFactor ?? true);
 
   async function deliver(message: AuthEmail): Promise<void> {
@@ -164,6 +166,7 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
     ),
     telemetry: { enabled: false },
     logger: libraryLogger(logger),
+    onAPIError: { throw: true },
     emailAndPassword: email
       ? {
           enabled: true,
@@ -298,10 +301,11 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
         ? []
         : [googleStandIn({ url: standInUrl, ...googleCredentials })]),
       events.plugin,
+      failures.plugin,
     ],
   });
 
-  return { instance, faults, tasks, telemetry };
+  return { instance, faults, failures, tasks, telemetry };
 }
 
 export type BetterAuthInstance = ReturnType<typeof buildAuth>['instance'];
@@ -321,7 +325,7 @@ export interface AppAuth {
 export function createAuth<TSchema extends Record<string, unknown>>(
   options: CreateAuthOptions<TSchema>
 ): AppAuth {
-  const { instance, faults, tasks, telemetry } = buildAuth(options);
+  const { instance, faults, failures, tasks, telemetry } = buildAuth(options);
   return {
     appName: options.appName,
     basePath: authBasePath,
@@ -329,7 +333,7 @@ export function createAuth<TSchema extends Record<string, unknown>>(
     methods: options.methods,
     betterAuth: instance,
     async handler(request) {
-      const response = await faults.follow(() => instance.handler(request));
+      const response = await faults.follow(() => failures.answer(() => instance.handler(request)));
       if (response.status === 429) {
         telemetry.rateLimited(routeOf(request.url));
       }

@@ -23,6 +23,7 @@ export interface AuthTelemetry {
   emailSent(kind: AuthEmailKind): void;
   emailFailed(kind: AuthEmailKind, error: unknown): void;
   rateLimited(route: string): void;
+  routeFailed(error: unknown): void;
 }
 
 export interface AuthTelemetryOptions {
@@ -123,6 +124,10 @@ export function createAuthTelemetry(options: AuthTelemetryOptions): AuthTelemetr
     },
     rateLimited(route) {
       logger.warn({ event: 'auth.rate_limited', route });
+    },
+    routeFailed(error) {
+      const masked = maskedError(error);
+      logger.error({ event: 'auth.library_error', message: masked.name, error: masked });
     },
   };
 }

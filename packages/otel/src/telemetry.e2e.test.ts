@@ -114,15 +114,19 @@ import { lookup } from 'node:dns';
 import { createServer } from 'node:http';
 import { connect } from 'node:net';
 import { checkHealth, createLogger, logStarted, logStopping, nameRoute, shutdownTelemetry } from ${JSON.stringify(pathToFileURL(join(source, 'index.ts')).href)};
-import { SpanKind, trace } from ${JSON.stringify(api)};
+import { SpanKind, SpanStatusCode, trace } from ${JSON.stringify(api)};
 import pg from ${JSON.stringify(pg)};
 const logger = createLogger({ service: 'toolkit-e2e', release: '9.9.9' });
 const tracer = trace.getTracer('toolkit-e2e-manual');
 tracer.startSpan('GET /health', { kind: SpanKind.SERVER, attributes: { 'http.target': '/health' } }).end();
-tracer.startSpan('GET /manual', {
+const failed = new Error('Failed query: select $1\\nparams: ${visitor.email}');
+const manual = tracer.startSpan('GET /manual', {
   kind: SpanKind.SERVER,
   attributes: { 'http.target': '/manual?email=${visitor.email}', 'http.client_ip': '${visitor.address}' },
-}).end();
+});
+manual.recordException(failed);
+manual.setStatus({ code: SpanStatusCode.ERROR, message: failed.message });
+manual.end();
 tracer.startSpan('GET /api/auth/*', {
   kind: SpanKind.SERVER,
   attributes: { 'url.path': '/api/auth/reset-password/${visitor.token}' },
@@ -373,6 +377,7 @@ describe('telemetry in a real process', () => {
     const sent = exports.map((entry) => entry.body.toString()).join('\n');
     expect(sent).toContain('/work');
     expect(sent).toContain('/api/auth/reset-password/:token');
+    expect(sent).toContain('Failed query: select $1\\nparams: [redacted]');
     for (const value of personal) {
       expect(sent).not.toContain(value);
     }

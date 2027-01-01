@@ -46,10 +46,10 @@ export interface ErrorFields {
 }
 
 const queryMark = 'Failed query: ';
-const valuesMark = '\nparams: ';
+const valuesMark = 'params: ';
 const frameMark = '\n    at ';
 
-function withoutQueryValues(text: string): string {
+export function withoutQueryValues(text: string): string {
   const query = text.indexOf(queryMark);
   const values = query === -1 ? -1 : text.indexOf(valuesMark, query);
   return values === -1 ? text : `${text.slice(0, values)}${valuesMark}[redacted]`;

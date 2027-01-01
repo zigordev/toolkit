@@ -103,6 +103,7 @@ describe('method names', () => {
       emailSent: ignore,
       emailFailed: ignore,
       rateLimited: ignore,
+      routeFailed: ignore,
     };
     const { databaseHooks } = authEventHooks({
       telemetry,
