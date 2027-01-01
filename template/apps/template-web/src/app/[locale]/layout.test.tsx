@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { testLocale } from '../../../test/locale.ts';
+import { otherLocale, testLocale } from '../../../test/locale.ts';
 import { textsIn } from '../../../test/texts.ts';
+import { defaultLocale } from '../../i18n/locales.ts';
 import { generateMetadata } from './layout.tsx';
 
 const request = vi.hoisted(() => ({ mode: undefined as string | undefined }));
@@ -35,15 +36,15 @@ async function layout(children: string): Promise<string> {
 describe('the language layout', () => {
   it("gives every page its language, the product's colours and its title, and no shell", async () => {
     expect(await layout('page')).toBe(
-      '<html lang="en" data-product="template" data-mode="system"><head></head><body>page</body></html>'
+      `<html lang="${defaultLocale}" data-product="template" data-mode="system"><head></head><body>page</body></html>`
     );
-    expect(await generateMetadata()).toEqual({ title: textsIn('en')('app.name') });
+    expect(await generateMetadata()).toEqual({ title: textsIn(defaultLocale)('app.name') });
   });
 
-  it('says that the page is in Spanish when Spanish is chosen', async () => {
-    testLocale.current = 'es';
+  it('says that the page is in the other language when that is chosen', async () => {
+    testLocale.current = otherLocale;
 
-    expect(await layout('página')).toMatch(/^<html lang="es" /);
+    expect((await layout('page')).startsWith(`<html lang="${otherLocale}" `)).toBe(true);
   });
 
   it('renders the same with browser monitoring on, which starts in the browser only', async () => {
@@ -57,14 +58,10 @@ describe('the language layout', () => {
 
   it('draws the page in the mode the person chose, and in the system setting otherwise', async () => {
     request.mode = 'dark';
-    expect(await layout('page')).toMatch(
-      /^<html lang="en" data-product="template" data-mode="dark">/
-    );
+    expect(await layout('page')).toContain('data-product="template" data-mode="dark">');
 
     request.mode = 'sepia';
-    expect(await layout('page')).toMatch(
-      /^<html lang="en" data-product="template" data-mode="system">/
-    );
+    expect(await layout('page')).toContain('data-product="template" data-mode="system">');
   });
 
   it('answers 404 for a language the app does not have', async () => {

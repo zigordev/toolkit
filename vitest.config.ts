@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { spanishFirst } from './packages/dev/test/spanish-first.ts';
 
 const floor = 90;
 const floors = { lines: floor, functions: floor, branches: floor, statements: floor };
@@ -13,6 +14,12 @@ export default defineConfig({
       'template/apps/*/vitest.db.config.ts',
       'template/packages/*/vitest.config.ts',
       'template/packages/*/vitest.db.config.ts',
+      spanishFirst('vitest.config.ts', 'template'),
+      spanishFirst('apps/template-web/vitest.config.ts', 'template-web', [
+        'src/server.e2e.test.ts',
+      ]),
+      spanishFirst('apps/template-api/vitest.config.ts', 'template-api'),
+      spanishFirst('apps/template-mobile/vitest.config.ts', 'template-mobile'),
     ],
     coverage: {
       provider: 'v8',

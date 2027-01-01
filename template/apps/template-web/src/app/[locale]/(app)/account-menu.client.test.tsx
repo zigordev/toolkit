@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from '../../../../test/render.tsx';
 import { textsIn } from '../../../../test/texts.ts';
-import type { Locale } from '../../../i18n/locales.ts';
+import { defaultLocale, type Locale } from '../../../i18n/locales.ts';
 import { Account } from './account-menu.client.tsx';
 
 const actions = vi.hoisted(() => ({
@@ -54,8 +54,8 @@ async function open(label: string) {
 
 describe('the account menu', () => {
   it('shows who is signed in, the mode, the settings and the way out, and leaves the language to its selector', async () => {
-    const t = textsIn('en');
-    await render(<Account {...propsIn('en')} />);
+    const t = textsIn(defaultLocale);
+    await render(<Account {...propsIn(defaultLocale)} />);
 
     const menu = await open(t('accountMenu.label', { name: 'Ada Lovelace' }));
 
@@ -73,8 +73,8 @@ describe('the account menu', () => {
   });
 
   it('turns the page dark at once and keeps the choice through the server action', async () => {
-    const t = textsIn('en');
-    await render(<Account {...propsIn('en')} />);
+    const t = textsIn(defaultLocale);
+    await render(<Account {...propsIn(defaultLocale)} />);
     await open(t('accountMenu.label', { name: 'Ada Lovelace' }));
 
     await userEvent.keyboard('{End}{ArrowUp}{ArrowUp}{Enter}');

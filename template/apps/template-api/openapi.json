@@ -1627,7 +1627,7 @@
         "operationId": "sendTestPush",
         "summary": "Send a test push to your phones",
         "tags": ["devices"],
-        "description": "Asks the notifications service to send one push to each phone of the person who is signed in, in the language that Accept-Language names, or English. A person may ask once a minute. The answer comes before the push: a phone shows it within seconds, and the outcome reaches only the API's log.",
+        "description": "Asks the notifications service to send one push to each phone of the person who is signed in, in the language that Accept-Language names, or in the product's first language. A person may ask once a minute. The answer comes before the push: a phone shows it within seconds, and the outcome reaches only the API's log.",
         "responses": {
           "202": {
             "description": "Default Response",

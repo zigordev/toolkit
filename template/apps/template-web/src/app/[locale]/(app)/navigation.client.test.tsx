@@ -1,8 +1,10 @@
 import type { ComponentPropsWithRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
+import { otherLocale } from '../../../../test/locale.ts';
 import { cleanup, render } from '../../../../test/render.tsx';
 import { textsIn } from '../../../../test/texts.ts';
+import { defaultLocale, type Locale } from '../../../i18n/locales.ts';
 import { Navigation } from './navigation.client.tsx';
 
 const route = vi.hoisted(() => ({ pathname: '/notes' }));
@@ -16,7 +18,7 @@ afterEach(() => {
   cleanup();
 });
 
-function placesIn(locale: 'en' | 'es') {
+function placesIn(locale: Locale) {
   const t = textsIn(locale);
   return {
     label: t('nav.label'),
@@ -30,8 +32,8 @@ function placesIn(locale: 'en' | 'es') {
 describe('the main navigation', () => {
   it('marks the place of the page shown, deeper pages included, with links of the router', async () => {
     route.pathname = '/notes/01938c2e-0000-7000-8000-0000000000aa';
-    const { label, places } = placesIn('en');
-    const t = textsIn('en');
+    const { label, places } = placesIn(defaultLocale);
+    const t = textsIn(defaultLocale);
 
     await render(<Navigation label={label} places={places} />);
 
@@ -46,12 +48,12 @@ describe('the main navigation', () => {
       .not.toHaveAttribute('aria-current');
   });
 
-  it('marks no place on a page that belongs to none, in Spanish too', async () => {
+  it('marks no place on a page that belongs to none, in the other language too', async () => {
     route.pathname = '/no-such-page';
-    const { label, places } = placesIn('es');
-    const t = textsIn('es');
+    const { label, places } = placesIn(otherLocale);
+    const t = textsIn(otherLocale);
 
-    await render(<Navigation label={label} places={places} />, 'es');
+    await render(<Navigation label={label} places={places} />, otherLocale);
 
     const nav = page.getByRole('navigation', { name: t('nav.label') });
     for (const place of ['nav.notes', 'nav.account'] as const) {

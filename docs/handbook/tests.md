@@ -37,6 +37,8 @@ A module that only runs on a phone, such as a component of [`@zigordev/ui-native
 
 A test that needs a container sits in a file named `*.db.test.ts`. Those files belong to a Vitest project of their own, named after the app or package with `:db` at the end, and that project's global setup starts the container. `check:quick` leaves out every project whose name ends in `:db`, so a push never waits for Docker.
 
+In toolkit, the template's unit tests and form tests run twice. The second time, in projects that end in `:es`, they run on a template with Spanish as its first language, because [a product may choose it](web-apps.md#which-language-a-page-speaks).
+
 ```mermaid
 flowchart LR
   push["git push"] --> quick["pnpm check:quick: unit tests"]

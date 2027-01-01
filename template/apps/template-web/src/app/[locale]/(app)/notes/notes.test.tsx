@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asHtml, textsIn } from '../../../../../test/texts.ts';
+import { defaultLocale } from '../../../../i18n/locales.ts';
 import { messagesOf } from '../../../../i18n/messages.ts';
 
 const request = vi.hoisted(() => ({ cookie: 'template.session_token=abc' }));
@@ -51,8 +52,9 @@ let server: Server;
 let answerNotes: (url: URL, response: ServerResponse) => void;
 let answerCounts: (response: ServerResponse) => void;
 let seen: { path: string; cookie: string | undefined }[];
-const t = textsIn('en');
-const created = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
+const t = textsIn(defaultLocale);
+const created = new Intl.DateTimeFormat(defaultLocale, { dateStyle: 'medium', timeZone: 'UTC' });
+const count = new Intl.NumberFormat(defaultLocale);
 
 function json(response: ServerResponse, status: number, body: unknown): void {
   response.writeHead(status, { 'content-type': 'application/json' });
@@ -91,7 +93,11 @@ afterEach(async () => {
 
 function render(page: ReactNode): string {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={messagesOf('en')} timeZone="UTC">
+    <NextIntlClientProvider
+      locale={defaultLocale}
+      messages={messagesOf(defaultLocale)}
+      timeZone="UTC"
+    >
       <QueryClientProvider client={new QueryClient()}>{page}</QueryClientProvider>
     </NextIntlClientProvider>
   );
@@ -130,13 +136,13 @@ describe('the notes list', () => {
 
     expect(html).toContain('<dl class="ds-tiles">');
     expect(html).toContain(
-      `<dt class="ds-tile__label">${asHtml(t('notes.countAll'))}</dt><dd class="ds-tile__value">1,212</dd>`
+      `<dt class="ds-tile__label">${asHtml(t('notes.countAll'))}</dt><dd class="ds-tile__value">${count.format(1212)}</dd>`
     );
     expect(html).toContain(
       `<dt class="ds-tile__label">${asHtml(t('notes.countOpen'))}</dt><dd class="ds-tile__value">3</dd>`
     );
     expect(html).toContain(
-      `<dt class="ds-tile__label">${asHtml(t('notes.countDone'))}</dt><dd class="ds-tile__value">1,209</dd>`
+      `<dt class="ds-tile__label">${asHtml(t('notes.countDone'))}</dt><dd class="ds-tile__value">${count.format(1209)}</dd>`
     );
     expect(seen.find((call) => call.path === '/api/v1/notes/counts')).toEqual({
       path: '/api/v1/notes/counts',

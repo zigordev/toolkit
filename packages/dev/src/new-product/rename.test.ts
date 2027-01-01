@@ -44,6 +44,7 @@ describe("the template's name", () => {
   });
 
   it.each([
+    '  grid-template-columns: minmax(0, 1fr);',
     "template: 'verify-email'",
     'log({ template: message.kind })',
     'expect(line.template).toBe(tags.template)',

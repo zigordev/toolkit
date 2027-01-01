@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { testLocale } from '../../test/locale.ts';
+import { otherLocale, testLocale } from '../../test/locale.ts';
+import { defaultLocale } from '../i18n/locales.ts';
 import { getNextAuth, requireUser, signedInUser } from './auth.ts';
 
 const auth = vi.hoisted(() => ({
@@ -51,19 +52,22 @@ describe('the person signed in', () => {
 
 describe('the sign-in check of a page', () => {
   it("sends a person who is not signed in to the sign-in page in the page's language", async () => {
-    testLocale.current = 'es';
+    testLocale.current = otherLocale;
 
     await requireUser('/notes?status=open');
 
-    expect(auth.requireUser).toHaveBeenLastCalledWith('/es/sign-in', '/notes?status=open');
+    expect(auth.requireUser).toHaveBeenLastCalledWith(
+      `/${otherLocale}/sign-in`,
+      '/notes?status=open'
+    );
   });
 
-  it('makes one sign-in check per language, with English at the address without one', () => {
-    expect(getNextAuth()).toBe(getNextAuth('en'));
-    expect(getNextAuth('es')).not.toBe(getNextAuth('en'));
+  it('makes one sign-in check per language, with the first one at the address without any', () => {
+    expect(getNextAuth()).toBe(getNextAuth(defaultLocale));
+    expect(getNextAuth(otherLocale)).not.toBe(getNextAuth(defaultLocale));
     expect(auth.made).toHaveLength(2);
     expect(new Set(auth.made.map((options) => options.signInPath))).toEqual(
-      new Set(['/sign-in', '/es/sign-in'])
+      new Set(['/sign-in', `/${otherLocale}/sign-in`])
     );
   });
 });

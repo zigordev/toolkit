@@ -1,4 +1,5 @@
 import { afterEach, vi } from 'vitest';
+import { defaultLocale } from './src/i18n/locales.ts';
 import { testLocale } from './test/locale.ts';
 
 vi.mock('next-intl/server', async () => {
@@ -27,5 +28,5 @@ vi.mock('next/server', async (importOriginal) => ({
 }));
 
 afterEach(() => {
-  testLocale.current = 'en';
+  testLocale.current = defaultLocale;
 });

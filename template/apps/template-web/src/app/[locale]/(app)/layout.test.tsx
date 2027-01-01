@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { testLocale } from '../../../../test/locale.ts';
+import { otherLocale, testLocale } from '../../../../test/locale.ts';
 import { linksIn, markupOf } from '../../../../test/markup.tsx';
 import { asHtml, textsIn } from '../../../../test/texts.ts';
+import { defaultLocale } from '../../../i18n/locales.ts';
 import AppLayout from './layout.tsx';
 
 const ada = { name: 'Ada Lovelace', email: 'ada@example.com' };
@@ -38,7 +39,7 @@ async function layout(children: string): Promise<string> {
 describe("the app's shell", () => {
   it('holds a skip link, a top bar, the main places and one main for someone signed in', async () => {
     request.user = ada;
-    const t = textsIn('en');
+    const t = textsIn(defaultLocale);
 
     const html = await layout('page');
 
@@ -66,7 +67,7 @@ describe("the app's shell", () => {
   });
 
   it('offers the languages in the top bar, with the current one on the button', async () => {
-    const t = textsIn('en');
+    const t = textsIn(defaultLocale);
 
     const html = await layout('page');
 
@@ -75,16 +76,16 @@ describe("the app's shell", () => {
     );
     expect(html).toContain(`hidden="">${asHtml(t('language.label'))}</span>`);
     expect(html).toContain(
-      `class="ds-language-selector__current" lang="en">${asHtml(t('language.en'))}</span>`
+      `class="ds-language-selector__current" lang="${defaultLocale}">${asHtml(t(`language.${defaultLocale}`))}</span>`
     );
-    expect(html).not.toContain(asHtml(t('language.es')));
+    expect(html).not.toContain(asHtml(t(`language.${otherLocale}`)));
     expect(html).not.toContain('role="menu"');
   });
 
   it('puts the account menu after the language selector for someone signed in', async () => {
     request.user = ada;
     request.mode = 'dark';
-    const t = textsIn('en');
+    const t = textsIn(defaultLocale);
 
     const html = await layout('page');
 
@@ -104,7 +105,7 @@ describe("the app's shell", () => {
   });
 
   it('offers the way to sign in, and no places, to someone who is not signed in', async () => {
-    const t = textsIn('en');
+    const t = textsIn(defaultLocale);
 
     const html = await layout('page');
 
@@ -114,18 +115,23 @@ describe("the app's shell", () => {
     expect(html).not.toContain('ds-account-menu');
   });
 
-  it('says it all in Spanish when Spanish is chosen', async () => {
-    testLocale.current = 'es';
+  it('says it all in the other language when that is chosen, and keeps it in its links', async () => {
+    testLocale.current = otherLocale;
     request.user = ada;
-    const t = textsIn('es');
+    const t = textsIn(otherLocale);
 
-    const html = await layout('página');
+    const html = await layout('page');
 
     expect(html).toContain(
-      `class="ds-language-selector__current" lang="es">${asHtml(t('language.es'))}</span>`
+      `class="ds-language-selector__current" lang="${otherLocale}">${asHtml(t(`language.${otherLocale}`))}</span>`
     );
     expect(html).toContain(`<nav aria-label="${asHtml(t('nav.label'))}" class="ds-app-nav">`);
     expect(html).toContain(`>${asHtml(t('app.skipToContent'))}</a>`);
-    expect(linksIn(html)).toEqual(['#main', '/es', '/es/notes', '/es/account']);
+    expect(linksIn(html)).toEqual([
+      '#main',
+      `/${otherLocale}`,
+      `/${otherLocale}/notes`,
+      `/${otherLocale}/account`,
+    ]);
   });
 });

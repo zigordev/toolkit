@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultLocale, isLocale } from './locales.ts';
+import project from '../../project.inlang/settings.json' with { type: 'json' };
+import { defaultLocale, isLocale, locales } from './locales.ts';
 
 describe('isLocale', () => {
   it('knows English and Spanish, by their short tags, and nothing else', () => {
@@ -12,7 +13,9 @@ describe('isLocale', () => {
 });
 
 describe('defaultLocale', () => {
-  it('is English, the language of an address without one', () => {
-    expect(defaultLocale).toBe('en');
+  it('is the first language of the list, the one that translations start from', () => {
+    expect(defaultLocale).toBe(locales[0]);
+    expect(project.locales).toEqual([...locales]);
+    expect(project.baseLocale).toBe(defaultLocale);
   });
 });

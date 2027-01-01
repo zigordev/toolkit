@@ -4,10 +4,11 @@
 
 A new product starts as a copy of the [product template](../../template/README.md): a small, complete product that lives in toolkit, with an API, a web app and a phone app. One command, `zigordev new-product`, makes the copy under the product's own name. The rest of this page is what happens around that command, from the owner's yes to the live site.
 
-Five terms come up throughout:
+Six terms come up throughout:
 
 - **The name** is the product's one technical name, such as `trading-bot`. Its repo, its folder, its apps, its address and its secrets all carry it.
 - **The shown name** is what people read, such as "Trading bot".
+- **The first language** is the one whose pages have no prefix in their address, English or Spanish. With Spanish first, `/notes` is in Spanish and `/en/notes` in English. Every product speaks both.
 - **A release** is one numbered version of toolkit, such as v1.113.1. A copy is made from a release, never from work in progress.
 - **The examples** are the template's own small features: the words and the picture of the front page and of the phone app's start screen, notes, a greeting and a test push. They prove that everything is wired, and a product takes them out once it has pages of its own.
 - **Live** means that anyone on the internet can open the product.
@@ -26,7 +27,7 @@ The path has nine steps, and each one needs those before it:
 
 ```mermaid
 flowchart TD
-  yes["1. The owner says yes: name, apps, logo, colours, room on the server"] --> colours["2. toolkit: the product's colours, when they are new"]
+  yes["1. The owner says yes: name, apps, first language, logo, colours, room on the server"] --> colours["2. toolkit: the product's colours, when they are new"]
   colours --> copy["3. The repo, with the copy in its first pull request"]
   copy --> sitting["4. The owner stores the passwords, in one sitting"]
   sitting --> platform["5. platform: settings, Kafka and deploy target, in one change"]
@@ -57,6 +58,7 @@ It runs from a toolkit checkout that stands at a release, and it writes nothing 
 
 - **Every name.** It changes the template's name wherever it stands, in paths, code, texts, settings and docs. A line that names the template in a way it does not know stops it, with the file and the line.
 - **The root files.** It derives them from toolkit's own at that release: the scripts, the tools, the exact version of each dependency, and the compiler's and the tests' settings. The `@zigordev` packages come from npm at the release's version.
+- **The first language.** English, or Spanish with `--first-language es`, in the web app, the API, the phone app and the docs at once. [Web apps](web-apps.md#which-language-a-page-speaks) lists what follows from it. Nobody changes it lightly later, because every saved link would then open in the other language.
 - **The lockfile.** The product starts from toolkit's `pnpm-lock.yaml`, and its first `pnpm install` cuts that down to what the product uses. So it begins with the versions that toolkit has tested, also of the libraries that no `package.json` names.
 - **The pipeline.** Its calls of toolkit's workflows are pinned to the release. It has no Deploy job yet, so nothing goes live by accident.
 - **The docs.** The README and the user manual describe the product as it is on its first day. New are record 0001, which says where the product comes from, and a `CLAUDE.md` for the sessions that build it. Links to toolkit's own pages become links to GitHub.
@@ -65,7 +67,7 @@ It runs from a toolkit checkout that stands at a release, and it writes nothing 
 
 It leaves out what holds only in toolkit: the parts screen of the phone app, as [record 0088](../adr/0088-only-toolkits-template-photographs-the-phone-parts.md) says, the sample logo, and each paragraph of the docs that starts with "In toolkit". Without `--phone` it leaves out the phone app, its texts, which are the groups `home` and `push` in the web app's messages, and everything the docs say about it. The API keeps its routes for phones, so that a phone app can come later, and that app brings the groups back.
 
-A test in toolkit makes both kinds of copy from the template at every check. So a change to the template that would break the next product fails there, and not on the product's first day.
+A test in toolkit makes three copies of the template at every check: without a phone app, with one, and with one and Spanish first. So a change to the template that would break the next product fails there, and not on the product's first day.
 
 ## How to use it
 

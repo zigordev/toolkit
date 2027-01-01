@@ -73,7 +73,9 @@ describe('what the command is asked for', () => {
   });
 
   it('is a folder with the name people see, one line on it and its logo', () => {
-    expect(wantedFrom(['products/my-shop', ...asked, '--port', '5440', '--phone'])).toEqual({
+    const more = ['--port', '5440', '--phone', '--first-language', 'es'];
+
+    expect(wantedFrom(['products/my-shop', ...asked, ...more])).toEqual({
       folder: 'products/my-shop',
       name: 'my-shop',
       shown: 'My shop',
@@ -81,6 +83,7 @@ describe('what the command is asked for', () => {
       logo: 'mark.svg',
       port: '5440',
       phone: true,
+      firstLanguage: 'es',
     });
   });
 
@@ -103,6 +106,7 @@ describe('a new product', () => {
     expect(output).toContain(
       ' files, from toolkit v1.114.0\n  an API and a web app, with no phone app\n'
     );
+    expect(output).toContain('  its pages: English at /notes, Spanish at /es/notes\n');
     expect(output).toContain('  its PostgreSQL listens on 127.0.0.1:5434 on the laptop\n');
     expect(output).toContain('@zigordev/tokens has no colours for my-shop');
     expect(output).toContain('  pnpm exec zigordev logo\n');
@@ -131,6 +135,13 @@ describe('a new product', () => {
     );
 
     expect(made('compose.local.yaml')).toContain('- 127.0.0.1:5436:5432');
+  });
+
+  it('puts Spanish first when it is told to', () => {
+    make([...asked, '--first-language', 'es']);
+
+    expect(output).toContain('  its pages: Spanish at /notes, English at /en/notes\n');
+    expect(made('apps/my-shop-web/src/i18n/locales.ts')).toContain("['es', 'en']");
   });
 
   it('takes the port it is told to', () => {
@@ -185,6 +196,11 @@ describe('the command refuses, and writes nothing', () => {
       'a release whose packages npm does not show yet',
       'npm does not show 1.114.0 of @zigordev/tokens, @zigordev/ui yet. The packages of a release arrive there one by one',
       [asked, {}, machine({ lacking: ['@zigordev/ui', '@zigordev/tokens'] })],
+    ],
+    [
+      'a first language that the template does not speak',
+      '"eu" is no language of the template. Use en or es',
+      [[...asked, '--first-language', 'eu']],
     ],
     ['a word as the port', '"high" is no port', [[...asked, '--port', 'high']]],
     ['a port of the system', '"1000" is no port', [[...asked, '--port', '1000']]],

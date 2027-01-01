@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { asHtml, textsIn } from '../test/texts.ts';
+import { defaultLocale } from './i18n/locales.ts';
 
 interface Attribute {
   readonly key: string;
@@ -212,7 +213,7 @@ describe('the web app as a process', () => {
     const health = await fetch(`${server.base}/health`);
 
     expect(page.status).toBe(200);
-    expect(await page.text()).toContain(asHtml(textsIn('en')('front.title')));
+    expect(await page.text()).toContain(asHtml(textsIn(defaultLocale)('front.title')));
     expect(health.status).toBe(200);
     expect(await health.json()).toEqual({
       status: 'ok',

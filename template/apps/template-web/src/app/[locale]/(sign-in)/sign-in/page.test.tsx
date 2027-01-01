@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { linksIn, markupOf as render } from '../../../../../test/markup.tsx';
 import { asHtml, textsIn } from '../../../../../test/texts.ts';
+import { defaultLocale } from '../../../../i18n/locales.ts';
 import type { AddressValue } from '../../../../lib/paths.ts';
 
 const request = vi.hoisted(() => ({ cookie: '' }));
@@ -31,7 +32,7 @@ const session = {
 };
 
 let server: Server;
-const t = textsIn('en');
+const t = textsIn(defaultLocale);
 const text = (value: string) => asHtml(value);
 
 beforeEach(async () => {
@@ -84,7 +85,9 @@ describe('the sign-in page', () => {
 
     expect(linksIn(html)).toEqual(['/', '/forgot-password', '/sign-up']);
     expect(html).toMatch(
-      /<a aria-label="Template, the start page" href="\/"><img class="[^"]+" src="\/icon.svg" alt="" width="56" height="56"\/><\/a>/
+      new RegExp(
+        `<a aria-label="${text(t('app.home'))}" href="/"><img class="[^"]+" src="/icon.svg" alt="" width="56" height="56"/></a>`
+      )
     );
   });
 

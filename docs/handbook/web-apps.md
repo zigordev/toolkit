@@ -8,10 +8,10 @@ A product's web app is a Next.js app that shows what its API says. Every text a 
 
 | Piece              | Where it lives                                          | What it does                                                                                                                                                   |
 | ------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `messages/en.json` | In the web app's folder                                 | Every text in English, the base language, under a name such as `signIn.title`                                                                                  |
+| `messages/en.json` | In the web app's folder                                 | Every text in English, under a name such as `signIn.title`                                                                                                     |
 | `messages/es.json` | Beside it                                               | The same names, with the texts in Spanish                                                                                                                      |
 | next-intl          | In the web app                                          | Picks the language of each request, and gives each page its texts                                                                                              |
-| `project.inlang/`  | In the web app's folder                                 | Tells inlang's tools where the texts are: its `settings.json` names the languages, the plugin and the files                                                    |
+| `project.inlang/`  | In the web app's folder                                 | Tells inlang's tools where the texts are: its `settings.json` names the languages, the one that translations start from, the plugin and the files              |
 | The `texts` rule   | `zigordev check`, in `pnpm check` and in CI             | Runs `inlang check`, which fails on a text missing or empty in one language, short of a variable, or used by no code, and warns where it cannot tell           |
 | Fink               | A web editor at fink.inlang.com, run by inlang's makers | Lets a person who is not a developer change a text in the browser and push it to a branch, for a pull request. We host nothing. Step 6.5 tries it on this repo |
 
@@ -32,10 +32,22 @@ November ran a translation server, Tolgee, which served the texts at runtime and
 
 The address says it, as [record 0089](../adr/0089-every-web-app-puts-its-language-in-the-address.md) decides:
 
-- English, the default, has no prefix: `/notes`. Spanish starts with its code: `/es/notes`.
-- `/en/notes` redirects to `/notes`, so each page has one English address.
+- The pages of the first language have no prefix, and those of the other start with its code. English is first in the template: `/notes` is in English, and `/es/notes` in Spanish.
+- `/en/notes` redirects to `/notes`, so each page has one address in each language.
 - Nothing follows the browser's language, and no cookie keeps it, so a shared link opens in the language it was sent in.
-- Every answer names each language's address in a `Link` header, with `hreflang`, and English as `x-default`, for search engines.
+- Every answer names each language's address in a `Link` header, with `hreflang`, and that of the first language as `x-default`, for search engines.
+
+A product chooses its first language, as [record 0115](../adr/0115-a-product-chooses-its-first-language.md) says. With Spanish first, `/notes` is in Spanish and `/en/notes` in English. `zigordev new-product --first-language es` makes it so, in every place at once:
+
+| Place                                                                      | What it decides                                                                                 | What holds it to the list                         |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| The order of `locales` in the web app's `src/i18n/locales.ts`              | The language without a prefix. Everything else follows it                                       | It is the list                                    |
+| `baseLocale` and `locales` in the web app's `project.inlang/settings.json` | The language that translations start from, in inlang and in Fink                                | `src/i18n/locales.test.ts`                        |
+| The phone app's `src/locale.ts`                                            | The language for an Android phone in a third one. An iPhone gets English there, from iOS itself | It reads the web app's list                       |
+| `CFBundleLocalizations` in the phone app's `app.json`                      | The languages that an iPhone opens the app in                                                   | The phone app's `src/locale.test.ts`              |
+| `firstLanguage` in the API's `src/product.ts`                              | The language of an email or a push to somebody whose browser or phone asks for neither          | `first-language.test.ts`, in the product's folder |
+
+Settle it before the first visitor: a later change gives every link that somebody saved the other language. To change it all the same, turn the order of `locales` around, and the tests name each place that has to follow.
 
 next-intl's routing, in `src/i18n/routing.ts`, does it. Its middleware runs in `src/proxy.ts`, after the security policy is set, and `src/i18n/request.ts` gives each page the language of its address. Every page lives under `src/app/[locale]/`. Its layout, the language layout, draws each page's `<html>`, and answers 404 for a language the app does not have. Above it, `src/app/layout.tsx` only passes each page through and sets `metadataBase` from `APP_URL`, so the share image in `src/app/` gets the product's full address. `/api/`, `/health` and the icons stay outside `[locale]`.
 
@@ -43,7 +55,7 @@ A link inside the app uses `Link` from `src/lib/link.ts`. A move uses `useRouter
 
 The page's `<html lang>` follows the language, so a screen reader reads it right. The selector's languages are links to the same page in each language, with its query. Like every menu of the top bar, it needs the page's script to open.
 
-Serve the app on `localhost` or a name, never on `127.0.0.1`. Next writes `127.0.0.1` as `localhost` in the middleware's copy of the address but not in its own, so the rewrite to English loops. The container starts Next with no host, and the dev server and the page check use `localhost`. A test that starts the app on `localhost` takes a port that is free on every address `localhost` names, `::1` and `127.0.0.1`. A client falls back from one address to the other, so a stand-in server that holds the same port on the other address would answer for the app while it still starts.
+Serve the app on `localhost` or a name, never on `127.0.0.1`. Next writes `127.0.0.1` as `localhost` in the middleware's copy of the address but not in its own, so the rewrite of an address without a prefix loops. The container starts Next with no host, and the dev server and the page check use `localhost`. A test that starts the app on `localhost` takes a port that is free on every address `localhost` names, `::1` and `127.0.0.1`. A client falls back from one address to the other, so a stand-in server that holds the same port on the other address would answer for the app while it still starts.
 
 ### The pages, on the design system
 
@@ -230,12 +242,13 @@ return (
 
 Then add the form to `earlyForms` in `browser/pages.test.ts`, with its page, its button, the request it makes and the message it shows when that fails.
 
-Copy is short and in sentence case, with no emoji and no exclamation mark, and a button is a verb, as the web rules say. A test that checks a page reads the text with `textsIn('en')('account.title')`, and never writes it out.
+Copy is short and in sentence case, with no emoji and no exclamation mark, and a button is a verb, as the web rules say. A test that checks a page reads the text with `textsIn(defaultLocale)('account.title')`, and never writes it out. It does not count on English either: `defaultLocale` is the first language, and `otherLocale` of `test/locale.ts` the other one.
 
 ## How to check that it works, and what to do when it does not
 
 - `pnpm exec zigordev check texts` passes, and `pnpm check` runs it.
 - The web app's tests render each page in English and in Spanish, through the real messages.
+- In toolkit, `pnpm exec vitest run --project 'template*:es'` runs the template's unit tests with Spanish first, and `pnpm check` runs them too. `pnpm --dir packages/dev run test:browser` does the same for the forms, and `pnpm test:browser` runs it too.
 - On the laptop, `pnpm dev web` and the language selector in the top bar show both languages.
 - `pnpm build`, then `pnpm test:browser`, runs the browser tests of the forms and checks every page in Chromium with axe and the policy.
 
@@ -249,6 +262,7 @@ Copy is short and in sentence case, with no emoji and no exclamation mark, and a
 | A page shows a name such as `signIn.title` instead of the text | The name is missing in the messages of that language       | The check should have failed: run it, and add the text                      |
 | `forms.test.ts` names a form                                   | An early press would write its fields into the address     | Give it `action={early}`, or `method="get"` when it is a search             |
 | The page check waits in vain for a form's message              | The form lost a press that came before the scripts         | Look for `action={early}`, and after an update of React read record 0107    |
+| In toolkit, a test fails only in a project that ends in `:es`  | It counts on English as the first language                 | Ask `defaultLocale` or `otherLocale` in place of `'en'` or `'es'`           |
 | The page check names `script-src-elem inline` or a script file | A script without the nonce, or a page that was prerendered | Render the page per request, and add no inline script by hand               |
 | The page check names `style-src-attr inline`                   | An element with a `style` attribute                        | Move the style into a CSS Module, or use the component of the design system |
 | The page check names an axe rule, such as `color-contrast`     | The page breaks that rule, in one mode or one language     | Fix the page, with the design system's components and roles, not the check  |

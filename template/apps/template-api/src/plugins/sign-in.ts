@@ -13,6 +13,7 @@ import {
 import { addToOutbox, type Database } from '@zigordev/events';
 import { type EmailRequest, emailRequested } from '@zigordev/notifications-events';
 import type { Logger } from '@zigordev/otel';
+import { firstLanguage } from '../product.ts';
 import { recipientOf, requestIdOf } from './emails.ts';
 
 export function anyOf(...ways: readonly Authenticate[]): Authenticate {
@@ -32,7 +33,8 @@ export function languageFrom(acceptLanguage: string | null | undefined): Languag
     .split(',')
     .map((part) => part.split(';')[0]?.trim().split('-')[0]?.toLowerCase() ?? '');
   return (
-    asked.find((tag): tag is Language => (languages as readonly string[]).includes(tag)) ?? 'en'
+    asked.find((tag): tag is Language => (languages as readonly string[]).includes(tag)) ??
+    firstLanguage
   );
 }
 

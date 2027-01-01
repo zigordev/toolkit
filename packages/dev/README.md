@@ -201,14 +201,15 @@ cd toolkit
 mise x -- node packages/dev/bin/zigordev.js new-product ../my-shop --shown-name "My shop" --description "A shop for hand-made goods" --logo ../mark.svg
 ```
 
-| Part            | What it says                                                                                                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The folder      | Where the product goes. The folder's name is the product's name: lower case letters, digits and single dashes. It may be a fresh clone that holds only `.git` and `README.md`   |
-| `--shown-name`  | The name that people read, such as "My shop"                                                                                                                                    |
-| `--description` | One line that says what the product is. The README, the first record and `package.json` start with it                                                                           |
-| `--logo`        | The file with the product's shape. It is held to the drawing rules of [Logos](../../docs/handbook/logos.md), and the template's sample is refused                               |
-| `--phone`       | Keeps the phone app. Without it, the copy has an API and a web app, with no word about a phone app and none of its texts                                                        |
-| `--port`        | The port of the product's PostgreSQL on the laptop. Without it, the command takes the first one from 5434 up that no product beside the folder uses and that nothing listens on |
+| Part               | What it says                                                                                                                                                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The folder         | Where the product goes. The folder's name is the product's name: lower case letters, digits and single dashes. It may be a fresh clone that holds only `.git` and `README.md`                                                       |
+| `--shown-name`     | The name that people read, such as "My shop"                                                                                                                                                                                        |
+| `--description`    | One line that says what the product is. The README, the first record and `package.json` start with it                                                                                                                               |
+| `--logo`           | The file with the product's shape. It is held to the drawing rules of [Logos](../../docs/handbook/logos.md), and the template's sample is refused                                                                                   |
+| `--phone`          | Keeps the phone app. Without it, the copy has an API and a web app, with no word about a phone app and none of its texts                                                                                                            |
+| `--first-language` | The language whose pages have no prefix in their address: `en`, or `es` for Spanish at `/notes` and English at `/en/notes`, as [record 0115](../../docs/adr/0115-a-product-chooses-its-first-language.md) says. Without it, English |
+| `--port`           | The port of the product's PostgreSQL on the laptop. Without it, the command takes the first one from 5434 up that no product beside the folder uses and that nothing listens on                                                     |
 
 It checks everything first and writes last, so a refused run leaves nothing behind. It needs no `pnpm install` before it, only Node.js at the version that `mise.toml` names. `mise x` brings that version when the command runs inside the checkout. An older Node.js cannot start `zigordev` at all, and the launcher then says which version it needs.
 
@@ -216,7 +217,7 @@ The copy starts with this checkout's whole `pnpm-lock.yaml`. The product's first
 
 The command also asks npm for each `@zigordev` package of the copy at the release's version. npm shows the packages of a release one by one, some minutes after GitHub shows the release. When one is missing, the command names it and stops, so run it again a few minutes later.
 
-When a line names the template in a way it cannot rename, it stops and prints the line with its place. The fix belongs in toolkit. A paragraph that holds only here starts with "In toolkit,", and the copy drops it. Any other line is worded so that it holds in a copy too, or `src/new-product/rename.ts` learns the new place, with a case in its test. `src/new-product/copy.test.ts` makes both kinds of copy from this checkout, so this shows in the pull request that brings the line.
+When a line names the template in a way it cannot rename, it stops and prints the line with its place. The fix belongs in toolkit. A paragraph that holds only here starts with "In toolkit,", and the copy drops it. Any other line is worded so that it holds in a copy too, or `src/new-product/rename.ts` learns the new place, with a case in its test. `src/new-product/copy.test.ts` makes a copy of each kind from this checkout, one of them with Spanish first, so this shows in the pull request that brings the line.
 
 ### The session rules
 

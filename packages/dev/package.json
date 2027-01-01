@@ -32,7 +32,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test:browser": "vitest run --config vitest.spanish-first.config.ts"
   },
   "dependencies": {
     "@commitlint/config-conventional": "catalog:shipped"

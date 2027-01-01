@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { type Browser, chromium, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { defaultLocale } from '../src/i18n/locales.ts';
 import { textsIn } from '../test/texts.ts';
 
 declare global {
@@ -30,7 +31,7 @@ const databaseUrl =
   process.env.DATABASE_URL ?? 'postgresql://template_api:local-only@127.0.0.1:5433/template_api';
 const domain = 'journeys.example';
 const budget: Speed = { lcp: 2500, cls: 0.1, inp: 200 };
-const t = textsIn('en');
+const t = textsIn(defaultLocale);
 const ada = {
   name: 'Ada Lovelace',
   email: `ada@${domain}`,
@@ -117,7 +118,7 @@ afterAll(async () => {
 
 describe('the journey', () => {
   it('signs in, writes a note and signs out, and each page keeps within the speed budget', async () => {
-    const context = await (browser as Browser).newContext({ locale: 'en' });
+    const context = await (browser as Browser).newContext({ locale: defaultLocale });
     await context.addInitScript(watchSpeed);
     const page = await context.newPage();
     const speeds: Record<string, Speed> = {};

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { linksIn, markupOf as render } from '../../../../../test/markup.tsx';
 import { asHtml, textsIn } from '../../../../../test/texts.ts';
+import { defaultLocale } from '../../../../i18n/locales.ts';
 import type { AddressValue } from '../../../../lib/paths.ts';
 import ForgotPassword from './page.tsx';
 
-const t = textsIn('en');
+const t = textsIn(defaultLocale);
 const text = (value: string) => asHtml(value);
 const pageFor = async (next?: AddressValue) =>
   render(await ForgotPassword({ searchParams: Promise.resolve({ next }) }));

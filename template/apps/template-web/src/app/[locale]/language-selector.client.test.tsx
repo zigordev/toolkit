@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { otherLocale } from '../../../test/locale.ts';
 import { cleanup, render } from '../../../test/render.tsx';
 import { textsIn } from '../../../test/texts.ts';
-import type { Locale } from '../../i18n/locales.ts';
+import { defaultLocale, type Locale } from '../../i18n/locales.ts';
 import { Languages } from './language-selector.client.tsx';
 
 const route = vi.hoisted(() => ({ pathname: '/', search: new URLSearchParams() }));
@@ -56,40 +57,39 @@ describe('the language selector', () => {
   it('links each language to the same page in that language, with what the address asks for', async () => {
     route.pathname = '/notes';
     route.search = new URLSearchParams({ status: 'open' });
-    const t = textsIn('en');
-    await render(<Languages {...propsIn('en')} />);
+    const t = textsIn(defaultLocale);
+    await render(<Languages {...propsIn(defaultLocale)} />);
 
-    const menu = await open('en');
+    const menu = await open(defaultLocale);
 
-    const english = menu.getByRole('menuitem', { name: t('language.en') });
-    await expect.element(english).toHaveAttribute('href', '/notes?status=open');
-    await expect.element(english).toHaveAttribute('aria-current', 'page');
-    const spanish = menu.getByRole('menuitem', { name: t('language.es') });
-    await expect.element(spanish).toHaveAttribute('href', '/es/notes?status=open');
-    await expect.element(spanish).toHaveAttribute('hreflang', 'es');
-    await expect.element(spanish).not.toHaveAttribute('aria-current');
-    await expect.element(spanish.getByText(t('language.es'))).toHaveAttribute('lang', 'es');
+    const first = menu.getByRole('menuitem', { name: t(`language.${defaultLocale}`) });
+    await expect.element(first).toHaveAttribute('href', '/notes?status=open');
+    await expect.element(first).toHaveAttribute('aria-current', 'page');
+    const other = menu.getByRole('menuitem', { name: t(`language.${otherLocale}`) });
+    await expect.element(other).toHaveAttribute('href', `/${otherLocale}/notes?status=open`);
+    await expect.element(other).toHaveAttribute('hreflang', otherLocale);
+    await expect.element(other).not.toHaveAttribute('aria-current');
+    await expect
+      .element(other.getByText(t(`language.${otherLocale}`)))
+      .toHaveAttribute('lang', otherLocale);
 
     const links = followedLinks();
-    await userEvent.click(spanish);
+    await userEvent.click(other);
     links.stop();
 
-    expect(links.followed).toEqual(['/es/notes?status=open']);
+    expect(links.followed).toEqual([`/${otherLocale}/notes?status=open`]);
     await expect.element(menu).not.toBeInTheDocument();
   });
 
-  it('speaks Spanish on the Spanish start page, and goes back to English from the keyboard', async () => {
-    const t = textsIn('es');
-    await render(<Languages {...propsIn('es')} />, 'es');
+  it('lists the first language first, and goes back to it from the other one with the keyboard', async () => {
+    const t = textsIn(otherLocale);
+    await render(<Languages {...propsIn(otherLocale)} />, otherLocale);
 
-    const menu = await open('es');
+    const menu = await open(otherLocale);
 
-    await expect
-      .element(menu.getByRole('menuitem', { name: t('language.es') }))
-      .toHaveAttribute('href', '/es');
-    await expect
-      .element(menu.getByRole('menuitem', { name: t('language.es') }))
-      .toHaveAttribute('aria-current', 'page');
+    const current = menu.getByRole('menuitem', { name: t(`language.${otherLocale}`) });
+    await expect.element(current).toHaveAttribute('href', `/${otherLocale}`);
+    await expect.element(current).toHaveAttribute('aria-current', 'page');
     const links = followedLinks();
     await userEvent.keyboard('{Home}{Enter}');
     links.stop();

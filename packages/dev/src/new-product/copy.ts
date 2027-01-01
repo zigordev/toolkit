@@ -8,6 +8,7 @@ import {
   withoutSection,
   withoutThePhone,
 } from './docs.ts';
+import { startingIn } from './language.ts';
 import { leftOver, renamed } from './rename.ts';
 import {
   appManifest,
@@ -84,14 +85,14 @@ function doc(toolkit: string, path: string, text: string, phone: boolean): strin
 }
 
 export function copyOf(toolkit: string, product: Product, mark: string): Map<string, string> {
-  const { names, port, phone, from: pin } = product;
+  const { names, port, phone, firstLanguage, from: pin } = product;
   const read = (path: string): string => readFileSync(join(toolkit, path), 'utf8');
   const parsed = (path: string): Manifest => JSON.parse(read(path)) as Manifest;
   const files = new Map<string, string>();
   const left: string[] = [];
   for (const path of templateFiles(toolkit, phone)) {
     const to = renamed(path, names);
-    let text = read(`${folder}${path}`);
+    let text = startingIn(firstLanguage, path, read(`${folder}${path}`));
     if (path.endsWith('.md')) {
       text = doc(toolkit, path, text, phone);
     } else if (path.endsWith('/package.json')) {

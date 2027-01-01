@@ -38,6 +38,8 @@ import { buildApp } from '../../app.ts';
 import { readConfig } from '../../config.ts';
 import { hashKey } from '../../plugins/api-keys.ts';
 import type { NotificationTopics } from '../../plugins/notifications.ts';
+import { firstLanguage } from '../../product.ts';
+import { testPushTexts } from '../devices/test-push.ts';
 
 const appUrl = 'http://template.localhost';
 const password = 'correct horse battery staple';
@@ -175,7 +177,12 @@ class Browser {
 
   headers(): Record<string, string> {
     const cookie = [...this.jar].map(([name, value]) => `${name}=${value}`).join('; ');
-    return { origin: appUrl, 'x-forwarded-for': this.ip, ...(cookie === '' ? {} : { cookie }) };
+    return {
+      origin: appUrl,
+      'accept-language': 'en',
+      'x-forwarded-for': this.ip,
+      ...(cookie === '' ? {} : { cookie }),
+    };
   }
 
   private keep(response: LightMyRequestResponse): LightMyRequestResponse {
@@ -841,7 +848,7 @@ describe('a test push to the phones of a signed-in person', () => {
     }
   });
 
-  it('writes in English when the phone asks for no language the product has', async () => {
+  it("writes in the product's first language when the phone asks for none that it has", async () => {
     const tim = await signUp('tim.push@example.com');
     const phone = await phoneOf(tim, 'fcm-token-of-tim');
 
@@ -849,9 +856,8 @@ describe('a test push to the phones of a signed-in person', () => {
 
     const [push] = await pushesTo(1, phone);
     expect(push?.data).toMatchObject({
-      title: 'Notifications work',
-      body: 'This is the test notification you asked for in Template.',
-      tags: { template: 'test-push', locale: 'en' },
+      title: testPushTexts[firstLanguage].title,
+      tags: { template: 'test-push', locale: firstLanguage },
     });
   });
 
