@@ -50,7 +50,7 @@ It stays minimal on purpose, and it is never deployed.
 | TanStack Query                   | The notes forms' writes from the browser, through `openapi-react-query` on the typed client                                                 |
 | Playwright and axe               | Open every page in Chromium and check it for accessibility and for its content security policy, and walk the journey against the containers |
 | `@zigordev/rum`                  | Browser monitoring with Grafana Faro, once `RUM_URL` is set                                                                                 |
-| `@zigordev/live`                 | Tells the notes pages at once that a note changed, so they fetch it again                                                                   |
+| `@zigordev/live`                 | Tells the notes pages at once that a note changed, so they fetch it again, and keeps a page whose refresh gets lost                         |
 | Expo and React Native            | The mobile app, `apps/template-mobile`, for iOS and Android, with one file per screen through Expo Router                                   |
 | `@zigordev/ui-native`            | Every button, field, checkbox and message on the mobile app's screens, from the design system, in light and in dark                         |
 | Better Auth's Expo client        | Sign-in on the mobile app. `expo-secure-store` keeps the session, and `expo-network` says when the phone's network is back                  |
@@ -376,7 +376,8 @@ A notes page that is open hears at once when one of its notes changes, in anothe
 - The notes repository saves each new note, change and delete in a transaction that also sends a notice, `note.created`, `note.updated` or `note.deleted`, with the note's id. A note that belongs to nobody, made with an API key, sends none.
 - The web app's `apps/template-web/src/app/[locale]/(app)/notes/live-notes.client.tsx` keeps the stream open on both notes pages. The list asks the server for the page again on any change, and a note's page on a change to that note.
 - Each page takes the time before it reads its data, and hands it to that component as `drawnAt`. So it catches up with a change that came before its stream opened, on a slow phone or after the browser's Back button, as [record 0105](../docs/adr/0105-a-live-page-says-when-it-was-drawn.md) says.
-- The page check proves it on the built app: the stand-in API changes a note and sends the change, and the list shows the new title. It does so too when the note changes before the page's stream opens, and when somebody goes back to the list after a change.
+- `apps/template-web/src/instrumentation-client.ts` keeps a page when the network drops while it refreshes itself. The page stays as it is, with what the person has typed, and the refresh goes out again once the app can be reached, as [record 0114](../docs/adr/0114-a-refresh-that-gets-lost-waits-for-the-network.md) says.
+- The page check proves it on the built app: the stand-in API changes a note and sends the change, and the list shows the new title. It does so too when the note changes before the page's stream opens, and when somebody goes back to the list after a change. It also drops the network in the middle of a refresh, and looks for what was typed.
 
 ## The mobile app
 

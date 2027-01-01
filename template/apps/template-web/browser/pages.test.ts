@@ -1238,6 +1238,42 @@ describe('live updates', () => {
   });
 });
 
+describe('a page that refreshes itself just as the network drops', () => {
+  it('stays with what the person has typed, and catches up once the network is back', async () => {
+    await asLiveVisitor('live-offline', async (page) => {
+      const address = `${base}/notes/${note.id}`;
+      const typed = 'Two litres, and a loaf of bread';
+      const dropped = Promise.withResolvers<void>();
+      await page.goto(address, { waitUntil: 'domcontentloaded' });
+      await expect.poll(() => live.streams.size, { timeout: 10_000 }).toBe(1);
+      const body = page.getByRole('textbox', { name: textsIn('en')('notes.bodyLabel') });
+      await body.fill(typed);
+      await page.route(
+        ({ pathname }) => pathname === `/notes/${note.id}`,
+        async (route) => {
+          await page.context().setOffline(true);
+          await route.abort('internetdisconnected');
+          dropped.resolve();
+        },
+        { times: 1 }
+      );
+
+      changeTheNote();
+      tellOpenPages('note.updated');
+      await dropped.promise;
+      await page.waitForTimeout(1_000);
+
+      expect(page.url()).toBe(address);
+      expect(await body.inputValue()).toBe(typed);
+
+      await page.context().setOffline(false);
+      const heading = page.getByRole('heading', { level: 1, name: 'Buy oat milk' });
+      await heading.waitFor({ timeout: 10_000 });
+      expect(await body.inputValue()).toBe(typed);
+    });
+  });
+});
+
 describe('browser monitoring', () => {
   it('never sends the words of a note, which stand in its title', async () => {
     const context = await watchedContext({ locale: 'en' });

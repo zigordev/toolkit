@@ -4,14 +4,15 @@ Live updates for the apps of the platform. When something changes, every page th
 
 ## What it is
 
-| Export                                   | Entry                   | What it is                                                                                                                        |
-| ---------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `addLiveUpdates(app, options)`           | `@zigordev/live/server` | Adds the route `GET /api/v1/live` to an API built on `@zigordev/api`, with its health part `live`, its metrics and its clean stop |
-| `pgListener({ url, logger })`            | `@zigordev/live/server` | The one PostgreSQL connection of each running copy of the API that listens for changes                                            |
-| `notifyChange(tx, notice)`               | `@zigordev/live/server` | Sends a notice inside the transaction that saves the change                                                                       |
-| `useLiveUpdates(options)`                | `@zigordev/live/react`  | The React hook that keeps a page's stream open, connects again after a break, and hands each change to the page                   |
-| `liveNotice`, `changeMessage`            | `@zigordev/live`        | The Zod schemas of a notice and of a message, written once for the API and the page                                               |
-| `livePath`, `changeEvent`, `resyncEvent` | `@zigordev/live`        | The route, `/api/v1/live`, and the names of its two events, `change` and `resync`                                                 |
+| Export                                   | Entry                    | What it is                                                                                                                        |
+| ---------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `addLiveUpdates(app, options)`           | `@zigordev/live/server`  | Adds the route `GET /api/v1/live` to an API built on `@zigordev/api`, with its health part `live`, its metrics and its clean stop |
+| `pgListener({ url, logger })`            | `@zigordev/live/server`  | The one PostgreSQL connection of each running copy of the API that listens for changes                                            |
+| `notifyChange(tx, notice)`               | `@zigordev/live/server`  | Sends a notice inside the transaction that saves the change                                                                       |
+| `useLiveUpdates(options)`                | `@zigordev/live/react`   | The React hook that keeps a page's stream open, connects again after a break, and hands each change to the page                   |
+| `retryRefreshes(retry?)`                 | `@zigordev/live/refresh` | Keeps an open page when its refresh gets lost, and asks again once the app can be reached                                         |
+| `liveNotice`, `changeMessage`            | `@zigordev/live`         | The Zod schemas of a notice and of a message, written once for the API and the page                                               |
+| `livePath`, `changeEvent`, `resyncEvent` | `@zigordev/live`         | The route, `/api/v1/live`, and the names of its two events, `change` and `resync`                                                 |
 
 Server-Sent Events are a response that stays open and carries one event after another, from the server to the page. The browser reads them with `EventSource`, and the stream runs over plain HTTP, so the ingress and Cloudflare carry it like any other request. PostgreSQL's `LISTEN` and `NOTIFY` are messages between database connections: a connection that listens on a channel hears every notice sent there, once the transaction that sent it commits.
 
@@ -19,7 +20,7 @@ Server-Sent Events are a response that stays open and carries one event after an
 
 A page that shows a person's notes is stale as soon as the notes change elsewhere: in another tab, on another device, or through the API. Without live updates the person sees old data until they reload, and two tabs disagree.
 
-[Record 0044](../../docs/adr/0044-live-updates-reach-pages-as-server-sent-events.md) holds the design: Server-Sent Events under `/api/v1`, behind sign-in, a notice in the same transaction as the change, a message that names what changed and never the data, at most one message per channel each second, and a heartbeat. [Record 0057](../../docs/adr/0057-live-updates-ship-as-their-own-package.md) holds why it is a package of its own, and [record 0105](../../docs/adr/0105-a-live-page-says-when-it-was-drawn.md) why a page says when it was drawn.
+[Record 0044](../../docs/adr/0044-live-updates-reach-pages-as-server-sent-events.md) holds the design: Server-Sent Events under `/api/v1`, behind sign-in, a notice in the same transaction as the change, a message that names what changed and never the data, at most one message per channel each second, and a heartbeat. [Record 0057](../../docs/adr/0057-live-updates-ship-as-their-own-package.md) holds why it is a package of its own, [record 0105](../../docs/adr/0105-a-live-page-says-when-it-was-drawn.md) why a page says when it was drawn, and [record 0114](../../docs/adr/0114-a-refresh-that-gets-lost-waits-for-the-network.md) what happens to a refresh that gets lost.
 
 No new library was needed. Fastify writes the stream, and `pg`, the driver every API already has, listens.
 
@@ -49,6 +50,7 @@ flowchart LR
 - **The listener.** Each copy of the API keeps one connection, named `zigordev-live`, that listens on the channel `zigordev_live`. When it breaks, it tries again after 1 second, then 2, 4 and so on up to 30. The health part `live` is up while it listens. It is not required, so the API answers `degraded`, not `error`, while live updates are down.
 - **The clean stop.** The stop ends every stream before the server closes, so a deploy never waits for open pages. Each page connects again, reaches the new copy and catches up.
 - **The hook.** `useLiveUpdates` opens the stream once the page has rendered in the browser, and returns `connecting`, `open` or `closed`. After a break, or a try that failed, it waits between half and all of 1 second, then of 2, 4 and so on up to 30. The pause keeps growing while each stream breaks as soon as it opens, and starts over after a stream that stayed open for 10 seconds. The browser entry switches Zod to `jitless`, because Zod otherwise tests whether it may run generated code, and the content security policy of every page reports that test.
+- **A refresh that gets lost.** Next.js loads the whole page when the request behind `router.refresh()` fails. Without a network that ends on the browser's own error page, and what the person typed is gone. `retryRefreshes` stands in front of the browser's `fetch` and holds that one request: a `GET` with the router's header `rsc`, for the address that is open. When it fails, breaks off halfway, or gets a status above 501, which comes from something in front of the app, the function asks `/health` until the app answers, and gives each question 5 seconds. It asks at once, then after between half and all of 1 second, then of 2, 4 and 5, and at once when the browser is online again. Then the refresh goes out again. Refreshes that wait at the same time share one question. When the app answers and the refresh still fails, three times in a row, it fails as it would have without the function, so nothing waits for ever. It reads an answer to its end before it hands it over, so a refresh shows all at once. Every other request passes through untouched.
 - **No trace for a stream.** A stream lasts as long as its page, so a span or a request duration would measure the visit, not the work, and would make the API look slow. `@zigordev/otel` leaves `/api/v1/live` without either. The package counts streams and messages instead:
 
 | Metric                   | Kind                | What it counts                                                                  |
@@ -131,12 +133,21 @@ A time taken after the reads would leave out a change that came during them. Wit
 
 The page's content security policy needs nothing more than `connect-src 'self'`, because the stream is on the page's own address.
 
+So that a page stays when the network drops during a refresh, the web app calls `retryRefreshes` once, in `src/instrumentation-client.ts`. Next.js runs that file before the page can be used:
+
+```ts
+import { retryRefreshes } from '@zigordev/live/refresh';
+
+retryRefreshes();
+```
+
 ## How to check that it works
 
 - `pnpm exec vitest run --project live` runs the route with a stand-in listener: sign-in, the headers, the channels, the grouping, `resync`, the heartbeat, the limit, the clean stop, the health part and the metrics.
 - `pnpm exec vitest run --project live:db` runs the listener on a real PostgreSQL: a commit, a rollback, a broken notice, a cut connection and an unreachable database. Docker has to run.
-- `pnpm --dir packages/live run test:browser` runs the hook in Chromium, with coverage.
+- `pnpm --dir packages/live run test:browser` runs the hook and `retryRefreshes` in Chromium, with coverage.
 - In the browser's developer tools, the network panel shows the request to `/api/v1/live` with the type `eventsource`, and lists each message as it comes. The first message is `resync` when the page had missed a change.
+- The network panel shows a refresh that got lost as a failed request for the page's own address, then `HEAD /health` until one is answered, and then the same address again. In the browser monitoring that refresh is one request, which lasted as long as the app was away.
 - When pages stop hearing changes, read the health answer. The part `live` is down while the listener has lost PostgreSQL, and the log line `live.listen_failed` says why and when it tries again.
 - When a page gets 429, the person has more than 10 tabs open on one copy of the API.
 - When the messages come all at once, late, something between the API and the page holds the stream back. Check that the answer reaches the browser with `cache-control: no-cache, no-transform`.

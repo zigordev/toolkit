@@ -7,13 +7,11 @@ import {
   parseChangeMessage,
   resyncEvent,
 } from './index.ts';
+import { defaultRetry, type LiveRetry, nextDelay } from './retry.ts';
+
+export { defaultRetry, type LiveRetry, nextDelay } from './retry.ts';
 
 export type LiveState = 'connecting' | 'open' | 'closed';
-
-export interface LiveRetry {
-  readonly firstMs: number;
-  readonly maxMs: number;
-}
 
 export interface UseLiveUpdatesOptions {
   readonly onChange: (message: ChangeMessage) => void;
@@ -24,13 +22,7 @@ export interface UseLiveUpdatesOptions {
   readonly retry?: LiveRetry;
 }
 
-export const defaultRetry: LiveRetry = { firstMs: 1_000, maxMs: 30_000 };
 export const stableAfterMs = 10_000;
-
-export function nextDelay(retry: LiveRetry, attempt: number, random: number): number {
-  const ceiling = Math.min(retry.maxMs, retry.firstMs * 2 ** attempt);
-  return Math.round(ceiling / 2 + (ceiling / 2) * random);
-}
 
 export function useLiveUpdates(options: UseLiveUpdatesOptions): LiveState {
   const url = options.url ?? livePath;
