@@ -3,9 +3,8 @@ import { renderToString } from 'react-dom/server';
 import { expect, waitFor } from 'storybook/test';
 import type { FlowMapFlow } from '../flow-map/flow-map.tsx';
 import { boxOf, endOf, headOf, lineOf, passes, type Way } from '../flow-map/geometry.ts';
-import { seen } from '../internal/isometry.ts';
 import { OpenLayer, type OpenLayerProps } from './open-layer.tsx';
-import { type Plan, penFor, pieceHeight, planOf, signBoxOf, slabOf } from './plan.ts';
+import { type Plan, penFor, planOf, signBoxOf } from './plan.ts';
 
 const visit: FlowMapFlow = {
   id: 'visit',
@@ -68,7 +67,7 @@ const harbour = {
     { id: 'database', icon: 'database', name: 'PostgreSQL' },
     { id: 'restore', icon: 'archive-restore', name: 'Restore test' },
     { id: 'check', icon: 'radar', name: 'Outside check' },
-    { id: 'commands', icon: 'terminal', name: 'Remote control' },
+    { id: 'commands', icon: 'terminal', name: 'Remote terminal' },
     { id: 'copies', icon: 'lock', name: 'Copies' },
     { id: 'phone', icon: 'smartphone', name: 'My phone' },
   ],
@@ -139,8 +138,8 @@ function litOn(root: ParentNode): string[] {
 }
 
 function covers(piece: SVGGElement, { x, y }: DOMPoint): boolean {
-  return every<SVGPathElement>(piece, '.ds-open-layer__lift > path').some((path) =>
-    path.isPointInFill(new DOMPoint(x, y))
+  return every<SVGRectElement>(piece, '.ds-open-layer__lift > rect').some((face) =>
+    face.isPointInFill(new DOMPoint(x, y))
   );
 }
 
@@ -160,9 +159,9 @@ async function expectArrows(
     const line = lines[index];
     const head = heads[index];
     if (!line || !head) throw new Error(`The layer lacks the arrow from ${from} to ${to}`);
-    const start = line.getPointAtLength(0);
-    const top = one<SVGPathElement>(pieceNamed(root, from), '.ds-open-layer__piece-top');
-    await expect(top.isPointInStroke(new DOMPoint(start.x, start.y - pieceHeight))).toBe(true);
+    const { x, y } = line.getPointAtLength(0);
+    const top = one<SVGRectElement>(pieceNamed(root, from), '.ds-open-layer__piece-top');
+    await expect(top.isPointInStroke(new DOMPoint(x, y))).toBe(true);
     const tip = head.getPointAtLength(head.getTotalLength() / 2);
     const before = line.getPointAtLength(line.getTotalLength() - 1);
     const end = line.getPointAtLength(line.getTotalLength());
@@ -177,7 +176,7 @@ async function expectWholeNames(root: ParentNode, { grid }: Plan) {
   await document.fonts.ready;
   for (const { id, name } of harbour.pieces) {
     const text = one<SVGTextElement>(pieceNamed(root, name), '.ds-open-layer__name');
-    await expect(text.getComputedTextLength()).toBeLessThanOrEqual(boxOf(grid, id).width - 24);
+    await expect(text.getComputedTextLength()).toBeLessThanOrEqual(boxOf(grid, id).width - 26);
   }
 }
 
@@ -321,8 +320,11 @@ export const InEveryWidth: Story = {
       await userEvent.click(canvas.getByRole('button', { name: flow.label }));
       settle();
       await expect(drawing).toBeVisible();
-      await expectClear(one(canvasElement, '.ds-open-layer__heading'));
-      await expectClear(one(canvasElement, '.ds-open-layer__choice'));
+      const heading = one(canvasElement, '.ds-open-layer__heading');
+      const choice = one(canvasElement, '.ds-open-layer__choice');
+      await expect(box(choice).left).toBeGreaterThan(box(heading).right);
+      await expectClear(heading);
+      await expectClear(choice);
       await expectClear(canvas.getByRole('heading', { name: flow.title }));
       await expectClear(canvas.getByText(String(flow.text)));
       await expectClear(canvas.getByRole('list'));
@@ -349,7 +351,7 @@ export const ChooseAFlow: Story = {
       expect(litOn(canvasElement)).toEqual([
         '1 Merge',
         '2 Image',
-        '3 Remote control',
+        '3 Remote terminal',
         '4 New version',
         '5 API',
       ])
@@ -357,8 +359,8 @@ export const ChooseAFlow: Story = {
     settle();
     await expectArrows(canvasElement, [
       ['Merge', 'Image'],
-      ['Image', 'Remote control'],
-      ['Remote control', 'New version'],
+      ['Image', 'Remote terminal'],
+      ['Remote terminal', 'New version'],
       ['New version', 'API'],
     ]);
     await expect(canvas.getByRole('heading', { name: 'How a change goes live' })).toBeVisible();
@@ -366,6 +368,7 @@ export const ChooseAFlow: Story = {
       'aria-pressed',
       'false'
     );
+    await expect(canvas.getByText('How a visit is answered')).not.toBeVisible();
     await expect(canvas.getByText('Opens the address.')).not.toBeVisible();
     await expect(canvas.getByText('A port scan of the server finds nothing.')).not.toBeVisible();
 
@@ -391,6 +394,39 @@ export const ChooseAFlow: Story = {
   },
 };
 
+export const ButtonsStayInPlace: Story = {
+  args: {
+    flows: [
+      { ...visit, text: 'Cloudflare first.' },
+      deploy,
+      {
+        ...alert,
+        title: 'How I hear that something broke while nobody was watching the harbour',
+        text: 'Nobody has to watch a screen. The alert reaches my phone, even in silent mode, with a link to the page that says what to do.',
+      },
+    ],
+  },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const shown = (selector: string) =>
+      every(canvasElement, selector).filter((part) =>
+        part.checkVisibility({ visibilityProperty: true })
+      );
+    const places = new Set<string>();
+    for (const { label, title } of args.flows) {
+      await userEvent.click(canvas.getByRole('button', { name: label }));
+      settle();
+      const choice = box(canvas.getByRole('group', { name: 'Show me' }));
+      const drawing = box(one(canvasElement, '.ds-open-layer__drawing'));
+      places.add([choice.left, choice.top, drawing.top].join(' '));
+      await expect(shown('.ds-open-layer__title').map((heading) => heading.textContent)).toEqual([
+        title,
+      ]);
+      await expect(shown('.ds-open-layer__below')).toHaveLength(1);
+    }
+    await expect(places.size).toBe(1);
+  },
+};
+
 export const PointAtAPiece: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     settle();
@@ -406,18 +442,19 @@ export const PointAtAPiece: Story = {
     await waitFor(() => expect(namesWith(canvasElement, 'data-now')).toEqual(['Web app']));
     await expect(proxy).not.toHaveAttribute('data-now');
     settle();
-    const lift = (name: string) =>
-      new DOMMatrix(
-        getComputedStyle(one(pieceNamed(canvasElement, name), '.ds-open-layer__lift')).transform
-      ).f;
-    await expect(lift('Web app')).toBeLessThan(lift('Proxy'));
-    await expect(lift('Proxy')).toBeLessThan(lift('Queue'));
+    const look = (name: string, part: string) =>
+      getComputedStyle(one(pieceNamed(canvasElement, name), `.ds-open-layer__${part}`));
+    const lift = (name: string) => new DOMMatrix(look(name, 'lift').transform).f;
+    await expect(lift('Web app')).toBeLessThan(0);
+    await expect(lift('Proxy')).toBe(0);
+    await expect(look('Proxy', 'piece-side').opacity).toBe('1');
+    await expect(look('Queue', 'piece-side').opacity).toBe('0');
 
     await userEvent.hover(pieceNamed(canvasElement, 'Queue'));
     await waitFor(() => expect(namesWith(canvasElement, 'data-now')).toEqual(['Queue']));
     await expect(steps.filter((step) => step.matches('[data-now]'))).toEqual([]);
     settle();
-    await expect(lift('Queue')).toBe(pieceHeight);
+    await expect(lift('Queue')).toBe(0);
 
     await userEvent.unhover(pieceNamed(canvasElement, 'Queue'));
     await waitFor(() => expect(namesWith(canvasElement, 'data-now')).toEqual([]));
@@ -427,11 +464,11 @@ export const PointAtAPiece: Story = {
 export const LongNames: Story = {
   play: async ({ canvasElement }) => {
     settle();
-    const long = one(pieceNamed(canvasElement, 'Remote control'), '.ds-open-layer__name');
+    const long = one(pieceNamed(canvasElement, 'Remote terminal'), '.ds-open-layer__name');
     const short = one(pieceNamed(canvasElement, 'Outside check'), '.ds-open-layer__name');
     await expect(long).toHaveAttribute('data-long');
     await expect(short).not.toHaveAttribute('data-long');
-    await expect(getComputedStyle(long).fontStretch).toBe('88%');
+    await expect(getComputedStyle(long).fontStretch).toBe('94%');
     await expect(getComputedStyle(short).fontStretch).toBe('100%');
   },
 };
@@ -463,35 +500,41 @@ function waysThrough(plan: Plan, id: string): readonly Way[] {
   return (plan.arrows.get(id) ?? []).flatMap((arrival) => arrival.ways);
 }
 
-export const ThePlanOfALayer: Story = {
+export const ArrowsStopBeforeAPiece: Story = {
   play: async () => {
-    const { grid } = planWith(['a . . . . b']);
-    await expect(slabOf({ x: 10, y: 20, width: 100, height: 60 }, grid, 11, 15)).toEqual({
-      x: 20,
-      y: grid.width - 110,
-      width: 60,
-      depth: 100,
-      corner: 11,
-      level: 15,
-    });
-
     const right: Way = [
       [0, 0],
       [100, 0],
     ];
     const turned: Way = [...right, [100, 100]];
-    const line = lineOf(turned, penFor(turned, grid));
-    await expect(line).toMatch(new RegExp(`^M ${seen(0, grid.width)} L`));
-    await expect(line).toContain(`Q ${seen(0, grid.width - 100)} `);
-    await expect(line).not.toContain(seen(100, grid.width - 100));
-    await expect(headOf(right, penFor(right, grid))).toContain(`L ${seen(0, grid.width - 97)} L`);
-    const left: Way = [
-      [100, 0],
+    await expect(lineOf(turned, penFor(turned))).toBe('M 0 0 L 89 0 Q 100 0 100 11 L 100 95');
+    await expect(headOf(right, penFor(right))).toContain('L 96 0 L');
+    const up: Way = [
+      [0, 100],
       [0, 0],
     ];
-    await expect(headOf(left, penFor(left, grid))).toContain(
-      `L ${seen(0, grid.width - 3 - pieceHeight)} L`
-    );
+    await expect(headOf(up, penFor(up))).toContain('L 0 10 L');
+  },
+};
+
+export const ArrowsBetweenTwoPlaces: Story = {
+  play: async () => {
+    const plan = planWith(['. a . b c .', '. d e . . .'], {
+      places: [
+        { id: 'left', name: 'Left', pieces: ['a'] },
+        { id: 'right', name: 'Right', pieces: ['b', 'c'] },
+        { id: 'below', name: 'Below', pieces: ['d', 'e'] },
+      ],
+      flows: [flowThrough('round', 'd', 'c')],
+    });
+    const [way] = waysThrough(plan, 'round');
+    if (!way) throw new Error('The plan lacks its arrow');
+    const [, [, along], next] = way;
+    await expect(next?.[1]).toBe(along);
+    for (const { box: ground } of plan.islands) {
+      const away = Math.max(ground.y - along, along - ground.y - ground.height);
+      await expect(away).toBeGreaterThan(5);
+    }
   },
 };
 

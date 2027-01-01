@@ -79,7 +79,7 @@ export function LayerStack({
   onOpen,
   marked,
   leaving = false,
-  landing = 500,
+  landing = 600,
   onGone,
   renderLink = nativeLink,
   className,

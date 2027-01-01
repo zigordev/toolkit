@@ -47,8 +47,14 @@
 
     .ds-open-layer__body,
     .ds-open-layer__flow,
-    .ds-open-layer__flow[hidden] {
+    .ds-open-layer__flow[hidden],
+    .ds-open-layer__flow[hidden] .ds-open-layer__below {
       display: block;
+      visibility: visible;
+    }
+
+    .ds-open-layer__says {
+      max-inline-size: none;
     }
 
     .ds-open-layer__flow + .ds-open-layer__flow {
