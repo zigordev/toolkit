@@ -51,6 +51,7 @@ function brightInDark(seed: Oklch, share: number): RampSeed {
 
 export const backgrounds = {
   anthracite: background({ l: 0.56, c: 0.024, h: 215 }, { chroma: 0.013 }),
+  ash: background({ l: 0.56, c: 0.006, h: 250 }, { chroma: 0.004 }),
   graphite: background(
     { l: 0.55, c: 0.012, h: 264 },
     { chroma: 0.012, chromaStep: 0.0008, darker: 0.045 }
@@ -64,6 +65,7 @@ export const accents = {
   mint: brightInDark({ l: 0.81, c: 0.105, h: 175 }, 0.85),
   copper: brightInDark({ l: 0.62, c: 0.14, h: 52 }, 0.85),
   cobalt: brightInDark({ l: 0.5, c: 0.25, h: 264 }, 0.42),
+  scarlet: brightInDark({ l: 0.5756, c: 0.2221, h: 28.53 }, 0.85),
 };
 
 const status: Record<StatusRamp, Oklch> = {
@@ -98,6 +100,7 @@ export const palettes: Record<Palette, Colours> = {
     danger: { l: 0.6, c: 0.2, h: 12 },
   }),
   cv: colours(backgrounds.graphite, accents.cobalt),
+  kini: colours(backgrounds.ash, accents.scarlet, { danger: { l: 0.6, c: 0.2, h: 350 } }),
 };
 
 export const statusInkHue = 270;

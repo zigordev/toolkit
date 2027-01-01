@@ -59,5 +59,15 @@ export const productColors: Readonly<Record<string, EmailColors>> = {
     "accent": "#104aee",
     "accentOn": "#fdfdfd",
     "accentText": "#255ced"
+  },
+  "kini": {
+    "page": "#f9f9f9",
+    "raised": "#fdfdfd",
+    "text": "#252728",
+    "muted": "#67696c",
+    "border": "#d9dadb",
+    "accent": "#de1e1a",
+    "accentOn": "#fdfdfd",
+    "accentText": "#ca251f"
   }
 };
