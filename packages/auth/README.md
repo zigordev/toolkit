@@ -112,7 +112,7 @@ Events carry the user's id, a random UUID, and never an email, a name, an IP add
 
 A route that fails, as when a table is away, answers an empty 500 and leaves one `auth.library_error` line, with the error's name, message and stack. Nothing else reaches the output. Better Auth on its own would print the error a second time, with the failed query's values in it: an email address, a password's hash, a session's token. So `src/route-failures.ts` has the library throw the error (`onAPIError.throw`), logs it and gives the answer that the library would have given. Two kinds of failure do not pass through it:
 
-- When Better Auth answers a failure by itself, such as `FAILED_TO_GET_SESSION`, its own code has logged it, through the same logger.
+- When Better Auth answers a failure by itself, such as `FAILED_TO_GET_SESSION`, its own code has logged it, through the same logger. Its `GET /list-sessions` hands the logger the error in place of a text, and that line has the error's name, message and stack as well.
 - A failure before the route, such as the database's while it counts the requests for the rate limit, goes on to the app. Fastify logs it as `request.failed` and answers it in its own form.
 
 Better Auth also records the error on its spans, and an app that reads the session inside Next.js has Next.js print it. [`@zigordev/otel`](../otel/README.md#the-rules-it-keeps) takes the values out of both, in every service that starts with `--import @zigordev/otel/register`, as the template's containers do.

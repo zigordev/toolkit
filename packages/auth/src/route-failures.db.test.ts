@@ -106,6 +106,33 @@ describe('a route of sign-in that fails', () => {
   });
 });
 
+describe('a list of sessions that the database fails to read', () => {
+  it('says why in one line, and gets the same empty 500', async () => {
+    const { internalAdapter } = await harness.auth.betterAuth.$context;
+    const { listSessions } = internalAdapter;
+    vi.spyOn(internalAdapter, 'listSessions').mockImplementation((...asked) =>
+      whileAway(harness, 'sessions', () => listSessions(...asked))
+    );
+
+    const response = await owner.get('/api/auth/list-sessions');
+
+    const reason = /^Failed query: select .* from "sessions" where .*\nparams: \[redacted\]$/;
+    expect([response.statusCode, response.body]).toEqual([500, 'null']);
+    expect(errors()).toEqual([
+      expect.objectContaining({
+        event: 'auth.library_error',
+        message: 'Error',
+        error: {
+          name: 'Error',
+          message: expect.stringMatching(reason),
+          stack: expect.stringMatching(/\n {4}at /),
+        },
+      }),
+    ]);
+    expect(printed).toEqual([]);
+  });
+});
+
 describe('a failure before the route, as when the counts of the rate limit are away', () => {
   it('is left to the API, which logs it and answers it in its own form', async () => {
     const response = await whileAway(harness, 'rate_limits', () =>
