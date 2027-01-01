@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Platform, type TextInputInstance, View } from 'react-native';
 import { Button } from '../button/button.native.tsx';
 import { Icon } from '../icon/icon.native.tsx';
@@ -6,7 +6,16 @@ import type { IconName } from '../icon/names.ts';
 import { FieldInput } from '../text-field/field-input.native.tsx';
 import { fieldName } from '../text-field/name.ts';
 import { useTokens } from '../theme.native.tsx';
-import { canStep, parsed, type StepDirection, shown, stepped } from './stepper.ts';
+import {
+  canStep,
+  decimalsOf,
+  numberFormat,
+  parsed,
+  plain,
+  type StepDirection,
+  shown,
+  stepped,
+} from './stepper.ts';
 import { type NumberStepperSize, numberStepperStyles } from './style.ts';
 
 export interface NumberStepperProps {
@@ -48,27 +57,36 @@ export function NumberStepper({
 }: NumberStepperProps) {
   const tokens = useTokens();
   const labelId = useId();
-  const [own, setOwn] = useState(defaultValue);
+  const [own, setOwn] = useState({ number: defaultValue });
   const [typed, setTyped] = useState<string | undefined>(undefined);
   const [untouched, setUntouched] = useState(false);
   const field = useRef<TextInputInstance>(null);
-  const current = value === undefined ? own : value;
+  const current = value === undefined ? own.number : value;
+  const held = useRef(current);
   const bounds = { min, max, step };
+  const numbers = numberFormat(step, format, locale);
+  const decimals = decimalsOf(numbers);
   const styles = numberStepperStyles(tokens, { size, focused: typed !== undefined, disabled });
+  useLayoutEffect(() => {
+    held.current = current;
+  });
   useEffect(() => {
     if (untouched && typed !== undefined) {
       field.current?.setSelection(0, typed.length);
     }
   }, [untouched, typed]);
-  const apply = (next: number | null) => {
-    setOwn(next);
-    if (next !== current) {
-      onValueChange?.(next);
+  const take = (next: number | null) => {
+    if (next === held.current) {
+      return;
     }
+    held.current = next;
+    setOwn({ number: next });
+    onValueChange?.(next);
   };
-  const commit = (next: number | null) => {
-    apply(next);
-    setTyped((text) => (text === undefined ? undefined : String(next ?? '')));
+  const press = (direction: StepDirection) => {
+    const next = stepped(held.current, direction, bounds);
+    take(next);
+    setTyped((text) => (text === undefined ? undefined : plain(next, numbers)));
   };
   const button = (direction: StepDirection, name: string, icon: IconName) => (
     <Button
@@ -78,7 +96,7 @@ export function NumberStepper({
       iconOnly
       accessibilityLabel={name}
       disabled={disabled || readOnly || !canStep(current, direction, bounds)}
-      onPress={() => commit(stepped(current, direction, bounds))}
+      onPress={() => press(direction)}
     >
       <Icon name={icon} />
     </Button>
@@ -94,31 +112,27 @@ export function NumberStepper({
       <FieldInput
         ref={field}
         reach={styles.inputHitSlop}
+        fitsText
         {...fieldName(Platform.OS, label, labelId)}
-        keyboardType="number-pad"
+        keyboardType={decimals === 0 ? 'number-pad' : 'decimal-pad'}
         editable={!(disabled || readOnly)}
         selectTextOnFocus
         placeholderTextColor={styles.placeholder}
         {...(placeholder === undefined ? {} : { placeholder })}
-        value={typed ?? shown(current, format, locale)}
+        value={typed ?? shown(current, numbers)}
         onFocus={() => {
-          setTyped(current === null ? '' : String(current));
+          setTyped(plain(current, numbers));
           setUntouched(true);
         }}
         onChangeText={(text) => {
           setTyped(text);
           setUntouched(false);
-        }}
-        onBlur={() => {
-          if (typed === undefined) {
-            return;
-          }
-          const next = parsed(typed, bounds);
-          setTyped(undefined);
+          const next = parsed(text, bounds, decimals);
           if (next !== undefined) {
-            apply(next);
+            take(next);
           }
         }}
+        onBlur={() => setTyped(undefined)}
         style={styles.input}
       />
       {button(1, incrementLabel, 'plus')}

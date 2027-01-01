@@ -10,10 +10,10 @@ appId: com.zigordev.template
           visible: Open in .*|Parts
           timeout: 30000
       - runFlow:
-          when:
-            visible: Open in .*
-          commands:
-            - tapOn: Open
+          file: answer-ios.yaml
+          env:
+            QUESTION: Open in .*
+            ANSWER: Open
 - extendedWaitUntil:
     visible:
       id: parts-${MODE}

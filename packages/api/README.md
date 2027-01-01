@@ -35,7 +35,7 @@ Without this package, every service would write those parts again, and each copy
 
 1. The logger is the one from `@zigordev/otel`, and Fastify writes no line per request.
 2. Zod validates every request and serializes every answer. An answer loses any field that its schema does not list, so a column added to a table never leaks by accident.
-3. A text that holds a zero byte, the character U+0000, makes its field invalid. PostgreSQL stores no such character, so without this check the query would fail, and the route would answer 500 to a broken request.
+3. A broken text makes its field invalid. A text is broken when it holds a zero byte, the character U+0000, or half a character, such as half an emoji. PostgreSQL stores no zero byte, and its `jsonb` columns refuse half a character, so without this check the query would fail, and the route would answer 500 to a broken request.
 4. The API accepts JSON only. A body in plain text gets 415.
 5. One error handler and one not-found handler write every error as an RFC 9457 problem, with the media type `application/problem+json`.
 6. Every request is named by its route pattern, such as `/api/v1/notes/:noteId`, for the traces and the duration metric. A raw path never becomes a label.
@@ -86,15 +86,18 @@ Without this package, every service would write those parts again, and each copy
 
 A feature adds its own codes, named `area.what`, such as `note.not_found`.
 
-Each entry of `params.errors` has a code too. Most come from Zod, such as `too_small`. This package adds three:
+Each entry of `params.errors` has a code too. Most come from Zod, such as `too_small`. This package adds four:
 
-| Code               | When                                                                           |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `unrecognized_key` | The object is strict, and its schema does not list this field                  |
-| `zero_byte`        | A text holds the character U+0000. The first 20 fields that hold one are named |
-| `invalid_cursor`   | The list did not give out this cursor for this sort order                      |
+| Code               | When                                                          |
+| ------------------ | ------------------------------------------------------------- |
+| `unrecognized_key` | The object is strict, and its schema does not list this field |
+| `zero_byte`        | A text holds the character U+0000                             |
+| `lone_surrogate`   | A text holds half a character, such as half an emoji          |
+| `invalid_cursor`   | The list did not give out this cursor for this sort order     |
 
-Zero bytes are looked for once Zod accepts a body, a query or a path, in the values that the route is about to get. A route needs no line of its own for it. Nothing is looked for in a part that has no schema, since nobody can tell whether the route reads it. When a route does read one, and PostgreSQL refuses the zero byte in it, the error handler gives the same 400. The sign-in routes of [`@zigordev/auth`](../auth/README.md) read their requests themselves, so none of this covers them. That package gives a zero byte its own 400, in Better Auth's error format.
+Broken texts are looked for once Zod accepts a body, a query or a path, in the values that the route is about to get. The answer names the first 20 fields that hold one. A route needs no line of its own for it. Nothing is looked for in a part that has no schema, since nobody can tell whether the route reads it. When a route does read one, and PostgreSQL refuses the broken text in it, the error handler gives the same 400. The sign-in routes of [`@zigordev/auth`](../auth/README.md) read their requests themselves, so none of this covers them. That package gives a zero byte its own 400, in Better Auth's error format.
+
+Only a JSON body can bring in half a character. JSON may write an emoji as two codes, such as `\ud83d\ude00`, and one of them alone, a lone surrogate, is no character. A program leaves one behind when it cuts a text in the middle of an emoji. Browsers do not: a field with a `maxlength` drops an emoji that no longer fits. Such a text is refused and never repaired, even where a `text` column would take it and store `�` in place of the half. [Record 0113](../../docs/adr/0113-a-text-with-half-a-character-is-refused-not-repaired.md) says why.
 
 ### The rate limit
 
@@ -131,6 +134,14 @@ A list takes its filters as `?field=value`, its order as `sort=field` or `sort=-
 
 A cursor is an opaque text that holds the sort values of the last item, and the sort order it belongs to. A cursor used with another order is refused with a 400, and so is one made by hand whose values the sorted columns cannot hold.
 
+A cursor has at most 2,048 characters. A longer one is refused with a 400, so that a request made by hand cannot send a huge one. This is what the limit means for a list:
+
+- **It may sort by any text of up to 240 characters.** The cursor of such a text always fits. How much of the cursor a letter takes depends on the letter: a plain one 1.3 characters, a Cyrillic one 2.7, a Chinese one 4, and an invisible control character, the longest of all, 8.
+- **It never gives out a cursor that it would refuse.** When the text of a page's last item is too long for one, the route answers 500, and its `request.failed` line names the sort and the length. The list is at fault there, not the caller, so the alerts see it.
+- **To sort by a longer text**, keep its first 240 characters in a column of their own, which PostgreSQL can generate, and sort by that column.
+
+The limit is not higher because the cursor travels in the address. Node.js takes 16 KiB for the address and all the headers of a request together, cookies included, and answers 431 to more. A web page that keeps the cursor in its own address sends it twice with the next page change: in the address and in the `Referer` header. A higher limit would not help a list much either, since PostgreSQL takes about 2,700 bytes at most for one entry of an index.
+
 ### The stop
 
 `stop(signal)` writes `service.stopping`, and closes the server: it takes no new connection, lets every request in flight finish, and closes each connection as soon as its last answer is sent. Then it sends the last telemetry. It ends with code 0. When the close takes longer than 25 seconds, it writes `service.stop_timed_out` and ends with code 1, before the container's 30 seconds of grace run out.
@@ -144,7 +155,7 @@ Each app has its own database and its own role on the product's PostgreSQL, as t
 - A list pages by keyset: the next page starts after the sort value and the id of the last item, which the cursor holds. `afterCursor` gives that condition and `keysetOrder` the matching order. Store timestamps with a precision of 3, milliseconds, so that a cursor holds them exactly.
 - `afterCursor` holds each value of the cursor against the type of its column, and throws the 400 `invalid_cursor` when the column cannot hold it, such as `x` for a time. The query is then never sent. Put each value into the cursor as PostgreSQL or `toISOString()` writes it: another form, such as `Dec 31 2026`, is refused too.
 - `afterCursor` knows texts, uuids, timestamps, dates, whole and decimal numbers, booleans and enums. For a column of any other type it checks only for a zero byte, so a list that sorts by one needs its type added to `src/column-values.ts` first.
-- Such a cursor, and a zero byte that came with the request, are the only two cases that turn into a 400. When PostgreSQL refuses any other value, or a zero byte that the service made itself, the service is at fault. The answer stays a 500 with its `request.failed` line, so that the alerts see it.
+- Such a cursor, and a broken text that came with the request, are the only two cases that turn into a 400. When PostgreSQL refuses any other value, or a broken text that the service made itself, the service is at fault. The answer stays a 500 with its `request.failed` line, so that the alerts see it.
 
 ## How to use it
 

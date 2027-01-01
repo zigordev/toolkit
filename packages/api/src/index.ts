@@ -23,6 +23,7 @@ export {
   defaultLimit,
   encodeCursor,
   listQuery,
+  maxCursorLength,
   maxLimit,
   pageOf,
   pageSchema,
