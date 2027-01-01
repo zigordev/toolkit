@@ -3,6 +3,7 @@ import { invalidFields } from './problems.ts';
 
 export const defaultLimit = 20;
 export const maxLimit = 100;
+export const maxCursorLength = 2048;
 
 export type SortDirection = 'asc' | 'desc';
 
@@ -32,7 +33,7 @@ export function listQuery<Shape extends z.ZodRawShape, F extends string>(
     ...options.filters,
     sort: z.enum(values).default(options.defaultSort as never),
     limit: z.coerce.number().int().min(1).max(maxLimit).default(defaultLimit),
-    cursor: z.string().min(1).max(512).optional(),
+    cursor: z.string().min(1).max(maxCursorLength).optional(),
   });
 }
 
@@ -61,7 +62,13 @@ interface CursorContent {
 
 export function encodeCursor(sort: string, values: readonly CursorValue[]): string {
   const content: CursorContent = { s: sort, v: [...values] };
-  return Buffer.from(JSON.stringify(content)).toString('base64url');
+  const cursor = Buffer.from(JSON.stringify(content)).toString('base64url');
+  if (cursor.length > maxCursorLength) {
+    throw new Error(
+      `a cursor sorted by ${sort} has ${cursor.length} characters, and a list takes ${maxCursorLength} at most: sort by a shorter text`
+    );
+  }
+  return cursor;
 }
 
 export function invalidCursor(): Error {
