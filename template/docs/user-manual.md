@@ -1,6 +1,6 @@
 # What a user can do with Template
 
-This page describes every part of Template as the people who use it see it, screen by screen and flow by flow. Its users are a visitor, a person who signs up and keeps notes, and a caller of its API with a key. Every page exists in English and in Spanish, and follows the person's light or dark setting.
+This page describes every part of Template as the people who use it see it, screen by screen and flow by flow. Its users are a visitor, a person who signs up and keeps notes, and a caller of its API with a key. Every page exists in English and in Spanish, and follows the person's light or dark setting. This manual names buttons and titles as they stand in English.
 
 Every pull request that changes what a person can see or do changes this page too, so it always describes the app as it works.
 

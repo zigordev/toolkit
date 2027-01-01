@@ -122,7 +122,7 @@ ${noPhone}- The repo keeps the template's shape. A change that the template shou
 - The PostgreSQL of this product listens on \`127.0.0.1:${port}\` on the laptop. No other product uses that port.
 - Browser monitoring sends from every page to \`/rum\`. A new interaction joins \`apps/${name}-web/src/lib/interactions.ts\` in the pull request that records it.
 - A write that changes what a page shows sends its notice through \`notifyChange\` of \`@zigordev/live\`, inside the same transaction, as the notes repository does. The page that shows it takes the time before its first read and hands it to its live component as \`drawnAt\`, as the notes pages do.
-- ${languageName[firstLanguage]} is the first language: ${addressesIn(firstLanguage)}. The order of \`locales\` in \`apps/${name}-web/src/i18n/locales.ts\` decides it, and tests hold every other place to that list.
+- ${languageName[firstLanguage]} is the first language: ${addressesIn(firstLanguage)}. The order of \`locales\` in \`apps/${name}-web/src/i18n/locales.ts\` decides it, and tests hold the code to that list. The README, the user manual and this file say it in words, which no test reads.
 - A text of the web app changes in every file of \`apps/${name}-web/messages/\` together. A commit that changes only files in a \`messages/\` folder may come from Fink, the translators' editor, and keeps its translator as author.
 - A shared file is changed in toolkit, never here. \`pnpm check\` fails while a copy differs.
 `;

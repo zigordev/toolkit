@@ -280,7 +280,7 @@ The owner's client `template on this Mac`, in the Google Cloud project `zigordev
 
 1. Put `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET` in `apps/template-api/.env.local`.
 2. With the product up, run `pnpm dev api`, and `API_URL=http://127.0.0.1:3000 pnpm dev web`.
-3. Open `http://localhost:3001/sign-in` and choose "Continue with Google".
+3. Open `http://localhost:3001/sign-in` and choose to continue with Google.
 
 ## The emails through notifications
 

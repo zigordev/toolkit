@@ -21,11 +21,12 @@ export function json(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-export function once(text: string, part: string, to: string): string {
+export function once(text: string, part: string, to: string, path?: string): string {
   const pieces = text.split(part);
   if (pieces.length !== 2) {
+    const where = path === undefined ? '' : ` in ${path}`;
     throw new Error(
-      `"${part.trim()}" stands ${pieces.length - 1} times where it should stand once`
+      `"${part.trim()}" stands ${pieces.length - 1} times${where} where it should stand once`
     );
   }
   return pieces.join(to);

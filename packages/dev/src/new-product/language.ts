@@ -33,5 +33,5 @@ const spanishFirst: Readonly<Record<string, readonly Change[]>> = {
 
 export function startingIn(first: FirstLanguage, path: string, text: string): string {
   const changes = first === 'es' ? (spanishFirst[path] ?? []) : [];
-  return changes.reduce((now, [says, instead]) => once(now, says, instead), text);
+  return changes.reduce((now, [says, instead]) => once(now, says, instead, path), text);
 }

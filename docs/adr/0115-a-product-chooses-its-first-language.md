@@ -23,9 +23,10 @@ The owner chose Spanish first for Kini on 2026-12-15, and on 2027-01-01 that the
 ## Consequences
 
 - **Easier:** Kini opens in Spanish at its plain address from its first day, and so does any later product for people in Spain.
-- **Harder:** whoever writes a test in the template asks the list for the first language. A test that counts on English fails in the second run, which takes about 5 seconds for the unit tests and 3 for the forms.
+- **Harder:** whoever writes a test in the template asks the list for the first language. A unit test or a form test that counts on English fails in the second run, which takes about 4 seconds for the unit tests and 3 for the forms.
+- The tests hold the code to the list. The sentences in a product's README, user manual and `CLAUDE.md` are turned around by the command, and by nobody later.
 - A product settles this before its first visitor. A later change gives every saved link, and every page that a search engine knows, the other language.
-- The page check, the journey and the phone's screen tests run in toolkit with English first only. A product runs them in its own order.
+- The tests that need a database or a built app run in toolkit with English first only: the API's, the one of the web app's server, the page check, the journey and the phone's screen tests. A product runs them in its own order, so one that counts on English would show there first. A second run of the API's would take 17 seconds, a PostgreSQL and a Kafka more at every check, and two of its lines name the first language.
 - The emails of sign-in still follow the browser's `Accept-Language`, as record 0089 says. Somebody who reads Kini in Spanish in a browser set to English gets them in English.
 - An iPhone in a third language gets English, whichever language is first, because iOS hands the app English there. Tried on iOS 26.0 on 2027-01-01. Only a library that reads the phone's own list of languages, such as Expo's `expo-localization`, changes that, and a new library is a decision of its own.
 - Nothing changes for the products that exist. All of them have English first.

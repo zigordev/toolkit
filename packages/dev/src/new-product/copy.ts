@@ -102,7 +102,7 @@ export function copyOf(toolkit: string, product: Product, mark: string): Map<str
     } else if (path === 'compose.local.yaml') {
       text = text.replaceAll('context: ..\n', 'context: .\n');
     } else if (path === `${phoneFolder}app/_layout.tsx`) {
-      text = once(text, partsLine, '');
+      text = once(text, partsLine, '', path);
     } else if (!phone && messagesFile.test(path)) {
       const groups = Object.entries(JSON.parse(text) as Record<string, unknown>);
       text = json(Object.fromEntries(groups.filter(([name]) => !phoneTexts.includes(name))));
