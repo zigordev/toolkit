@@ -8,10 +8,27 @@ export interface MaskedError {
   readonly stack?: string;
 }
 
-const emailAddress = /[^\s@<>()[\]"',;:]+@[^\s@<>()[\]"',;:]+\.[^\s@<>()[\]"',;:]+/g;
+const inAddress = String.raw`[^\s@<>()[\]"',;:]`;
+const emailAddress = new RegExp(
+  String.raw`(?<!${inAddress})${inAddress}+@${inAddress}+\.${inAddress}+`,
+  'g'
+);
+
+const keptAtEachEnd = 4096;
 
 export function maskEmails(text: string): string {
   return text.replace(emailAddress, '[email]');
+}
+
+function loggedText(text: string): string {
+  const masked = maskEmails(text);
+  const cut = masked.length - 2 * keptAtEachEnd;
+  if (cut <= 0) {
+    return masked;
+  }
+  const beginning = masked.slice(0, keptAtEachEnd);
+  const end = masked.slice(-keptAtEachEnd);
+  return `${beginning}[${cut} characters cut]${end}`.toWellFormed();
 }
 
 export function maskedError(error: unknown): MaskedError {
@@ -19,11 +36,11 @@ export function maskedError(error: unknown): MaskedError {
     const { name, message, stack } = errorFields(error);
     return {
       name,
-      message: maskEmails(message),
-      ...(stack === undefined ? {} : { stack: maskEmails(stack) }),
+      message: loggedText(message),
+      ...(stack === undefined ? {} : { stack: loggedText(stack) }),
     };
   }
-  return { name: 'Error', message: maskEmails(String(error)) };
+  return { name: 'Error', message: loggedText(String(error)) };
 }
 
 export function libraryLogger(logger: Logger) {
@@ -32,7 +49,7 @@ export function libraryLogger(logger: Logger) {
     log(level: LibraryLogLevel, message: string, ...args: unknown[]): void {
       const cause = args.find((arg): arg is Error => arg instanceof Error);
       const fields = {
-        message: maskEmails(message),
+        message: loggedText(message),
         ...(cause === undefined ? {} : { error: maskedError(cause) }),
       };
       if (level === 'error') {
