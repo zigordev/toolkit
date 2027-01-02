@@ -30,7 +30,7 @@ describe('the theme', () => {
   });
 
   it('names the products that wear their own colours, chosen with data-product', () => {
-    expect(products).toEqual(['gpool', 'trading-bot', 'cv', 'kini']);
+    expect(products).toEqual(['gpool', 'trading-bot', 'cv', 'kini', 'mustache']);
     expect(themeAttributes.product).toBe('data-product');
   });
 });
@@ -108,6 +108,7 @@ describe('tokens.css', () => {
     ['trading-bot', 'copper', 52, 'plum', 318],
     ['cv', 'cobalt', 264, 'graphite', 264],
     ['kini', 'scarlet', 28.53, 'ash', 250],
+    ['mustache', 'baize', 157.42, 'ivory', 88],
   ])(
     'dresses %s in its own colours: a %s accent on %s',
     (product, _accent, accentHue, _bg, bgHue) => {

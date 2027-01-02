@@ -137,6 +137,8 @@ describe('the status colours', () => {
     expect(palettes.gpool.status.success.seed.h).toBe(135);
     expect(palettes['trading-bot'].status.danger.seed.h).toBe(12);
     expect(palettes.kini.status.danger.seed.h).toBe(350);
+    expect(palettes.mustache.status.success.seed.h).toBe(215);
+    expect(palettes.mustache.status.info.seed.h).toBe(275);
     expect(palettes.default.status.success.seed.h).toBe(155);
     expect(palettes.default.status.danger.seed.h).toBe(18);
   });
