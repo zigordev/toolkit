@@ -59,6 +59,7 @@ export const backgrounds = {
   ivory: background({ l: 0.56, c: 0.018, h: 88 }, { chroma: 0.01 }),
   pine: background({ l: 0.56, c: 0.032, h: 168 }, { chroma: 0.018 }),
   plum: background({ l: 0.56, c: 0.035, h: 318 }, { chroma: 0.02 }),
+  umber: background({ l: 0.56, c: 0.018, h: 62 }, { chroma: 0.011 }),
 };
 
 export const accents = {
@@ -68,6 +69,7 @@ export const accents = {
   cobalt: brightInDark({ l: 0.5, c: 0.25, h: 264 }, 0.42),
   scarlet: brightInDark({ l: 0.5756, c: 0.2221, h: 28.53 }, 0.85),
   baize: brightInDark({ l: 0.4437, c: 0.1033, h: 157.42 }, 0.85),
+  apricot: brightInDark({ l: 0.81, c: 0.11, h: 60 }, 0.85),
 };
 
 const status: Record<StatusRamp, Oklch> = {
@@ -106,6 +108,9 @@ export const palettes: Record<Palette, Colours> = {
   mustache: colours(backgrounds.ivory, accents.baize, {
     success: { l: 0.64, c: 0.14, h: 215 },
     info: { l: 0.64, c: 0.13, h: 275 },
+  }),
+  'co-live': colours(backgrounds.umber, accents.apricot, {
+    warning: { l: 0.82, c: 0.15, h: 100 },
   }),
 };
 

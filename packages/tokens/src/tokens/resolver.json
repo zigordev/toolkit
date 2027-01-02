@@ -83,6 +83,14 @@
           {
             "$ref": "color/mustache/palette-status.tokens.json"
           }
+        ],
+        "co-live": [
+          {
+            "$ref": "color/co-live/palette-brand.tokens.json"
+          },
+          {
+            "$ref": "color/co-live/palette-status.tokens.json"
+          }
         ]
       },
       "default": "default"
