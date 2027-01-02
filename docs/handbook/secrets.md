@@ -99,7 +99,7 @@ A secret the owner stores takes the same path, with its first step by hand. A pr
 2. Before the merge, the owner stores the value with this command, which waits silently for the paste and Enter:
 
    ```bash
-   read -rs TOKEN && aws ssm put-parameter --profile platform-ops --region eu-west-1 --name /<product>/<NAME> --type SecureString --overwrite --value "$TOKEN"; unset TOKEN
+   read -rs TOKEN && aws ssm put-parameter --no-cli-pager --profile platform-ops --region eu-west-1 --name /<product>/<NAME> --type SecureString --overwrite --value "$TOKEN"; unset TOKEN
    ```
 
 3. The merge's deploy reads it. Without it, the deploy refuses with `missing-secrets` and changes nothing.
@@ -107,13 +107,13 @@ A secret the owner stores takes the same path, with its first step by hand. A pr
 
 ## How to check that it works, and what to do when it does not
 
-| Try this                                                                                                                                           | What must happen                                                                                                                       |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check:contract` in a product                                                                                                                 | Promise 7 of the contract says that `.env.production.example` names its secrets with no value, and that the compose files use no other |
-| `aws ssm describe-parameters --profile platform-ops --region eu-west-1 --parameter-filters Key=Path,Values=/<product> --query 'Parameters[].Name'` | The product's names, and no value                                                                                                      |
-| Start an app with a required variable not set                                                                                                      | It exits with code 1 before it listens, and its error names the variable, never a value                                                |
-| Merge a change in a product that deploys                                                                                                           | The Deploy job shows the host's `result=deployed`, and no line of its log holds a value                                                |
-| Run the drill in [Secret rotation](https://github.com/zigordev/platform/blob/main/docs/runbooks/secret-rotation.md)                                | The new value serves after one more run of the last deploy, and no request fails                                                       |
+| Try this                                                                                                                                                          | What must happen                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check:contract` in a product                                                                                                                                | Promise 7 of the contract says that `.env.production.example` names its secrets with no value, and that the compose files use no other |
+| `aws ssm describe-parameters --no-cli-pager --profile platform-ops --region eu-west-1 --parameter-filters Key=Path,Values=/<product> --query 'Parameters[].Name'` | The product's names, and no value                                                                                                      |
+| Start an app with a required variable not set                                                                                                                     | It exits with code 1 before it listens, and its error names the variable, never a value                                                |
+| Merge a change in a product that deploys                                                                                                                          | The Deploy job shows the host's `result=deployed`, and no line of its log holds a value                                                |
+| Run the drill in [Secret rotation](https://github.com/zigordev/platform/blob/main/docs/runbooks/secret-rotation.md)                                               | The new value serves after one more run of the last deploy, and no request fails                                                       |
 
 | What you see                                                            | What it means                                                                                            | What to do                                                                                                                                                                                                                                                        |
 | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

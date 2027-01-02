@@ -151,6 +151,7 @@ describe('createAuth', () => {
     const started = await harness({
       methods: ['email', 'google'],
       config: { AUTH_GOOGLE_CLIENT_ID: 'id', AUTH_GOOGLE_CLIENT_SECRET: 'secret' },
+      appSchemes: ['template'],
     });
 
     expect(await metricPoints(started.reader, 'auth.user.sign_ups')).toEqual([
@@ -158,5 +159,26 @@ describe('createAuth', () => {
       { attributes: { method: 'google' }, value: 0 },
     ]);
     expect((await metricPoints(started.reader, 'auth.email.sends')).length).toBe(8);
+    expect(await metricPoints(started.reader, 'auth.emailed_code.checks')).toEqual([
+      { attributes: { kind: 'verify-email', outcome: 'success' }, value: 0 },
+      { attributes: { kind: 'verify-email', outcome: 'failure' }, value: 0 },
+      { attributes: { kind: 'reset-password', outcome: 'success' }, value: 0 },
+      { attributes: { kind: 'reset-password', outcome: 'failure' }, value: 0 },
+      { attributes: { kind: 'delete-account', outcome: 'success' }, value: 0 },
+      { attributes: { kind: 'delete-account', outcome: 'failure' }, value: 0 },
+    ]);
+  });
+
+  it('counts the codes for a deletion alone in a phone app without passwords', async () => {
+    const started = await harness({
+      methods: ['google'],
+      config: { AUTH_GOOGLE_CLIENT_ID: 'id', AUTH_GOOGLE_CLIENT_SECRET: 'secret' },
+      appSchemes: ['template'],
+    });
+
+    expect(await metricPoints(started.reader, 'auth.emailed_code.checks')).toEqual([
+      { attributes: { kind: 'delete-account', outcome: 'success' }, value: 0 },
+      { attributes: { kind: 'delete-account', outcome: 'failure' }, value: 0 },
+    ]);
   });
 });

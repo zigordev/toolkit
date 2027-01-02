@@ -15,7 +15,8 @@ export const theme: EmailTheme = {
   "fontSize": {
     "sm": "13px",
     "md": "15px",
-    "xl": "20px"
+    "xl": "20px",
+    "code": "30px"
   },
   "space": {
     "sm": "8px",

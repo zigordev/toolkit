@@ -10,6 +10,7 @@ import {
 import { setSessionCookie } from 'better-auth/cookies';
 import { generateIdTokenNonce, getOAuthCallbackPath, type OAuthProvider } from 'better-auth/oauth2';
 import * as z from 'zod';
+import { isOfApp, onlyFromApp } from './app-origin.ts';
 
 export const appSignInFinishPath = '/app-sign-in/finish';
 
@@ -56,15 +57,9 @@ function providerOf(context: AuthContext, name: string): OAuthProvider {
 }
 
 export function appSignIn(origins: readonly string[]): BetterAuthPlugin {
-  const ofApp = (address: string) => origins.some((origin) => address.startsWith(origin));
-  const appAddress = z.string().refine((value) => ofApp(value) && URL.canParse(value), {
+  const fromApp = onlyFromApp(origins);
+  const appAddress = z.string().refine((value) => isOfApp(origins, value) && URL.canParse(value), {
     error: 'must be an address of the app',
-  });
-
-  const fromApp = createAuthMiddleware(async (ctx) => {
-    if (!ofApp(ctx.headers?.get('origin') ?? '')) {
-      throw new APIError('FORBIDDEN', { code: 'INVALID_ORIGIN', message: 'Invalid origin' });
-    }
   });
 
   const start = createAuthEndpoint(

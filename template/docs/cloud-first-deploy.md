@@ -43,7 +43,7 @@ The list is in order. Each pull request that brings a step writes its date in th
 
 ## What the owner stores
 
-The host reads each name of `.env.production.example` from Parameter Store under `/template/<NAME>`, and refuses to deploy while one is missing. Only the owner stores a value. Each command below makes or reads its value without showing it.
+The host reads each name of `.env.production.example` from Parameter Store under `/template/<NAME>`, and refuses to deploy while one is missing. Only the owner stores a value. Each command below makes or reads its value without showing it. `--no-cli-pager` lets AWS's command print its answer and go on. Without it, the answer may open in a reader that waits for the key `q`, and the command for the three passwords stands still after the first one.
 
 1. Sign in to AWS, which opens the browser:
 
@@ -54,7 +54,7 @@ The host reads each name of `.env.production.example` from Parameter Store under
 2. Make and store the three passwords. Each is 64 random characters that stay valid inside a database address:
 
    ```bash
-   for name in POSTGRES_PASSWORD TEMPLATE_API_DATABASE_PASSWORD KAFKA_PASSWORD; do aws ssm put-parameter --profile platform-ops --region eu-west-1 --type SecureString --name "/template/$name" --value "$(openssl rand -hex 32)"; done
+   for name in POSTGRES_PASSWORD TEMPLATE_API_DATABASE_PASSWORD KAFKA_PASSWORD; do aws ssm put-parameter --no-cli-pager --profile platform-ops --region eu-west-1 --type SecureString --name "/template/$name" --value "$(openssl rand -hex 32)"; done
    ```
 
    Store them once and leave them, because PostgreSQL keeps the first password it was started with. The command never replaces a value that exists. The shared services read `/template/KAFKA_PASSWORD` too, to make the Kafka user, so it has to be there before step 2 merges.
@@ -62,7 +62,7 @@ The host reads each name of `.env.production.example` from Parameter Store under
 3. Store the list of the API's callers. It is JSON, and an empty list lets no caller in, while the pages work:
 
    ```bash
-   aws ssm put-parameter --profile platform-ops --region eu-west-1 --type SecureString --name /template/TEMPLATE_API_KEYS --value '[]'
+   aws ssm put-parameter --no-cli-pager --profile platform-ops --region eu-west-1 --type SecureString --name /template/TEMPLATE_API_KEYS --value '[]'
    ```
 
 4. Give the repo the number of the AWS account, which the deploy signs in to. The command does not show it:
@@ -74,7 +74,7 @@ The host reads each name of `.env.production.example` from Parameter Store under
 This lists the names that are stored, without their values:
 
 ```bash
-aws ssm get-parameters-by-path --profile platform-ops --region eu-west-1 --path /template --query 'Parameters[].Name' --output text
+aws ssm get-parameters-by-path --no-cli-pager --profile platform-ops --region eu-west-1 --path /template --query 'Parameters[].Name' --output text
 ```
 
 A changed secret reaches the apps with the next deploy.

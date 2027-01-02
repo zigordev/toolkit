@@ -7,7 +7,7 @@ import type {
 import { type Problem, problemOf } from '../../template-web/src/lib/sign-in';
 
 export { localPath } from '../../template-web/src/lib/paths';
-export { type Problem, problemOf };
+export { type Problem, problemOf, type SignInValues };
 
 export type SignInStep = 'signed-in' | 'two-factor' | Problem;
 
@@ -42,6 +42,10 @@ export interface AccountClient {
   readonly requestPasswordReset: (
     values: EmailValues & { readonly redirectTo: string }
   ) => Promise<Answer>;
+}
+
+export interface DeletionClient {
+  readonly deleteUser: () => Promise<Answer>;
 }
 
 function asksForCode(data: unknown): boolean {
@@ -102,6 +106,10 @@ export function requestPasswordReset(
   redirectTo: string
 ): Promise<'sent' | Problem> {
   return sent(client.requestPasswordReset({ ...values, redirectTo }));
+}
+
+export function askToDelete(client: DeletionClient): Promise<'sent' | Problem> {
+  return sent(client.deleteUser());
 }
 
 export async function signOut(client: SignInClient): Promise<void> {

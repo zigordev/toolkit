@@ -1,9 +1,10 @@
-import { Alert, Button, Divider, TextField, TextLink } from '@zigordev/ui-native';
+import { Button, Divider, TextField, TextLink } from '@zigordev/ui-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import type { TextInputInstance } from 'react-native';
 import { useLocale, useTranslations } from 'use-intl';
 import { emailClient, newPasswordField } from '../src/auth-client.native';
+import { ConfirmAddress } from '../src/emailed-code.native';
 import { useForm } from '../src/form.native';
 import { passwordLength, signUpFields } from '../src/forms';
 import { Google } from '../src/google.native';
@@ -20,19 +21,23 @@ export default function SignUp() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [sent, setSent] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const emailField = useRef<TextInputInstance>(null);
   const passwordField = useRef<TextInputInstance>(null);
   const form = useForm(signUpFields, { name, email, password }, async (values) => {
     const result = await signUp(emailClient, values, webPath(mainScreen, locale));
-    setSent(result === 'sent');
-    return result === 'sent' ? null : problemText(t, result, t('signUp.failed'));
+    if (result !== 'sent') {
+      return problemText(t, result, t('signUp.failed'));
+    }
+    setSentTo(values.email);
+    return null;
   });
 
   return (
     <SignInScreen
       next={next}
-      title={t('signUp.title')}
+      title={sentTo === null ? t('signUp.title') : t('phone.checkEmail')}
+      description={sentTo === null ? undefined : t('phone.emailSent', { email: sentTo })}
       foot={
         <TextLink
           before={t('signUp.haveAccount')}
@@ -44,11 +49,7 @@ export default function SignUp() {
         </TextLink>
       }
     >
-      {sent ? (
-        <Alert tone="success" testID="sent">
-          {t('phone.signUpSent')}
-        </Alert>
-      ) : (
+      {sentTo === null ? (
         <>
           <TextField
             label={t('signUp.name')}
@@ -105,6 +106,13 @@ export default function SignUp() {
           <Divider>{t('signUp.or')}</Divider>
           <Google next={next} onProblem={form.say} />
         </>
+      ) : (
+        <ConfirmAddress
+          email={sentTo}
+          password={password}
+          next={next}
+          onOtherAddress={() => setSentTo(null)}
+        />
       )}
     </SignInScreen>
   );

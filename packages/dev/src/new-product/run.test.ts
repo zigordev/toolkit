@@ -19,6 +19,8 @@ function machine({
   changes = '',
   busy = [] as readonly number[],
   lacking = [] as readonly string[],
+  withoutFile = [] as readonly string[],
+  npm = '',
 } = {}): Run {
   return (command, args) => {
     const answer = (stdout: string, status = 0, stderr = '') => ({ status, stdout, stderr });
@@ -27,7 +29,15 @@ function machine({
     }
     if (command === 'npm') {
       const [, name = '', version = ''] = /^(@zigordev\/[^@]+)@(.+)$/.exec(args[1] ?? '') ?? [];
-      return lacking.includes(name) ? answer('', 1, 'npm error code E404') : answer(`${version}\n`);
+      if (npm !== '') {
+        return answer('', 1, npm);
+      }
+      if (lacking.includes(name)) {
+        return answer('', 1, 'npm error code ETARGET');
+      }
+      return args[0] === 'pack' && withoutFile.includes(name)
+        ? answer('', 1, 'npm error code E404')
+        : answer(`${version}\n`);
     }
     if (args[0] === 'describe') {
       return tag === '' ? answer('', 128) : answer(`${tag}\n`);
@@ -193,9 +203,19 @@ describe('the command refuses, and writes nothing', () => {
     ],
     ['a shape that is no drawing', 'mark', [asked, { 'mark.svg': '<html></html>' }]],
     [
-      'a release whose packages npm does not show yet',
-      'npm does not show 1.114.0 of @zigordev/tokens, @zigordev/ui yet. The packages of a release arrive there one by one',
+      'a release whose packages npm does not list yet',
+      'npm does not hand out 1.114.0 of @zigordev/tokens, @zigordev/ui yet. The packages of a release arrive there one by one',
       [asked, {}, machine({ lacking: ['@zigordev/ui', '@zigordev/tokens'] })],
+    ],
+    [
+      'a release that npm lists before it has every file',
+      'npm does not hand out 1.114.0 of @zigordev/dev yet.',
+      [asked, {}, machine({ withoutFile: ['@zigordev/dev'] })],
+    ],
+    [
+      'an npm that cannot be asked',
+      'npm could not say whether it hands out @zigordev/api@1.114.0: npm error code ECONNRESET',
+      [asked, {}, machine({ npm: 'npm error code ECONNRESET\n' })],
     ],
     [
       'a first language that the template does not speak',
