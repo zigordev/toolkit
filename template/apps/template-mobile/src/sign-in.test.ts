@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   type AccountClient,
+  askToDelete,
   localPath,
   requestPasswordReset,
   type SignInClient,
@@ -155,6 +156,25 @@ describe('requestPasswordReset', () => {
       'too-many'
     );
     expect(await requestPasswordReset(silent.client, { email: values.email }, '/')).toBe('failed');
+  });
+});
+
+describe('askToDelete', () => {
+  it('asks for the email that confirms the deletion, and deletes nothing by itself', async () => {
+    const call = vi.fn(async () => ({ data: { success: true }, error: null }));
+
+    expect(await askToDelete({ deleteUser: call })).toBe('sent');
+    expect(call).toHaveBeenCalledWith();
+  });
+
+  it('fails plainly when the API gives no answer in time', async () => {
+    const silent = {
+      deleteUser: async () => {
+        throw new RequestTimeoutError(10_000);
+      },
+    };
+
+    expect(await askToDelete(silent)).toBe('failed');
   });
 });
 

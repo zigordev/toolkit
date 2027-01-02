@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authNamesOf, newPasswordType } from './auth';
+import { appOriginOf, authNamesOf, newPasswordType } from './auth';
 
 describe('authNamesOf', () => {
   it('uses the scheme, which is the name of the product, for the cookies and the storage too', () => {
@@ -18,6 +18,12 @@ describe('authNamesOf', () => {
     expect(() => authNamesOf(undefined)).toThrow(/scheme in app\.json/);
     expect(() => authNamesOf('')).toThrow(/scheme in app\.json/);
     expect(() => authNamesOf([])).toThrow(/scheme in app\.json/);
+  });
+});
+
+describe('appOriginOf', () => {
+  it('names the app to the API, which then writes a code into its emails', () => {
+    expect(appOriginOf(authNamesOf('template'))).toBe('template://');
   });
 });
 

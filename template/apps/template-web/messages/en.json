@@ -131,7 +131,25 @@
   "phone": {
     "pictureBooks": "Return the books",
     "picturePlants": "Water the plants",
-    "signUpSent": "Check your inbox: a link there confirms your address. Then come back here and sign in."
+    "checkEmail": "Check your email",
+    "emailSent": "We sent an email to {email}. Type the six-digit code from it here.",
+    "code": "Six-digit code",
+    "codeTooShort": "Type all six digits.",
+    "codeFailed": "The code could not be checked. Try again.",
+    "otherPassword": "This address already has an account, with another password. Sign in below: you can choose a new password there.",
+    "codeTooOld": "That code was more than an hour old. Ask for another one.",
+    "tooManyCodes": "Too many wrong codes. Ask for another email: it brings a link. Open it, then come back and sign in.",
+    "tooManyCodesToDelete": "Too many wrong codes. Ask for another email: it brings a link, which works in a browser where you are signed in.",
+    "wait": "You can ask for another email in {time}.",
+    "noEmail": "No email yet?",
+    "sendAgain": "Send another one",
+    "sendFailed": "The email could not be sent. Try again.",
+    "wrongAddress": "Is the address wrong?",
+    "otherAddress": "Change it",
+    "forgotAbout": "Enter the email address of your account. A code to choose a new password goes there.",
+    "sendCode": "Send the code",
+    "resetSent": "If {email} has an account, an email is on its way there. Type the six-digit code from it here.",
+    "deleteAbout": "This deletes your account and everything in it, at once and for good. We email you a code to confirm."
   },
   "push": {
     "title": "Notifications",

@@ -2,7 +2,7 @@ export const modes = ['light', 'dark'] as const;
 
 export type Mode = (typeof modes)[number];
 
-export const products = ['gpool', 'trading-bot', 'cv', 'kini', 'co-live'] as const;
+export const products = ['gpool', 'trading-bot', 'cv', 'kini', 'mustache', 'co-live'] as const;
 
 export type Product = (typeof products)[number];
 

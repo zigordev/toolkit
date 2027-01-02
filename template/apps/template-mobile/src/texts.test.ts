@@ -1,7 +1,8 @@
 import { createTranslator } from 'use-intl';
 import { describe, expect, it } from 'vitest';
+import type { CodeProblem, EmailedCodeKind } from './emailed-code';
 import { messages } from './messages';
-import { fieldText, googleText, problemText } from './texts';
+import { codeText, fieldText, googleText, problemText } from './texts';
 
 const t = createTranslator({ locale: 'en', messages: messages.en });
 const es = createTranslator({ locale: 'es', messages: messages.es });
@@ -29,6 +30,10 @@ describe('fieldText', () => {
     expect(fieldText(es, 'password-too-short')).toContain('15');
   });
 
+  it('asks for all six digits of a code', () => {
+    expect(fieldText(t, 'code-too-short')).toBe(messages.en.phone.codeTooShort);
+  });
+
   it('asks to check the value for any other problem', () => {
     expect(fieldText(t, 'too_small')).toBe(messages.en.fields.invalid);
   });
@@ -44,6 +49,30 @@ describe('problemText', () => {
 
   it('uses the screen’s own words when sign-in just failed', () => {
     expect(problemText(t, 'failed', messages.en.signIn.failed)).toBe(messages.en.signIn.failed);
+  });
+});
+
+describe('codeText', () => {
+  it('names the problems of sign-in as the other screens do', () => {
+    const text = (problem: CodeProblem) => codeText(t, 'verify-email', problem, 'It failed.');
+
+    expect(text('wrong-code')).toBe(messages.en.problems.wrongCode);
+    expect(text('too-many')).toBe(messages.en.problems.tooMany);
+    expect(text('failed')).toBe('It failed.');
+  });
+
+  it('tells a person whose address has an account already where to choose a new password', () => {
+    expect(codeText(es, 'verify-email', 'wrong-credentials', '')).toBe(
+      messages.es.phone.otherPassword
+    );
+  });
+
+  it('names the way out after too many wrong codes, and where the link for a deletion works', () => {
+    const locked = (kind: EmailedCodeKind) => codeText(t, kind, 'locked', '');
+
+    expect(locked('verify-email')).toBe(messages.en.phone.tooManyCodes);
+    expect(locked('reset-password')).toBe(messages.en.phone.tooManyCodes);
+    expect(locked('delete-account')).toBe(messages.en.phone.tooManyCodesToDelete);
   });
 });
 

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, PageHeader, PageSection } from '@zigordev/ui-native';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'use-intl';
 import { api } from '../src/api-client.native';
@@ -120,6 +120,14 @@ export default function Account() {
           testID="sign-out"
         >
           {t('account.signOut')}
+        </Button>
+        <Button
+          variant="outline"
+          tone="danger"
+          onPress={() => router.push('/delete-account')}
+          testID="delete-account"
+        >
+          {t('account.delete')}
         </Button>
       </PageSection>
     </Screen>
