@@ -1,6 +1,6 @@
 # 0116. An email that a phone app asks for brings a code
 
-- Status: proposed
+- Status: accepted
 - Date: 2027-01-02
 - Supersedes: the part of [0112](0112-a-phone-app-starts-with-a-picture-and-signs-people-up-itself.md) that sends a person from the phone app to a web page, through the link in an email
 
