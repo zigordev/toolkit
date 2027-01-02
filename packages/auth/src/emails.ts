@@ -7,23 +7,25 @@ interface AuthEmailBase {
   readonly request: Request | undefined;
 }
 
-export interface VerifyEmailMessage extends AuthEmailBase {
-  readonly kind: 'verify-email';
+interface LinkEmailBase extends AuthEmailBase {
   readonly url: string;
+  readonly code?: string;
 }
 
-export interface ResetPasswordMessage extends AuthEmailBase {
+export interface VerifyEmailMessage extends LinkEmailBase {
+  readonly kind: 'verify-email';
+}
+
+export interface ResetPasswordMessage extends LinkEmailBase {
   readonly kind: 'reset-password';
-  readonly url: string;
 }
 
 export interface AccountExistsMessage extends AuthEmailBase {
   readonly kind: 'account-exists';
 }
 
-export interface DeleteAccountMessage extends AuthEmailBase {
+export interface DeleteAccountMessage extends LinkEmailBase {
   readonly kind: 'delete-account';
-  readonly url: string;
 }
 
 export type AuthEmail =
@@ -45,6 +47,10 @@ export const passwordEmailKinds: readonly AuthEmailKind[] = [
   'reset-password',
   'account-exists',
 ];
+
+export const linkEmailKinds = ['verify-email', 'reset-password', 'delete-account'] as const;
+
+export type LinkEmailKind = (typeof linkEmailKinds)[number];
 
 const accountExistsWindowMs = 10 * 60 * 1000;
 

@@ -106,6 +106,7 @@ export function emailTheme(css: string): EmailTheme {
       sm: length('font-size-sm'),
       md: length('font-size-md'),
       xl: length('font-size-xl'),
+      code: length('font-size-3xl'),
     },
     space: { sm: length('space-2'), md: length('space-4'), lg: length('space-8') },
     radius: { button: length('radius-button'), card: length('radius-card') },

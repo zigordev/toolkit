@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { messagesModule, renderSavedMessages } from '../scripts/generate.ts';
 import {
   EmailButton,
+  EmailCode,
   EmailFooter,
   EmailHeading,
   EmailLayout,
@@ -18,6 +19,7 @@ import { messages, messagesWithLogo } from './generated/messages.ts';
 import {
   accountExists,
   deleteAccount,
+  deleteAccountCode,
   type Email,
   type EmailProduct,
   fillEmail,
@@ -25,10 +27,13 @@ import {
   languages,
   placeholdersOf,
   resetPassword,
+  resetPasswordCode,
   verifyEmail,
+  verifyEmailCode,
 } from './index.ts';
 
 const link = 'https://notes.zigordev.com/verify?token=abc';
+const code = '048151';
 
 const standard: Record<
   keyof typeof messages,
@@ -38,14 +43,28 @@ const standard: Record<
   resetPassword: (lang, product) => resetPassword({ lang, product, link }),
   accountExists: (lang, product) => accountExists({ lang, product }),
   deleteAccount: (lang, product) => deleteAccount({ lang, product, link }),
+  verifyEmailCode: (lang, product) => verifyEmailCode({ lang, product, code }),
+  resetPasswordCode: (lang, product) => resetPasswordCode({ lang, product, code }),
+  deleteAccountCode: (lang, product) => deleteAccountCode({ lang, product, code }),
 };
+
+const withLink = ['verifyEmail', 'resetPassword', 'deleteAccount'] as const;
+const withCode = ['verifyEmailCode', 'resetPasswordCode', 'deleteAccountCode'] as const;
 
 const everyMessage = Object.entries(standard).flatMap(([message, send]) =>
   languages.map((lang) => ({ message: message as keyof typeof messages, lang, send }))
 );
 
+function isIn<T extends string>(names: readonly T[], name: string): name is T {
+  return names.some((candidate) => candidate === name);
+}
+
 function valuesOf(message: keyof typeof messages, product: string): Record<string, string> {
-  return message === 'accountExists' ? { product } : { product, link };
+  return {
+    product,
+    ...(isIn(withLink, message) ? { link } : {}),
+    ...(isIn(withCode, message) ? { code } : {}),
+  };
 }
 
 const lineOfReactEmail = '#eaeaea';
@@ -69,6 +88,9 @@ describe('the standard messages', () => {
         'resetPassword',
         'accountExists',
         'deleteAccount',
+        'verifyEmailCode',
+        'resetPasswordCode',
+        'deleteAccountCode',
       ]);
       for (const byLanguage of Object.values(templates)) {
         expect(Object.keys(byLanguage)).toEqual([...languages]);
@@ -77,7 +99,7 @@ describe('the standard messages', () => {
   });
 
   it('keep the values for the send as places to fill, never as filled text', () => {
-    for (const name of ['verifyEmail', 'resetPassword', 'deleteAccount'] as const) {
+    for (const name of withLink) {
       for (const lang of languages) {
         for (const template of [messages[name][lang], messagesWithLogo[name][lang]]) {
           expect(template.html).toContain('href="{{link}}"');
@@ -88,11 +110,27 @@ describe('the standard messages', () => {
     }
   });
 
-  it('give the notice of a second sign-up no link at all', () => {
-    for (const lang of languages) {
-      for (const template of [messages.accountExists[lang], messagesWithLogo.accountExists[lang]]) {
-        expect(template.html).not.toContain('{{link}}');
-        expect(template.subject).toContain('{{product}}');
+  it('give the notice of a second sign-up and a message with a code no link at all', () => {
+    for (const name of ['accountExists', ...withCode] as const) {
+      for (const lang of languages) {
+        for (const template of [messages[name][lang], messagesWithLogo[name][lang]]) {
+          expect(template.html).not.toContain('{{link}}');
+          expect(template.html).not.toContain('<a ');
+          expect(template.subject).toContain('{{product}}');
+        }
+      }
+    }
+  });
+
+  it('show a code in the body and in the preview, and never in the subject', () => {
+    for (const name of withCode) {
+      for (const lang of languages) {
+        for (const template of [messages[name][lang], messagesWithLogo[name][lang]]) {
+          expect(template.html).toMatch(/<p [^>]*>\{\{code\}\}<\/p>/);
+          expect(template.html).toMatch(/data-skip-in-text="true">\{\{code\}\} /);
+          expect(template.text).toMatch(/^\{\{code\}\}$/m);
+          expect(template.subject).not.toContain('{{code}}');
+        }
       }
     }
   });
@@ -133,13 +171,14 @@ describe.each([
     const { subject, html, text } = send(lang, product);
 
     const { accentOn, accentText, ...worn } = colors;
-    if (message === 'accountExists') {
-      expect(coloursIn(html)).toEqual(new Set(Object.values(worn)));
-    } else {
+    if (isIn(withLink, message)) {
       expect(coloursIn(html)).toEqual(new Set([...Object.values(worn), accentOn]));
       expect(html).toContain(`background-color:${worn.accent};color:${accentOn}`);
       expect(html).toContain(`href="${link}"`);
+    } else {
+      expect(coloursIn(html)).toEqual(new Set(Object.values(worn)));
     }
+    expect(text.includes(code)).toBe(isIn(withCode, message));
     expect(html).toContain(`<img alt="" height="48" src="${site}/logo/email.png"`);
     expect(html).toContain(`>${displayName}</td>`);
     expect(text.startsWith(`${displayName}\n`)).toBe(true);
@@ -246,6 +285,45 @@ describe('the sign-in messages', () => {
   });
 });
 
+describe('the messages with a code for the app', () => {
+  it.each([
+    {
+      send: verifyEmailCode,
+      en: 'Your code to sign up to Notes',
+      es: 'Tu código para registrarte en Notes',
+    },
+    {
+      send: resetPasswordCode,
+      en: 'Your code to choose a new password for Notes',
+      es: 'Tu código para elegir una contraseña nueva en Notes',
+    },
+    {
+      send: deleteAccountCode,
+      en: 'Your code to delete your Notes account',
+      es: 'Tu código para eliminar tu cuenta de Notes',
+    },
+  ])('say what the code is for, where it goes and how long it works: $en', ({ send, en, es }) => {
+    const english = send({ lang: 'en', product: 'Notes', code });
+    const spanish = send({ lang: 'es', product: 'Notes', code });
+
+    expect(english.subject).toBe(en);
+    expect(english.text).toContain('Type this code in the Notes app');
+    expect(english.text).toContain('The code works for one hour.');
+    expect(english.text).toContain('Never share this code.');
+    expect(spanish.subject).toBe(es);
+    expect(spanish.text).toContain('Escribe este código en la app de Notes');
+    expect(spanish.text).toContain('El código funciona durante una hora.');
+    expect(spanish.text).toContain('No compartas este código con nadie.');
+  });
+
+  it('keep the six digits together, so that a phone finds them and a copy takes them whole', () => {
+    const { html, text } = verifyEmailCode({ lang: 'en', product: 'Notes', code });
+
+    expect(html).toContain(`>${code}</p>`);
+    expect(text).toMatch(new RegExp(`^${code}$`, 'm'));
+  });
+});
+
 describe('renderTemplate', () => {
   it('refuses a message whose plain text would lose a place to fill', async () => {
     await expect(
@@ -294,6 +372,15 @@ describe("a product's own message", () => {
     expect(coloursIn(html)).toEqual(new Set(Object.values(worn)));
     expect(html).toContain(`background-color:${worn.accent};color:${worn.accentOn}`);
     expect(html).toContain('<body lang="es" dir="ltr"');
+  });
+
+  it('shows a code in its colours too', async () => {
+    const { html, text } = await message(h(EmailCode, null, '{{code}}'));
+    const { page, text: ink } = colorsOf('gpool');
+
+    expect(html).toContain(`background-color:${page};color:${ink};font-weight:600`);
+    expect(html).toContain('font-size:30px');
+    expect(text).toMatch(/^\{\{code\}\}$/m);
   });
 
   it('shows the logo and the name, with the address of the site as a place to fill', async () => {

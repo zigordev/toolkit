@@ -196,9 +196,11 @@ beforeAll(async () => {
   usual = {
     callbackURL: 'template://sign-in',
     challenge: 'a'.repeat(43),
+    code: '123456',
     currentPassword: strongPassword,
     email: 'ada@example.com',
     id: (added.json() as { id: string }).id,
+    kind: 'reset-password',
     newEmail: 'grace@example.com',
     newPassword: strongPassword,
     password: strongPassword,

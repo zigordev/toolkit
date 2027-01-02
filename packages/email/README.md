@@ -6,10 +6,10 @@ The emails of the platform's apps: messages built with React Email on the design
 
 Two entries, for two moments:
 
-| Entry                   | When it runs        | What it holds                                                                                                                                                                       |
-| ----------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@zigordev/email/build` | When the app builds | `EmailLayout`, `EmailHeading`, `EmailText`, `EmailButton` and `EmailFooter` on the tokens, `theme` with the template's look, `themeOf(name)` with a product's, and `renderTemplate` |
-| `@zigordev/email`       | When the app sends  | `fillEmail(template, values)`, and the four standard messages of sign-in, ready to fill                                                                                             |
+| Entry                   | When it runs        | What it holds                                                                                                                                                                                    |
+| ----------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@zigordev/email/build` | When the app builds | `EmailLayout`, `EmailHeading`, `EmailText`, `EmailButton`, `EmailCode` and `EmailFooter` on the tokens, `theme` with the template's look, `themeOf(name)` with a product's, and `renderTemplate` |
+| `@zigordev/email`       | When the app sends  | `fillEmail(template, values)`, and the standard messages of sign-in, ready to fill                                                                                                               |
 
 A template is a subject, the HTML and the plain text of one message in one language, with places to fill written as `{{name}}`. React Email is a library that writes emails as React components and turns them into the old-fashioned HTML that mail clients read.
 
@@ -44,14 +44,17 @@ Nothing differs between the laptop and production: the same saved templates are 
 
 ## How to use it
 
-The standard messages are the four that sign-in sends, in English and in Spanish:
+The standard messages are those that sign-in sends, in English and in Spanish. The last three are for a phone app, and bring a code of six digits in place of a link, as [record 0116](../../docs/adr/0116-an-email-that-a-phone-app-asks-for-brings-a-code.md) says:
 
-| Function                                 | The message                                                               |
-| ---------------------------------------- | ------------------------------------------------------------------------- |
-| `verifyEmail({ lang, product, link })`   | Confirm your email address, to finish signing up                          |
-| `resetPassword({ lang, product, link })` | Choose a new password. The link works for one hour                        |
-| `accountExists({ lang, product })`       | Someone tried to sign up with your address, which has an account. No link |
-| `deleteAccount({ lang, product, link })` | Confirm, while signed in, that the account goes for good                  |
+| Function                                     | The message                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| `verifyEmail({ lang, product, link })`       | Confirm your email address, to finish signing up                          |
+| `resetPassword({ lang, product, link })`     | Choose a new password. The link works for one hour                        |
+| `accountExists({ lang, product })`           | Someone tried to sign up with your address, which has an account. No link |
+| `deleteAccount({ lang, product, link })`     | Confirm, while signed in, that the account goes for good                  |
+| `verifyEmailCode({ lang, product, code })`   | Type the code in the app, to finish signing up                            |
+| `resetPasswordCode({ lang, product, code })` | Type the code in the app, to choose a new password                        |
+| `deleteAccountCode({ lang, product, code })` | Type the code in the app, and the account goes for good                   |
 
 `product` says who writes: the product's technical name, which chooses the colours, the name that people read, and the site that serves the logo. In an API the two names come from its `src/product.ts`, and the site is its `AUTH_URL`. Sending a standard message takes the send entry only:
 
@@ -66,6 +69,8 @@ const email = verifyEmail({
 });
 await addToOutbox(tx, { topic, event: emailRequested, data: { to, ...email } });
 ```
+
+The code stands large in the email and in its preview line, which a phone shows beside the subject. It is never in the subject, which the notifications service keeps after it has deleted the text.
 
 The name that people read may also come alone, as in `product: 'Notes'`. The email then wears the template's colours and has no header.
 

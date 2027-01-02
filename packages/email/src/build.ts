@@ -5,6 +5,14 @@ import type { EmailTemplate, Language, StandardTemplates } from './fill.ts';
 import { languages, logoPlace, placeholdersOf } from './fill.ts';
 import { theme } from './generated/theme.ts';
 import { AccountExists, accountExistsTexts } from './messages/account-exists.ts';
+import {
+  DeleteAccountCode,
+  deleteAccountCodeTexts,
+  ResetPasswordCode,
+  resetPasswordCodeTexts,
+  VerifyEmailCode,
+  verifyEmailCodeTexts,
+} from './messages/codes.ts';
 import { DeleteAccount, deleteAccountTexts } from './messages/delete-account.ts';
 import { ResetPassword, resetPasswordTexts } from './messages/reset-password.ts';
 import { VerifyEmail, verifyEmailTexts } from './messages/verify-email.ts';
@@ -13,6 +21,7 @@ import type { EmailTheme } from './theme.ts';
 export { themeOf } from './colors.ts';
 export {
   EmailButton,
+  EmailCode,
   EmailFooter,
   EmailHeading,
   EmailLayout,
@@ -56,6 +65,9 @@ const standardMessages = {
   resetPassword: { component: ResetPassword, texts: resetPasswordTexts },
   accountExists: { component: AccountExists, texts: accountExistsTexts },
   deleteAccount: { component: DeleteAccount, texts: deleteAccountTexts },
+  verifyEmailCode: { component: VerifyEmailCode, texts: verifyEmailCodeTexts },
+  resetPasswordCode: { component: ResetPasswordCode, texts: resetPasswordCodeTexts },
+  deleteAccountCode: { component: DeleteAccountCode, texts: deleteAccountCodeTexts },
 } as const;
 
 export interface StandardLook {

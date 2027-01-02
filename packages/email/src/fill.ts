@@ -10,7 +10,14 @@ export interface EmailTemplate {
 
 export type Email = EmailTemplate;
 
-export type StandardMessage = 'verifyEmail' | 'resetPassword' | 'accountExists' | 'deleteAccount';
+export type StandardMessage =
+  | 'verifyEmail'
+  | 'resetPassword'
+  | 'accountExists'
+  | 'deleteAccount'
+  | 'verifyEmailCode'
+  | 'resetPasswordCode'
+  | 'deleteAccountCode';
 
 export type StandardTemplates = Record<StandardMessage, Record<Language, EmailTemplate>>;
 

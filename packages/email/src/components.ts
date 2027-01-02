@@ -200,6 +200,30 @@ export function EmailButton({
   );
 }
 
+export function EmailCode({ children }: { readonly children?: ReactNode }): ReactElement {
+  const theme = useContext(Theme);
+  return h(
+    Text,
+    {
+      style: {
+        margin: 0,
+        padding: theme.space.md,
+        border: `1px solid ${theme.colors.border}`,
+        borderRadius: theme.radius.button,
+        backgroundColor: theme.colors.page,
+        color: theme.colors.text,
+        fontSize: theme.fontSize.code,
+        fontWeight: 600,
+        letterSpacing: '0.2em',
+        lineHeight: '1.3',
+        textAlign: 'center',
+        textIndent: '0.2em',
+      },
+    },
+    children
+  );
+}
+
 export function EmailFooter({ children }: { readonly children?: ReactNode }): ReactElement {
   const theme = useContext(Theme);
   return h(

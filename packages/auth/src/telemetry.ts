@@ -1,10 +1,11 @@
 import type { Meter } from '@opentelemetry/api';
 import { createCounterAtZero, type Logger } from '@zigordev/otel';
-import type { AuthEmailKind } from './emails.ts';
+import type { AuthEmailKind, LinkEmailKind } from './emails.ts';
 import { maskedError } from './library-logger.ts';
 
 export type SignInOutcome = 'success' | 'failure';
 export type EmailOutcome = 'sent' | 'failed';
+export type CodeOutcome = 'success' | 'failure';
 
 export interface AuthTelemetry {
   signedUp(method: string, userId: string): void;
@@ -22,6 +23,8 @@ export interface AuthTelemetry {
   accountDeletionFailed(userId: string, error: unknown): void;
   emailSent(kind: AuthEmailKind): void;
   emailFailed(kind: AuthEmailKind, error: unknown): void;
+  emailedCodeAccepted(kind: LinkEmailKind): void;
+  emailedCodeRefused(kind: LinkEmailKind, reason: string): void;
   rateLimited(route: string): void;
   routeFailed(error: unknown): void;
 }
@@ -31,14 +34,16 @@ export interface AuthTelemetryOptions {
   readonly meter: Meter;
   readonly methods: readonly string[];
   readonly emailKinds: readonly AuthEmailKind[];
+  readonly codeKinds: readonly LinkEmailKind[];
   readonly deletions: boolean;
 }
 
 const signInOutcomes: readonly SignInOutcome[] = ['success', 'failure'];
 const emailOutcomes: readonly EmailOutcome[] = ['sent', 'failed'];
+const codeOutcomes: readonly CodeOutcome[] = ['success', 'failure'];
 
 export function createAuthTelemetry(options: AuthTelemetryOptions): AuthTelemetry {
-  const { logger, meter, methods, emailKinds, deletions } = options;
+  const { logger, meter, methods, emailKinds, codeKinds, deletions } = options;
   const signIns = createCounterAtZero(
     meter,
     'auth.user.sign_ins',
@@ -62,6 +67,19 @@ export function createAuthTelemetry(options: AuthTelemetryOptions): AuthTelemetr
             unit: '{email}',
           },
           emailKinds.flatMap((kind) => emailOutcomes.map((outcome) => ({ kind, outcome })))
+        );
+
+  const codeChecks =
+    codeKinds.length === 0
+      ? undefined
+      : createCounterAtZero(
+          meter,
+          'auth.emailed_code.checks',
+          {
+            description: 'Emailed codes that a phone app handed in, by kind and outcome',
+            unit: '{check}',
+          },
+          codeKinds.flatMap((kind) => codeOutcomes.map((outcome) => ({ kind, outcome })))
         );
 
   const accountDeletions = deletions
@@ -121,6 +139,13 @@ export function createAuthTelemetry(options: AuthTelemetryOptions): AuthTelemetr
     emailFailed(kind, error) {
       emailSends?.add(1, { kind, outcome: 'failed' });
       logger.error({ event: 'auth.email_failed', kind, error: maskedError(error) });
+    },
+    emailedCodeAccepted(kind) {
+      codeChecks?.add(1, { kind, outcome: 'success' });
+    },
+    emailedCodeRefused(kind, reason) {
+      codeChecks?.add(1, { kind, outcome: 'failure' });
+      logger.warn({ event: 'auth.emailed_code_refused', kind, reason });
     },
     rateLimited(route) {
       logger.warn({ event: 'auth.rate_limited', route });
