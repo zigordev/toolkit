@@ -11,6 +11,7 @@ import { forgetDevice } from './features/devices/repository.ts';
 import { devices } from './features/devices/routes.ts';
 import { hello } from './features/hello/routes.ts';
 import { notes } from './features/notes/routes.ts';
+import { phoneApp } from './features/phone-app/routes.ts';
 import { apiKeys } from './plugins/api-keys.ts';
 import { serveLive } from './plugins/live.ts';
 import {
@@ -49,6 +50,7 @@ export async function buildApp(options: AppOptions) {
         { name: 'notes', description: 'Notes to list, read, write and delete' },
         { name: 'account', description: 'The person who is signed in' },
         { name: 'devices', description: 'The phones that receive push messages' },
+        { name: 'phone app', description: 'What a version of the phone app may show' },
       ],
     },
     authenticate: anyOf(apiKeys(config.API_KEYS), (request) => sessions?.(request)),
@@ -97,6 +99,7 @@ export async function buildApp(options: AppOptions) {
     app.addHook('onClose', () => events.stop());
   }
   await app.register(hello, { prefix: '/api/v1', service, flags: flags.client });
+  await app.register(phoneApp, { prefix: '/api/v1', service, flags: flags.client });
   await app.register(notes, { prefix: '/api/v1/notes', db });
   await app.register(account, { prefix: '/api/v1' });
   await app.register(devices, {

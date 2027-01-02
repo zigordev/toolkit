@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import { api } from '../src/api-client.native';
 import { authClient } from '../src/auth-client.native';
 import { OpenStart } from '../src/navigate.native';
+import { useFeatures } from '../src/phone-app.native';
 import {
   type Platform,
   type PushState,
@@ -50,6 +51,7 @@ export default function Account() {
   const session = authClient.useSession();
   const view = useSessionView();
   const queries = useQueryClient();
+  const { pushMessages } = useFeatures();
   const [push, setPush] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   const [test, setTest] = useState<TestPushOutcome | null>(null);
@@ -93,24 +95,26 @@ export default function Account() {
   return (
     <Screen>
       <PageHeader title={t('account.title')} description={t('account.who', { name, email })} />
-      <PageSection title={t('push.title')}>
-        {push === null ? null : <Body testID="push-state">{t(pushTextOf(push))}</Body>}
-        {push === 'on' ? (
-          <Button
-            variant="soft"
-            loading={testing}
-            onPress={() => void testPush()}
-            testID="push-test"
-          >
-            {t('push.test')}
-          </Button>
-        ) : (
-          <Button variant="soft" loading={busy} onPress={() => void turnOn()} testID="push-on">
-            {t('push.turnOn')}
-          </Button>
-        )}
-        {test === null ? null : <Body testID="push-test-state">{t(testPushTextOf(test))}</Body>}
-      </PageSection>
+      {pushMessages ? (
+        <PageSection title={t('push.title')}>
+          {push === null ? null : <Body testID="push-state">{t(pushTextOf(push))}</Body>}
+          {push === 'on' ? (
+            <Button
+              variant="soft"
+              loading={testing}
+              onPress={() => void testPush()}
+              testID="push-test"
+            >
+              {t('push.test')}
+            </Button>
+          ) : (
+            <Button variant="soft" loading={busy} onPress={() => void turnOn()} testID="push-on">
+              {t('push.turnOn')}
+            </Button>
+          )}
+          {test === null ? null : <Body testID="push-test-state">{t(testPushTextOf(test))}</Body>}
+        </PageSection>
+      ) : null}
       <PageSection title={t('account.leave')}>
         <Button
           variant="outline"
