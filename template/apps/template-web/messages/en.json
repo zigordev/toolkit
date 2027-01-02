@@ -149,7 +149,10 @@
     "forgotAbout": "Enter the email address of your account. A code to choose a new password goes there.",
     "sendCode": "Send the code",
     "resetSent": "If {email} has an account, an email is on its way there. Type the six-digit code from it here.",
-    "deleteAbout": "This deletes your account and everything in it, at once and for good. We email you a code to confirm."
+    "deleteAbout": "This deletes your account and everything in it, at once and for good. We email you a code to confirm.",
+    "tooOld": "Update the app",
+    "tooOldAbout": "This version no longer works. Install the new one to go on. Nothing in your account is lost.",
+    "update": "Update"
   },
   "push": {
     "title": "Notifications",

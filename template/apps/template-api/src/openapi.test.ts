@@ -24,6 +24,7 @@ describe('the committed OpenAPI file', () => {
       'getHello',
       'getMe',
       'getNote',
+      'getPhoneApp',
       'listNotes',
       'registerDevice',
       'removeDevice',

@@ -10,6 +10,7 @@ import { AppBrand } from '../src/brand.native';
 import { deviceLocale } from '../src/locale';
 import { messages } from '../src/messages';
 import { useOpening } from '../src/opening.native';
+import { PhoneAppCheck } from '../src/phone-app.native';
 import { ownColours } from '../src/product';
 import { showWhileOpen } from '../src/push-device.native';
 import { createQueryClient } from '../src/query-client';
@@ -76,7 +77,9 @@ export default function RootLayout() {
       <QueryClientProvider client={client}>
         <ThemeProvider {...ownColours}>
           <StatusBar style="auto" />
-          <Screens />
+          <PhoneAppCheck>
+            <Screens />
+          </PhoneAppCheck>
         </ThemeProvider>
       </QueryClientProvider>
     </IntlProvider>

@@ -42,6 +42,110 @@
         }
       }
     },
+    "/api/v1/phone-app": {
+      "get": {
+        "operationId": "getPhoneApp",
+        "summary": "Say what a version of the phone app may show",
+        "tags": ["phone app"],
+        "description": "The phone app asks this when it starts and whenever a person comes back to it. The answer says whether its version still works, and which of its unfinished parts it shows.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["android", "ios"]
+            },
+            "in": "query",
+            "name": "platform",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,5}(?:\\.\\d{1,5}){2}$"
+            },
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "description": "The version of the app, from its app.json"
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "supported": {
+                      "type": "boolean",
+                      "description": "Whether this version still works. When it does not, the app shows only that it has to be updated"
+                    },
+                    "features": {
+                      "type": "object",
+                      "properties": {
+                        "pushMessages": {
+                          "type": "boolean",
+                          "description": "Notifications, and the test of them"
+                        }
+                      },
+                      "required": ["pushMessages"],
+                      "additionalProperties": false,
+                      "description": "The parts of the app that were not ready everywhere, and whether this version shows them"
+                    }
+                  },
+                  "required": ["supported", "features"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid. params.errors lists every invalid field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "params": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "instance", "code", "params"],
+                  "additionalProperties": false,
+                  "description": "The request is invalid. params.errors lists every invalid field."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/notes": {
       "get": {
         "operationId": "listNotes",
@@ -2035,6 +2139,10 @@
     {
       "name": "devices",
       "description": "The phones that receive push messages"
+    },
+    {
+      "name": "phone app",
+      "description": "What a version of the phone app may show"
     }
   ]
 }

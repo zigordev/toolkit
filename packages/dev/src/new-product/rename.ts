@@ -11,7 +11,7 @@ const steps: readonly Step[] = [
   [/Template(?=ApiClient\b)/g, ({ pascal }) => pascal],
   [/\bcom\.zigordev\.template\b/g, ({ bare }) => `com.zigordev.${bare}`],
   [
-    /(?<!\bgrid-)\btemplate(?=:\/\/|-[a-z]|\.(?:localhost|zigordev\.com|greetings|session_token|mode)\b)/g,
+    /(?<!\bgrid-)\btemplate(?=:\/\/|-[a-z]|\.(?:localhost|zigordev\.com|greetings|phone_app|session_token|mode)\b)/g,
     ({ name }) => name,
   ],
   [/\btemplate_/g, ({ snake }) => `${snake}_`],

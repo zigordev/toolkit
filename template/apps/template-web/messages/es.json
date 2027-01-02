@@ -149,7 +149,10 @@
     "forgotAbout": "Escribe la dirección de correo de tu cuenta. Allí llegará un código para elegir una contraseña nueva.",
     "sendCode": "Enviar el código",
     "resetSent": "Si {email} tiene cuenta, va un correo de camino. Escribe aquí el código de seis cifras que trae.",
-    "deleteAbout": "Esto borra tu cuenta y todo lo que contiene, al momento y para siempre. Te enviamos un código por correo para confirmarlo."
+    "deleteAbout": "Esto borra tu cuenta y todo lo que contiene, al momento y para siempre. Te enviamos un código por correo para confirmarlo.",
+    "tooOld": "Actualiza la app",
+    "tooOldAbout": "Esta versión ya no funciona. Instala la nueva para seguir. No pierdes nada de tu cuenta.",
+    "update": "Actualizar"
   },
   "push": {
     "title": "Notificaciones",
