@@ -3,7 +3,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { readMark } from '../logo/mark.ts';
 import { hash } from '../logo/run.ts';
-import { isPublished, type Run } from '../release.ts';
+import type { Run } from '../release.ts';
 import { sample } from '../rules/logo.ts';
 import { copyOf } from './copy.ts';
 import { addressesIn, type FirstLanguage, firstLanguages } from './language.ts';
@@ -32,6 +32,7 @@ interface Wanted {
 const templatePort = 5433;
 const allowedBefore = new Set(['.git', 'README.md']);
 const ourPackage = /^ +"(@zigordev\/[^"]+)": (\S+)$/gm;
+const notThere = /\bE(?:404|TARGET)\b/;
 
 export function wantedFrom(args: readonly string[]): Wanted | undefined {
   let parsed: ReturnType<typeof parse>;
@@ -103,11 +104,20 @@ function pinOf(toolkit: string, run: Run): Pin {
   return { release: tag.slice(1), commit };
 }
 
+function handsOut(wanted: string, toolkit: string, run: Run): boolean {
+  const { status, stderr } = run('npm', ['pack', wanted, '--dry-run', '--prefer-online'], toolkit);
+  if (status !== 0 && !notThere.test(stderr)) {
+    const reason = stderr.trim() || `it ended with code ${status}`;
+    throw new Error(`npm could not say whether it hands out ${wanted}: ${reason}`);
+  }
+  return status === 0;
+}
+
 function lackingOnNpm(workspace: string, release: string, toolkit: string, run: Run): string[] {
   return [...workspace.matchAll(ourPackage)]
     .filter(([, , version]) => version === release)
     .map(([, name = '']) => name)
-    .filter((name) => !isPublished({ name, path: toolkit }, release, toolkit, run));
+    .filter((name) => !handsOut(`${name}@${release}`, toolkit, run));
 }
 
 function descriptionOf(text: string): string {
@@ -239,7 +249,7 @@ export function newProduct(wanted: Wanted, io: NewProductIo): void {
   );
   if (lacking.length > 0) {
     throw new Error(
-      `npm does not show ${pin.release} of ${lacking.join(', ')} yet. The packages of a release arrive there one by one, within about ten minutes, so run this again then`
+      `npm does not hand out ${pin.release} of ${lacking.join(', ')} yet. The packages of a release arrive there one by one, within about ten minutes, and npm may list one before it has its file. Run this again in a few minutes`
     );
   }
   for (const [path, text] of files) {
