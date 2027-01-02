@@ -48,6 +48,7 @@ function Screens() {
       />
       <Stack.Screen name="two-factor" options={{ title: t('twoFactor.title'), ...withBrand }} />
       <Stack.Screen name="account" options={{ title: t('account.title') }} />
+      <Stack.Screen name="delete-account" options={{ title: t('account.delete') }} />
       <Stack.Screen
         name="notes/index"
         options={{
