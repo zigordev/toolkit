@@ -5,15 +5,19 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { twoFactor } from 'better-auth/plugins';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { appOrigin } from './app-origin.ts';
+import { appOrigin, isOfApp } from './app-origin.ts';
 import { appSignIn } from './app-sign-in.ts';
 import { createBackgroundTasks } from './background.ts';
 import type { AuthConfig, AuthMethod } from './config.ts';
 import { authTables } from './drizzle.ts';
+import { emailedCodes } from './emailed-codes.ts';
 import {
   type AuthEmail,
+  type AuthEmailKind,
   type AuthEmailSender,
   accountExistsIdempotencyKey,
+  type LinkEmailKind,
+  linkEmailKinds,
   passwordEmailKinds,
   tokenIdempotencyKey,
 } from './emails.ts';
@@ -68,6 +72,12 @@ export interface CreateAuthOptions<TSchema extends Record<string, unknown>> {
   readonly appSchemes?: readonly string[];
 }
 
+interface EmailedLink {
+  readonly user: { readonly email: string; readonly name: string };
+  readonly url: string;
+  readonly token: string;
+}
+
 export interface Authentication {
   readonly session: AuthSession | null;
   readonly setCookie: readonly string[];
@@ -109,15 +119,19 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
   }
   const appUrl = new URL(config.AUTH_URL);
   const deletion = options.accountDeletion ?? true;
+  const nativeOrigins = appOrigins(options.appSchemes ?? []);
+  const phoneApp = nativeOrigins.length > 0;
   const tasks = createBackgroundTasks();
+  const emailKinds: readonly AuthEmailKind[] = [
+    ...(email ? passwordEmailKinds : []),
+    ...(deletion ? (['delete-account'] as const) : []),
+  ];
   const telemetry = createAuthTelemetry({
     logger,
     meter: options.meter ?? metrics.getMeter('@zigordev/auth'),
     methods,
-    emailKinds: [
-      ...(email ? passwordEmailKinds : []),
-      ...(deletion ? (['delete-account'] as const) : []),
-    ],
+    emailKinds,
+    codeKinds: phoneApp ? linkEmailKinds.filter((kind) => emailKinds.includes(kind)) : [],
     deletions: deletion,
   });
   const events = authEventHooks({
@@ -128,15 +142,41 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
   });
   const faults = requestFaults();
   const failures = routeFailures(telemetry.routeFailed);
+  const codes = emailedCodes({
+    origins: nativeOrigins,
+    lifetimeSeconds: linkLifetimeSeconds,
+    telemetry,
+  });
   const secondFactor = email && (options.twoFactor ?? true);
 
-  async function deliver(message: AuthEmail): Promise<void> {
+  async function deliver(kind: AuthEmailKind, write: () => Promise<AuthEmail>): Promise<void> {
     try {
-      await sendEmail(message);
-      telemetry.emailSent(message.kind);
+      await sendEmail(await write());
+      telemetry.emailSent(kind);
     } catch (error) {
-      telemetry.emailFailed(message.kind, error);
+      telemetry.emailFailed(kind, error);
     }
+  }
+
+  function deliverLink(
+    kind: LinkEmailKind,
+    { user, url, token }: EmailedLink,
+    request: Request | undefined
+  ): Promise<void> {
+    return deliver(kind, async () => {
+      const code = isOfApp(nativeOrigins, request?.headers.get('origin'))
+        ? await codes.codeFor(await instance.$context, { kind, email: user.email, token })
+        : undefined;
+      return {
+        kind,
+        to: user.email,
+        name: user.name,
+        url,
+        ...(code === undefined ? {} : { code }),
+        idempotencyKey: tokenIdempotencyKey(kind, token),
+        request,
+      };
+    });
   }
 
   const googleCredentials = google
@@ -150,11 +190,10 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
     logger.warn({ event: 'auth.google_stand_in_enabled', standInUrl });
   }
 
-  const nativeOrigins = appOrigins(options.appSchemes ?? []);
   const instance = betterAuth({
     appName,
     baseURL: config.AUTH_URL,
-    ...(nativeOrigins.length === 0 ? {} : { trustedOrigins: nativeOrigins }),
+    ...(phoneApp ? { trustedOrigins: nativeOrigins } : {}),
     basePath: authBasePath,
     secret: config.AUTH_SECRET,
     database: faults.watch(
@@ -176,23 +215,15 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
           maxPasswordLength: passwordLength.max,
           resetPasswordTokenExpiresIn: linkLifetimeSeconds,
           revokeSessionsOnPasswordReset: true,
-          sendResetPassword: ({ user, url, token }, request) =>
-            deliver({
-              kind: 'reset-password',
-              to: user.email,
-              name: user.name,
-              url,
-              idempotencyKey: tokenIdempotencyKey('reset-password', token),
-              request,
-            }),
+          sendResetPassword: (link, request) => deliverLink('reset-password', link, request),
           onExistingUserSignUp: ({ user }, request) =>
-            deliver({
+            deliver('account-exists', async () => ({
               kind: 'account-exists',
               to: user.email,
               name: user.name,
               idempotencyKey: accountExistsIdempotencyKey(user.id),
               request,
-            }),
+            })),
           onPasswordReset: async ({ user }) => {
             telemetry.passwordReset(user.id);
           },
@@ -205,15 +236,7 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
             sendOnSignIn: true,
             autoSignInAfterVerification: true,
             expiresIn: linkLifetimeSeconds,
-            sendVerificationEmail: ({ user, url, token }, request) =>
-              deliver({
-                kind: 'verify-email',
-                to: user.email,
-                name: user.name,
-                url,
-                idempotencyKey: tokenIdempotencyKey('verify-email', token),
-                request,
-              }),
+            sendVerificationEmail: (link, request) => deliverLink('verify-email', link, request),
             afterEmailVerification: async (user) => {
               telemetry.emailVerified(user.id);
             },
@@ -228,15 +251,8 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
       deleteUser: {
         enabled: deletion,
         deleteTokenExpiresIn: linkLifetimeSeconds,
-        sendDeleteAccountVerification: ({ user, url, token }, request) =>
-          deliver({
-            kind: 'delete-account',
-            to: user.email,
-            name: user.name,
-            url,
-            idempotencyKey: tokenIdempotencyKey('delete-account', token),
-            request,
-          }),
+        sendDeleteAccountVerification: (link, request) =>
+          deliverLink('delete-account', link, request),
         beforeDelete: async (user) => {
           try {
             await options.deleteUserData?.(user.id);
@@ -277,8 +293,8 @@ function buildAuth<TSchema extends Record<string, unknown>>(options: CreateAuthO
     plugins: [
       faults.plugin,
       returnAddresses(),
-      ...(nativeOrigins.length === 0 ? [] : [appOrigin()]),
-      ...(nativeOrigins.length === 0 || !google ? [] : [appSignIn(nativeOrigins)]),
+      ...(phoneApp ? [appOrigin(), codes.plugin] : []),
+      ...(phoneApp && google ? [appSignIn(nativeOrigins)] : []),
       ...(passkeys
         ? [
             passkey({

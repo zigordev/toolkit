@@ -102,6 +102,8 @@ describe('method names', () => {
       accountDeletionFailed: ignore,
       emailSent: ignore,
       emailFailed: ignore,
+      emailedCodeAccepted: ignore,
+      emailedCodeRefused: ignore,
       rateLimited: ignore,
       routeFailed: ignore,
     };
