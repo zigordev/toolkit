@@ -1,3 +1,4 @@
+import type { CodeProblem, EmailedCodeKind } from './emailed-code';
 import { noteLength, passwordLength } from './forms';
 import type { GoogleProblem } from './google';
 import type { Problem } from './sign-in';
@@ -13,7 +14,11 @@ type TextKey =
   | 'problems.wrongCode'
   | 'problems.tooMany'
   | 'signIn.failed'
-  | 'signIn.googleFailed';
+  | 'signIn.googleFailed'
+  | 'phone.codeTooShort'
+  | 'phone.tooManyCodes'
+  | 'phone.tooManyCodesToDelete'
+  | 'phone.otherPassword';
 
 type Limit = { readonly min: number } | { readonly max: number };
 
@@ -35,6 +40,8 @@ export function fieldText(t: Translate, problem: string | undefined): string | u
       return t('fields.tooLong', { max: noteLength.title });
     case 'body-too-long':
       return t('fields.tooLong', { max: noteLength.body });
+    case 'code-too-short':
+      return t('phone.codeTooShort');
     default:
       return t('fields.invalid');
   }
@@ -52,6 +59,22 @@ export function problemText(t: Translate, problem: Problem, failed: string): str
       return t('problems.tooMany');
     case 'failed':
       return failed;
+  }
+}
+
+export function codeText(
+  t: Translate,
+  kind: EmailedCodeKind,
+  problem: CodeProblem,
+  otherwise: string
+): string {
+  switch (problem) {
+    case 'locked':
+      return kind === 'delete-account' ? t('phone.tooManyCodesToDelete') : t('phone.tooManyCodes');
+    case 'wrong-credentials':
+      return t('phone.otherPassword');
+    default:
+      return problemText(t, problem, otherwise);
   }
 }
 

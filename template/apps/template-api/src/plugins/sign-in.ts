@@ -3,12 +3,15 @@ import type { AuthEmail, AuthEmailSender } from '@zigordev/auth';
 import {
   accountExists,
   deleteAccount,
+  deleteAccountCode,
   type Email,
   type EmailProduct,
   type Language,
   languages,
   resetPassword,
+  resetPasswordCode,
   verifyEmail,
+  verifyEmailCode,
 } from '@zigordev/email';
 import { addToOutbox, type Database } from '@zigordev/events';
 import { type EmailRequest, emailRequested } from '@zigordev/notifications-events';
@@ -42,18 +45,21 @@ export function languageOf(request: Request | undefined): Language {
   return languageFrom(request?.headers.get('accept-language'));
 }
 
+const linkEmails = {
+  'verify-email': { withLink: verifyEmail, withCode: verifyEmailCode },
+  'reset-password': { withLink: resetPassword, withCode: resetPasswordCode },
+  'delete-account': { withLink: deleteAccount, withCode: deleteAccountCode },
+} as const;
+
 export function emailOf(message: AuthEmail, product: EmailProduct): Email {
   const lang = languageOf(message.request);
-  switch (message.kind) {
-    case 'verify-email':
-      return verifyEmail({ lang, product, link: message.url });
-    case 'reset-password':
-      return resetPassword({ lang, product, link: message.url });
-    case 'account-exists':
-      return accountExists({ lang, product });
-    case 'delete-account':
-      return deleteAccount({ lang, product, link: message.url });
+  if (message.kind === 'account-exists') {
+    return accountExists({ lang, product });
   }
+  const { withLink, withCode } = linkEmails[message.kind];
+  return message.code === undefined
+    ? withLink({ lang, product, link: message.url })
+    : withCode({ lang, product, code: message.code });
 }
 
 export function authEmailRequest(message: AuthEmail, product: EmailProduct): EmailRequest {

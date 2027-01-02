@@ -12,6 +12,10 @@ export function authNamesOf(scheme: string | readonly string[] | undefined): Aut
   return { scheme: name, cookiePrefix: name, storagePrefix: name };
 }
 
+export function appOriginOf({ scheme }: AuthNames): string {
+  return `${scheme}://`;
+}
+
 export function newPasswordType(
   domains: readonly string[] | undefined
 ): 'newPassword' | 'password' {

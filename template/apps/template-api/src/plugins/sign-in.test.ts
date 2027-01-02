@@ -18,7 +18,7 @@ import {
 const request = {} as FastifyRequest;
 const product = { name: 'template', displayName: 'Template', site: 'http://template.localhost' };
 
-function message(kind: AuthEmail['kind'], language?: string): AuthEmail {
+function message(kind: AuthEmail['kind'], language?: string, code?: string): AuthEmail {
   const base = {
     to: 'ada@example.com',
     name: 'Ada',
@@ -30,7 +30,12 @@ function message(kind: AuthEmail['kind'], language?: string): AuthEmail {
   };
   return kind === 'account-exists'
     ? { kind, ...base }
-    : { kind, ...base, url: 'http://template.localhost/api/auth/link?token=abc' };
+    : {
+        kind,
+        ...base,
+        url: 'http://template.localhost/api/auth/link?token=abc',
+        ...(code === undefined ? {} : { code }),
+      };
 }
 
 describe('anyOf', () => {
@@ -94,6 +99,23 @@ describe('emailOf', () => {
     expect(emailOf(message('delete-account'), product).html).toContain(
       'href="http://template.localhost/api/auth/link?token=abc"'
     );
+  });
+
+  it('writes the code in place of the link once the phone app asked for the email', () => {
+    const subjects = {
+      'verify-email': 'Your code to sign up to Template',
+      'reset-password': 'Your code to choose a new password for Template',
+      'delete-account': 'Your code to delete your Template account',
+    } as const;
+    for (const kind of ['verify-email', 'reset-password', 'delete-account'] as const) {
+      const email = emailOf(message(kind, 'en', '048151'), product);
+
+      expect(email.subject).toBe(subjects[kind]);
+      for (const body of [email.html, email.text]) {
+        expect(body).toContain('048151');
+        expect(body).not.toContain('token=abc');
+      }
+    }
   });
 
   it('shows the logo that the web app serves, with the name beside it, in each message', () => {
@@ -179,6 +201,24 @@ describe('sendAuthEmails', () => {
       expect.objectContaining({ requestId: id, template: 'verify-email' }),
     ]);
     expect(JSON.stringify(logs.lines)).not.toMatch(/ada@example\.com|token=abc/);
+  });
+
+  it('logs no code either', async () => {
+    const logs = captureLogs();
+    const { db, rows } = outbox();
+    const send = sendAuthEmails({
+      db,
+      app: 'template-api',
+      topic: 'notifications.requests.template-api',
+      product,
+      logger: createLogger({ service: 'test', destination: logs }),
+    });
+
+    await send(message('verify-email', 'en', '048151'));
+
+    expect(JSON.stringify(rows[0]?.value.data)).toContain('048151');
+    expect(logs.find('email.requested')).toHaveLength(1);
+    expect(JSON.stringify(logs.lines)).not.toContain('048151');
   });
 
   it('fails, and saves nothing, when the address is no address', async () => {

@@ -131,7 +131,25 @@
   "phone": {
     "pictureBooks": "Devolver los libros",
     "picturePlants": "Regar las plantas",
-    "signUpSent": "Revisa tu bandeja de entrada: un enlace confirma tu dirección. Después vuelve aquí y entra."
+    "checkEmail": "Mira tu correo",
+    "emailSent": "Hemos enviado un correo a {email}. Escribe aquí el código de seis cifras que trae.",
+    "code": "Código de seis cifras",
+    "codeTooShort": "Escribe las seis cifras.",
+    "codeFailed": "No se ha podido comprobar el código. Vuelve a intentarlo.",
+    "otherPassword": "Esta dirección ya tiene una cuenta, con otra contraseña. Entra desde abajo: allí puedes elegir una nueva.",
+    "codeTooOld": "Ese código tenía más de una hora. Pide otro.",
+    "tooManyCodes": "Demasiados códigos equivocados. Pide otro correo: traerá un enlace. Ábrelo, y después vuelve aquí y entra.",
+    "tooManyCodesToDelete": "Demasiados códigos equivocados. Pide otro correo: traerá un enlace, que funciona en un navegador donde hayas entrado en tu cuenta.",
+    "wait": "Puedes pedir otro correo en {time}.",
+    "noEmail": "¿Aún no ha llegado?",
+    "sendAgain": "Enviar otro",
+    "sendFailed": "No se ha podido enviar el correo. Vuelve a intentarlo.",
+    "wrongAddress": "¿La dirección está mal?",
+    "otherAddress": "Cámbiala",
+    "forgotAbout": "Escribe la dirección de correo de tu cuenta. Allí llegará un código para elegir una contraseña nueva.",
+    "sendCode": "Enviar el código",
+    "resetSent": "Si {email} tiene cuenta, va un correo de camino. Escribe aquí el código de seis cifras que trae.",
+    "deleteAbout": "Esto borra tu cuenta y todo lo que contiene, al momento y para siempre. Te enviamos un código por correo para confirmarlo."
   },
   "push": {
     "title": "Notificaciones",

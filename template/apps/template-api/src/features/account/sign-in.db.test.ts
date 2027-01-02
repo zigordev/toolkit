@@ -249,6 +249,25 @@ class Browser {
   }
 }
 
+class Phone extends Browser {
+  override headers(): Record<string, string> {
+    const { origin, ...headers } = super.headers();
+    return { ...headers, 'expo-origin': 'template://' };
+  }
+
+  async tokenOf(kind: string, email: string): Promise<string> {
+    const code = codeOf(await requestFor(kind, email));
+    const redeemed = await this.post('/api/auth/emailed-code/redeem', {
+      kind,
+      email,
+      code,
+      ...(kind === 'verify-email' ? { password } : {}),
+    });
+    expect(redeemed.statusCode).toBe(200);
+    return (redeemed.json() as { readonly token: string }).token;
+  }
+}
+
 async function eventually<T>(what: string, find: () => T | undefined): Promise<T> {
   const deadline = Date.now() + 20_000;
   while (Date.now() < deadline) {
@@ -281,6 +300,14 @@ function linkOf(request: EmailRequestedEvent): string {
     throw new Error(`the ${request.data.tags.template} email carries no link`);
   }
   return link;
+}
+
+function codeOf(request: EmailRequestedEvent): string {
+  const code = request.data.text?.match(/^\d{6}$/m)?.[0];
+  if (code === undefined) {
+    throw new Error(`the ${request.data.tags.template} email carries no code`);
+  }
+  return code;
 }
 
 async function untilNextToken(): Promise<void> {
@@ -463,35 +490,63 @@ describe('sign-in with email and a password', () => {
 });
 
 describe('the mobile app', () => {
-  function fromApp(url: string, body: unknown, cookie?: string) {
-    return server.app.inject({
-      method: 'POST',
-      url,
-      headers: {
-        'expo-origin': 'template://',
-        'content-type': 'application/json',
-        'x-forwarded-for': `10.4.${randomInt(256)}.${randomInt(1, 255)}`,
-        ...(cookie === undefined ? {} : { cookie }),
-      },
-      payload: JSON.stringify(body),
-    });
-  }
-
   it('signs in and out from its own scheme, which the API trusts', async () => {
-    await signUp('ada.mobile@example.com');
+    const email = 'ada.mobile@example.com';
+    await signUp(email);
+    const phone = new Phone();
 
-    const signIn = await fromApp('/api/auth/sign-in/email', {
-      email: 'ada.mobile@example.com',
-      password,
-    });
-    const header = signIn.headers['set-cookie'];
-    const cookies = header === undefined ? [] : Array.isArray(header) ? header : [header];
-    const session = cookies.find((cookie) => cookie.startsWith('template.session_token='));
-    const signOut = await fromApp('/api/auth/sign-out', {}, session?.split(';')[0]);
-
+    const signIn = await phone.post('/api/auth/sign-in/email', { email, password });
     expect(signIn.statusCode).toBe(200);
-    expect(session).toBeDefined();
-    expect(signOut.statusCode).toBe(200);
+    expect((await phone.get('/api/v1/me')).json()).toMatchObject({ email });
+
+    expect((await phone.post('/api/auth/sign-out', {})).statusCode).toBe(200);
+    expect((await phone.get('/api/v1/me')).statusCode).toBe(401);
+  });
+
+  it('signs up with the code from the email, without the web page behind a link', async () => {
+    const email = 'grace.mobile@example.com';
+    const phone = new Phone();
+    await phone.post('/api/auth/sign-up/email', { email, password, name: 'Grace Hopper' });
+
+    const token = await phone.tokenOf('verify-email', email);
+    const confirmed = await phone.get(`/api/auth/verify-email?token=${encodeURIComponent(token)}`);
+
+    expect(confirmed.statusCode).toBe(200);
+    expect((await phone.get('/api/v1/me')).json()).toMatchObject({ email, emailVerified: true });
+  });
+
+  it('sets a new password with the code from the email', async () => {
+    const email = 'mary.mobile@example.com';
+    const newPassword = 'a brand new passphrase for mary';
+    await signUp(email);
+    const phone = new Phone();
+    await phone.post('/api/auth/request-password-reset', {
+      email,
+      redirectTo: `${appUrl}/reset-password`,
+    });
+
+    const token = await phone.tokenOf('reset-password', email);
+    const reset = await phone.post('/api/auth/reset-password', { newPassword, token });
+
+    expect(reset.statusCode).toBe(200);
+    const signIn = await phone.post('/api/auth/sign-in/email', { email, password: newPassword });
+    expect(signIn.statusCode).toBe(200);
+  });
+
+  it('deletes the account with the code from the email', async () => {
+    const email = 'joan.mobile@example.com';
+    await signUp(email);
+    const phone = new Phone();
+    await phone.post('/api/auth/sign-in/email', { email, password });
+    await phone.post('/api/auth/delete-user', {});
+
+    const token = await phone.tokenOf('delete-account', email);
+    const deletion = await phone.post('/api/auth/delete-user', { token });
+
+    expect(deletion.statusCode).toBe(200);
+    expect((await phone.get('/api/v1/me')).statusCode).toBe(401);
+    const again = await new Phone().post('/api/auth/sign-in/email', { email, password });
+    expect(again.statusCode).toBe(401);
   });
 });
 
