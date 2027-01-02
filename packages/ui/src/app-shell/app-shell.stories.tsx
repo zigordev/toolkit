@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, spyOn, waitFor, within } from 'storybook/test';
 import { seenWhen } from '../../.storybook/looks.ts';
 import { Button, LinkButton } from '../button/button.tsx';
 import { Card } from '../card/card.tsx';
 import { currentHref, isCurrentPlace, type Place, type PlaceGroup } from '../places/places.ts';
 import { SearchBar } from '../search-bar/search-bar.tsx';
 import { SideNav } from '../side-nav/side-nav.tsx';
+import { TextField } from '../text-field/text-field.tsx';
 import { AppNav } from './app-nav.tsx';
 import { AppShell, TopBar } from './app-shell.tsx';
 
@@ -565,7 +566,13 @@ export const TopBarAlone: Story = {
   },
 };
 
-function Site({ children }: { readonly children?: ReactNode }) {
+function Site({
+  children,
+  page = <Page title="Write it down, find it again." />,
+}: {
+  readonly children?: ReactNode;
+  readonly page?: ReactNode;
+}) {
   return (
     <AppShell
       skipLinkLabel="Skip to content"
@@ -593,7 +600,7 @@ function Site({ children }: { readonly children?: ReactNode }) {
       foot={<footer>Made by zigordev</footer>}
       nav={children}
     >
-      <Page title="Write it down, find it again." />
+      {page}
     </AppShell>
   );
 }
@@ -770,5 +777,273 @@ export const WithSideNavServerMarkup: Story = {
     await expect(both.match(/aria-current="page"/g)).toHaveLength(2);
     const rail = renderToString(<AppNav label="Main" places={places} pathname="/" />);
     await expect(rail).not.toContain('data-rail');
+  },
+};
+
+const upright = { width: 390, height: 844, folded: 0, covered: 0, scale: 1, shrinks: false };
+const phone = { ...upright };
+
+function phoneShows(next: Partial<typeof phone>) {
+  Object.assign(phone, next);
+  window.visualViewport?.dispatchEvent(new Event('resize'));
+}
+
+function onAScreen({
+  touch,
+  ...first
+}: { readonly touch: boolean } & Partial<Readonly<typeof phone>>) {
+  return () => {
+    const view = window.visualViewport;
+    if (!view) throw new Error('This browser does not say which part of the page it shows');
+    const page = document.documentElement;
+    const ask = window.matchMedia.bind(window);
+    const onlyThePhone = (event: Event) => {
+      if (event.isTrusted) event.stopImmediatePropagation();
+    };
+    Object.assign(phone, upright, first);
+    view.addEventListener('resize', onlyThePhone, { capture: true });
+    const spies = [
+      spyOn(page, 'clientWidth', 'get').mockImplementation(() => phone.width),
+      spyOn(page, 'clientHeight', 'get').mockImplementation(
+        () => phone.height - phone.folded - (phone.shrinks ? phone.covered : 0)
+      ),
+      spyOn(view, 'scale', 'get').mockImplementation(() => phone.scale),
+      spyOn(view, 'height', 'get').mockImplementation(
+        () => (phone.height - phone.covered) / phone.scale
+      ),
+      spyOn(window, 'matchMedia').mockImplementation((query) =>
+        ask(query === '(pointer: coarse)' ? (touch ? 'all' : 'not all') : query)
+      ),
+    ];
+    return () => {
+      view.removeEventListener('resize', onlyThePhone, { capture: true });
+      for (const spy of spies) spy.mockRestore();
+    };
+  };
+}
+
+function Search({ autoFocus }: { readonly autoFocus?: boolean }) {
+  return (
+    <>
+      <div style={{ padding: 'var(--ds-space-4) var(--ds-space-4) 0' }}>
+        <TextField label="Find a note" autoFocus={autoFocus} />
+      </div>
+      <Cards />
+    </>
+  );
+}
+
+function middleOf(element: Element) {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return { x: left + width / 2, y: top + height / 2 };
+}
+
+const letters = 319;
+const smallest = 226;
+const sideways = 237;
+const ownBars = 100;
+
+export const TypingOnAPhone: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  beforeEach: onAScreen({ touch: true }),
+  render: () => (
+    <Demo pathname="/notes">
+      <Search />
+    </Demo>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const bar = canvas.getByRole('navigation', { name: 'Main' });
+    const field = canvas.getByRole('textbox', { name: 'Find a note' });
+    const open = canvas.getAllByRole('button', { name: 'Open' }).at(-1);
+    if (!open) throw new Error('The page has no button');
+    try {
+      await scrolledTo(window.scrollY + middleOf(open).y - middleOf(bar).y);
+      const { x, y } = middleOf(open);
+      const place = bar.getBoundingClientRect();
+      const length = document.documentElement.scrollHeight;
+      const tapped = () => document.elementFromPoint(x, y);
+      await expect(bar.contains(tapped())).toBe(true);
+
+      field.focus({ preventScroll: true });
+      await nextFrame();
+      await expect(bar).toBeVisible();
+
+      phoneShows({ covered: letters });
+      await waitFor(() => expect(bar).not.toBeVisible());
+      await expect(middleOf(open)).toEqual({ x, y });
+      await expect(document.documentElement.scrollHeight).toBe(length);
+      await expect(open.contains(tapped())).toBe(true);
+      await expect(canvas.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
+      await expect(
+        getComputedStyle(part(canvasElement, '.ds-app-shell__nav')).visibility,
+        'Safari on iOS 18 draws the bar at an old height when its sticky part was hidden'
+      ).toBe('visible');
+
+      field.blur();
+      await nextFrame();
+      await expect(bar).not.toBeVisible();
+      await expect(open.contains(tapped())).toBe(true);
+
+      phoneShows({ covered: 0 });
+      await waitFor(() => expect(bar).toBeVisible());
+      await expect(bar.getBoundingClientRect()).toEqual(place);
+      await expect(middleOf(open)).toEqual({ x, y });
+    } finally {
+      backToTheTop();
+    }
+  },
+};
+
+export const TheKeyboardClosesAndTheFieldKeepsTheFocus: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  beforeEach: onAScreen({ touch: true }),
+  render: () => (
+    <Demo pathname="/notes">
+      <Search />
+    </Demo>
+  ),
+  play: async ({ canvas }) => {
+    const bar = canvas.getByRole('navigation', { name: 'Main' });
+    const field = canvas.getByRole('textbox', { name: 'Find a note' });
+    field.focus();
+    for (const shrinks of [false, true]) {
+      for (const covered of [letters, smallest]) {
+        phoneShows({ covered, shrinks });
+        await waitFor(() => expect(bar).not.toBeVisible());
+        phoneShows({ covered: 0 });
+        await waitFor(() => expect(bar).toBeVisible());
+        await expect(field).toHaveFocus();
+      }
+    }
+  },
+};
+
+export const TheBarStaysWithoutAKeyboard: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  beforeEach: onAScreen({ touch: true }),
+  render: () => (
+    <Demo pathname="/notes">
+      <Search />
+    </Demo>
+  ),
+  play: async ({ canvas }) => {
+    const bar = canvas.getByRole('navigation', { name: 'Main' });
+    const field = canvas.getByRole('textbox', { name: 'Find a note' });
+    const language = canvas.getByRole('button', { name: 'English' });
+    const stays = async (next: Partial<typeof phone>) => {
+      phoneShows(next);
+      await nextFrame();
+      await expect(bar).toBeVisible();
+    };
+
+    field.focus();
+    await stays({ covered: ownBars });
+    await stays({ covered: 0, scale: 2 });
+    await stays({ width: 844, height: 390, scale: 1 });
+    await stays(upright);
+
+    language.focus();
+    await stays({ covered: letters });
+    await stays({ height: 480, covered: 0 });
+    field.focus();
+    await stays({ covered: ownBars });
+
+    phoneShows({ covered: smallest, scale: 1.25 });
+    await waitFor(() => expect(bar).not.toBeVisible());
+  },
+};
+
+export const TypingInALowWindowOnAComputer: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  beforeEach: onAScreen({ touch: false }),
+  render: () => (
+    <Demo pathname="/notes">
+      <Search />
+    </Demo>
+  ),
+  play: async ({ canvas }) => {
+    const bar = canvas.getByRole('navigation', { name: 'Main' });
+    canvas.getByRole('textbox', { name: 'Find a note' }).focus();
+    phoneShows({ covered: letters });
+    await nextFrame();
+    await expect(bar).toBeVisible();
+  },
+};
+
+export const TypingBesideTheRail: Story = {
+  globals: { viewport: { value: 'tablet', isRotated: false } },
+  beforeEach: onAScreen({ touch: true, width: 834, height: 1112 }),
+  render: () => (
+    <Demo pathname="/notes">
+      <Search />
+    </Demo>
+  ),
+  play: async ({ canvas }) => {
+    const rail = canvas.getByRole('navigation', { name: 'Main' });
+    canvas.getByRole('textbox', { name: 'Find a note' }).focus();
+    phoneShows({ covered: letters });
+    await waitFor(() => expect(rail).toHaveAttribute('data-keyboard', 'open'));
+    await expect(rail).toBeVisible();
+    const { x, y } = middleOf(canvas.getByRole('link', { name: 'Notes' }));
+    await expect(rail.contains(document.elementFromPoint(x, y))).toBe(true);
+  },
+};
+
+export const TypingUnderAFloatingBar: Story = {
+  globals: { viewport: { value: 'tablet', isRotated: false } },
+  beforeEach: onAScreen({ touch: true, width: 834, height: 1112 }),
+  render: () => (
+    <Site page={<Search />}>
+      <AppNav label="Main" places={places} pathname="/" floating switchAt={900} />
+    </Site>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const bar = canvas.getByRole('navigation', { name: 'Main' });
+    const { x, y } = middleOf(bar);
+    const tapped = () =>
+      document.elementFromPoint(x, y)?.closest('.ds-app-shell__nav, .ds-app-shell');
+    canvas.getByRole('textbox', { name: 'Find a note' }).focus();
+    await expect(bar).toBeVisible();
+    await expect(tapped()).toBe(part(canvasElement, '.ds-app-shell__nav'));
+    phoneShows({ covered: letters });
+    await waitFor(() => expect(bar).not.toBeVisible());
+    await expect(tapped()).toBe(part(canvasElement, '.ds-app-shell'));
+    phoneShows({ width: 750, height: 370, folded: ownBars, covered: 0 });
+    await waitFor(() => expect(bar).toBeVisible());
+    phoneShows({ covered: sideways });
+    await waitFor(() => expect(bar).not.toBeVisible());
+  },
+};
+
+export const TypingBeforeTheScriptsArrive: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  beforeEach: onAScreen({ touch: true, covered: letters }),
+  render: () => (
+    <Demo pathname="/notes">
+      <Search autoFocus />
+    </Demo>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('textbox', { name: 'Find a note' })).toHaveFocus();
+    await waitFor(() => expect(part(canvasElement, '.ds-app-nav')).not.toBeVisible());
+  },
+};
+
+export const TheBrowserNeverSaysThatTheKeyboardHasClosed: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  beforeEach: onAScreen({ touch: true }),
+  render: () => (
+    <Demo pathname="/notes">
+      <Search />
+    </Demo>
+  ),
+  play: async ({ canvas }) => {
+    const bar = canvas.getByRole('navigation', { name: 'Main' });
+    const field = canvas.getByRole('textbox', { name: 'Find a note' });
+    field.focus();
+    phoneShows({ covered: letters });
+    await waitFor(() => expect(bar).not.toBeVisible());
+    field.blur();
+    await waitFor(() => expect(bar).toBeVisible());
   },
 };

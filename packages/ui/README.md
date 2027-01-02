@@ -185,7 +185,7 @@ Every app frames its pages the same way, as [record 0060](../../docs/adr/0060-ev
 | ----------- | --------------------------------------------------------------------- | --------------------------------------------------- |
 | Skip link   | First on the page, shown on the first press of Tab                    | The same                                            |
 | Top bar     | At the top, with the product's name and its actions                   | At the top of the content, right of the rail        |
-| Main places | A bar at the bottom of the screen, which stays in view                | A rail beside the content, the height of the screen |
+| Main places | A bar at the bottom of the screen, in view until the keyboard opens   | A rail beside the content, the height of the screen |
 | `main`      | Between the two                                                       | Beside the rail                                     |
 | Foot        | Under the content, above the bar with the places. Most apps have none | Under the content, beside the rail                  |
 
@@ -196,6 +196,8 @@ The width is Material Design's line between compact and medium windows. `AppNav`
 A page without the app's places, such as a site's first page or the sign-in page, takes a quieter bar. `line={false}` leaves out the line under it. `width="page"` keeps the bar as wide as a site's page, 64 rem, in the middle of the screen. The product's name at its start then begins where the text of the page begins, and a last link at its end, such as Sign in, ends where the page ends. `foot` takes a [`SiteFoot`](#the-rest-of-a-sites-first-page), which stays at the bottom of the screen when the page is short.
 
 The links are plain links, so the navigation works before any script loads. `AppShell`, `TopBar`, `SkipLink` and `Breadcrumbs` hold no state, and a server component can render them. `AppNav` runs in the browser too, so it can follow the address. When two places match the address, the longer one is current, so on `/notes/shared/7` a place at `/notes/shared` wins over one at `/notes`. A place can carry a count or a dot, which [the badge](#the-badge) describes.
+
+While a phone's on-screen keyboard is open, the bar goes out of sight, as [record 0117](../../docs/adr/0117-the-bar-at-the-bottom-of-a-phone-goes-while-its-keyboard-is-open.md) says, and it comes back once the keyboard has closed. A browser would otherwise show it above the keyboard, over the form that somebody is filling in. Nothing on the page moves: the bar keeps its place, and a tap there reaches what lies below, also the tap that closes the keyboard. `AppNav` finds out by itself, without a prop. An element that takes text has the focus, more than 150 px of the height are gone, and a finger is the device's main pointer. So a select, a date, a checkbox, a zoomed page, a connected keyboard and a window on a computer leave the bar where it is. The floating bar does the same, and the rail always stays. No test browser opens such a keyboard, so the stories set the heights that real ones reported. Whoever changes this rule also tries it on a simulated iPhone and on an Android emulator.
 
 ### The side navigation, for tools with many sections
 

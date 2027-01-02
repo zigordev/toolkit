@@ -116,6 +116,16 @@
     border-radius: var(--ds-radius-full);
   }
 
+  .ds-app-nav[data-floating][data-keyboard="open"] {
+    visibility: hidden;
+  }
+
+  @media (width < 37.5rem) {
+    .ds-app-nav[data-keyboard="open"] {
+      visibility: hidden;
+    }
+  }
+
   @media (width >= 37.5rem) {
     .ds-app-nav:not([data-floating]) {
       box-sizing: border-box;

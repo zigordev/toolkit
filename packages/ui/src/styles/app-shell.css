@@ -88,7 +88,15 @@
     margin-inline: auto;
   }
 
+  .ds-app-shell__nav:has(.ds-app-nav[data-floating][data-keyboard="open"]) {
+    pointer-events: none;
+  }
+
   @media (width < 37.5rem) {
+    .ds-app-shell__nav:has(.ds-app-nav[data-keyboard="open"]) {
+      pointer-events: none;
+    }
+
     .ds-app-shell:has(> .ds-app-shell__nav .ds-app-nav[data-floating]) > :last-child {
       padding-block-end: calc(var(--ds-size-nav-bar) + var(--ds-space-10));
     }

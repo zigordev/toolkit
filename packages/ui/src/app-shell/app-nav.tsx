@@ -3,6 +3,7 @@
 import type { ReactElement } from 'react';
 import { Icon, type IconName } from '../icon/icon.tsx';
 import { classNames } from '../internal/class-names.ts';
+import { useOnScreenKeyboard } from '../internal/use-on-screen-keyboard.ts';
 import { PlaceLink } from '../places/place-link.tsx';
 import { currentHref, type Place } from '../places/places.ts';
 
@@ -40,6 +41,7 @@ export type AppNavProps = DockedAppNavProps | FloatingAppNavProps;
 
 export function AppNav(props: AppNavProps) {
   const { label, places, pathname, inView, renderLink, className } = props;
+  const keyboard = useOnScreenKeyboard();
   const current = currentHref(
     places.map((place) => place.href),
     pathname
@@ -51,6 +53,7 @@ export function AppNav(props: AppNavProps) {
       data-rail={props.rail === false ? 'false' : undefined}
       data-floating={props.floating ? '' : undefined}
       data-switch-at={props.floating && props.switchAt === 900 ? '900' : undefined}
+      data-keyboard={keyboard ? 'open' : undefined}
     >
       <ul className="ds-app-nav__list">
         {places.map((place) => (
