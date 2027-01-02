@@ -104,6 +104,15 @@ GitHub's database of advisories can be days behind the advisories that a maintai
 
 One more exception is not an override. The catalog named `openapi-typescript` holds TypeScript 5.9.3 for the one package that generates the API clients, because openapi-typescript does not run on TypeScript 7. A rule keeps Renovate below 6 there. [Record 0036](../adr/0036-the-client-generator-runs-on-its-own-typescript-5.md) says why, and that it goes once openapi-typescript accepts TypeScript 7: a test of the client fails on the pull request that brings such a release.
 
+### The exemptions from pnpm's trust check
+
+`pnpm-workspace.yaml` sets `trustPolicy: no-downgrade`. pnpm then refuses a version whose proof of origin is weaker than that of a release of the same package published before it, and Renovate's pull request says that the lockfile could not be updated. A version the owner lets in anyway is named exactly under `trustPolicyExclude`, with a record. Every repo that installs it needs the same line, and `zigordev new-product` copies toolkit's.
+
+| Line                           | Why pnpm refuses it                                                                                                                                            | It goes when                                     |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `ua-parser-js@1.0.41`          | It carries no provenance, and it came after the signed releases of the 2.x line. [Record 0055](../adr/0055-browser-monitoring-carries-over-novembers-rum.md)   | A release of Faro's web SDK pins another version |
+| `"@platformatic/kafka@2.24.0"` | It is the first release since 2.2.0 that no maintainer approved on npm. [Record 0102](../adr/0102-the-kafka-client-2-24-0-is-exempt-from-pnpms-trust-check.md) | The catalog moves past 2.24.0                    |
+
 ### An update of `@zigordev/dev`
 
 The package holds the files that every repo shares. A repo's `.claude/rules` and `.claude/skills` are links into the installed package, so an update that changes or adds a rule or a skill changes no file in the repo, and its pull request merges by itself like any other, as [record 0049](../adr/0049-shared-rules-and-skills-are-links-to-the-installed-package.md) says.
