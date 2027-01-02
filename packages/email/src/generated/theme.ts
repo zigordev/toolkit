@@ -70,5 +70,15 @@ export const productColors: Readonly<Record<string, EmailColors>> = {
     "accent": "#de1e1a",
     "accentOn": "#fdfdfd",
     "accentText": "#ca251f"
+  },
+  "co-live": {
+    "page": "#f9f9f8",
+    "raised": "#fdfdfc",
+    "text": "#2a2522",
+    "muted": "#716860",
+    "border": "#ddd9d6",
+    "accent": "#f5b076",
+    "accentOn": "#1d140d",
+    "accentText": "#945c29"
   }
 };
